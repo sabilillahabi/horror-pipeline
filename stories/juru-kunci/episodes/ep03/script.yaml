@@ -1,0 +1,415 @@
+# Juru Kunci — Episode 3 (format parts:) — "Ayam Berkokok"
+# Ditulis 28 Nov 2026 dari outline.yaml (Jilid 1 = 6 episode, commit 4756559):
+# - HANYA key_events ep03, berhenti di cliffhanger outline (tusuk konde lenyap
+#   dari bawah beringin, tusuk konde kedua muncul di gerbang makam).
+# - Reveal ep03 ("Sumirah bukan Sang Penunggu; ada sesuatu yang lain yang
+#   memakai namanya") disampaikan lewat kalimat terakhir di balik halaman yang
+#   hilang (b149-b150) + penjelasan Mbah Karto (b152-b153). Sumirah TIDAK
+#   bicara langsung (baru ep05/ep06). Wujud Penunggu (ep06), aturan keempat
+#   (ep06), Sumirah pergi (ep06), dan alasan warga memilih Bayu (tumbal, ep05)
+#   TIDAK dipakai di sini.
+# - Revisi Bil 28 Nov 2026 (6 perbaikan): b153 dipotong (kalimat soal warga
+#   memilih juru kunci = jatah ep05, dihapus); b155 diganti; Sekar tanpa mukena
+#   (jarik + rambut tergerai, semua scene diubah ke blus krem + jarik batik
+#   cokelat sesuai character_block); b137 "Kakek" (bukan Ibu, orang tua sudah
+#   meninggal 15 tahun lalu, kakek yang membesarkan mereka); b130 Sumirah selalu
+#   DUDUK di undakan gerbang; h04 bukan rekap; judul Part 4 publish "Yang
+#   Memakai Namanya Bukan Dia".
+# - Narator "aku" kembali ke gaya santai ep01 ("nggak", bukan "tidak").
+# - Lanjutan langsung dari akhir ep02 (b050/b051): pintu kamar Sekar terbuka,
+#   Sekar bicara dengan kata-kata yang bukan kata-katanya.
+# - Bungkusan daun pisang ditanam di b113, dibayar di b134 (sesaji).
+# - "Halaman Terakhir" = kalimat terakhir di balik halaman yang hilang.
+# - Pose (refs/12-A): 15 beat berpose, 36 gambar pose; 25 gambar dasar baru;
+#   total 61 gambar. Gambar dasar + semua posenya satu akun Flow (flow_plan.yaml).
+# - TTS selesai 28 Nov 2026 ~22:27 WIB (57 klip, 33 request, 0 blokir).
+#   Rekaman mentah 102,2 wpm rata-rata -> repace 1.2 (overshoot 137,4, karena
+#   potong jeda) -> 0.9 (104,4, di bawah batas) -> 1.0 + max-gap 0.8 (FINAL):
+#   P1 2:25 / 122,5 wpm; P2 2:29,7 / 114,3; P3 2:36 / 116,6; P4 2:30,9 / 109,0;
+#   rata-rata 115,5 wpm (patokan ep01 ~115). Hook h02/h03/h04 di 1.0.
+#   PELAJARAN: `repace` selalu bekerja dari klip asli (_orig), BUKAN kumulatif
+#   — tempo 0.9 setelah 1.2 mengganti 1.2x dengan 0.9x, bukan 1.08x.
+# tts.locked: true — klip TTS selesai + repace, jangan regenerate.
+episode: 3
+tts:
+  locked: true   # clips re-paced with `repace`; tts must not regenerate them
+title: Ayam Berkokok
+youtube_title: Sekar Berjalan Tidur ke Beringin Ketujuh | Juru Kunci Eps 3
+thumbnail:
+  beat: b107
+  text: JURU KUNCI / EPISODE 3
+recap: 'Sebelumnya di Juru Kunci: pintu kamar Sekar terbuka sendiri tengah malam, dan dia bicara dengan kata-kata yang bukan kata-katanya.'
+recap_image: b107
+parts:
+- title: Tengah Malam
+  beats:
+  - id: b107
+    speaker: narrator
+    text: Pintu kamar Sekar terbuka sendiri. Dan kali ini, dia nggak berhenti di ambang pintu.
+    scene: A young woman in a cream blouse and brown batik jarik stepping out of a dark bedroom doorway into a hallway, barefoot, long hair loose, eyes open but blank, oil lamp glow
+    characters_in_scene:
+    - name: sekar
+      position: center
+    poses: [b107, b107b, b107c]
+  - id: b108
+    speaker: narrator
+    text: Semalaman aku duduk di depan kamarnya, berjaga. Lampu minyak di sampingku, kunci kuningan di tanganku. Aku nggak tidur. Nggak berani tidur. Setiap suara kecil membuatku menoleh.
+    reuse: b107
+    crop: wide
+  - id: b109
+    speaker: narrator
+    text: Dia melewatiku begitu saja. Seperti aku nggak ada. Kakinya telanjang, ujung kain jariknya menyapu lantai, rambutnya tergerai sampai ke punggung.
+    scene: A young woman in a cream blouse and brown batik jarik walking barefoot past a young man sitting on the floor in a dark hallway, seen from behind, long hair loose, oil lamp glow
+    characters_in_scene:
+    - name: sekar
+      position: center-left
+    - name: bayu
+      position: center-right
+    poses: [b109, b109b, b109c]
+  - id: b110
+    speaker: narrator
+    text: Lalu dia bersenandung. Tembang Jawa lama yang sama. Pelan, dari tenggorokannya, padahal bibirnya hampir nggak bergerak.
+    scene: Close-up of a young woman's face in profile humming, lips barely moving, eyes blank and unfocused, dark hallway, oil lamp light
+    characters_in_scene:
+    - name: sekar
+      position: center
+    poses: [b110, b110b, b110c, b110d]
+  - id: b111
+    speaker: narrator
+    text: Aku memanggil namanya. Sekar. Sekali. Dua kali. Dia nggak menoleh. Kakinya terus melangkah, seperti ada yang menariknya dari depan.
+    reuse: b109
+    crop: closeup_face
+  - id: b112
+    speaker: narrator
+    text: Aku mengambil lampu minyak itu dan kunci kuningan. Dinginnya kunci itu menusuk telapak tanganku. Aku mengikuti dari belakang, menjaga jarak tiga langkah. Nggak berani menyentuhnya, nggak berani membiarkannya pergi.
+    scene: A young man in a dark hallway picking up an oil lamp and a brass key from the floor, a young woman in a cream blouse and brown batik jarik walking away toward an open door, night outside
+    characters_in_scene:
+    - name: bayu
+      position: center-left
+    - name: sekar
+      position: center-right
+    poses: [b112, b112b, b112c]
+  - id: b113
+    speaker: narrator
+    text: Dia berjalan melewati ruang tengah, membuka pintu depan, dan melangkah ke malam. Di tangannya, ada bungkusan kecil dari daun pisang. Aku nggak tahu kapan dia mengambilnya.
+    reuse: b112
+    crop: wide
+  - id: b114
+    speaker: narrator
+    text: Desa sudah tidur. Nggak ada lampu di jendela mana pun. Hanya bulan, dan bayangan tujuh beringin di bukit. Angin nggak bergerak. Daun-daun beringin itu diam semua.
+    scene: A quiet Javanese village at night seen from a house yard, all windows dark, full moon, seven giant banyan trees silhouetted on a hill, thin mist
+    characters_in_scene: []
+  - id: b115
+    speaker: narrator
+    text: Kakinya yang telanjang nggak mengeluarkan suara di tanah. Daun kering di jalan setapak itu tetap diam, seolah dia nggak menginjak apa-apa.
+    reuse: b117
+    crop: wide
+  - id: b116
+    speaker: narrator
+    text: Lalu dari arah makam, terdengar suara kentongan. Pelan. Tiga kali.
+    reuse: b114
+    crop: wide
+  - id: b117
+    speaker: narrator
+    text: Dia nggak berhenti di gerbang. Dia terus berjalan, mendaki bukit, ke arah beringin ketujuh. Pohon yang paling besar. Pohon yang akarnya digambar kakek paling lebar di peta itu.
+    scene: A young woman in a cream blouse and brown batik jarik walking barefoot up a dirt path toward a giant banyan tree on a hill at night, a young man following behind at a distance, moonlight, mist
+    characters_in_scene:
+    - name: sekar
+      position: center-left
+    - name: bayu
+      position: center-right
+  - id: b118
+    speaker: narrator
+    text: Bayangan pohon itu menutupi jalan. Akar-akarnya menjalar ke mana-mana, seperti tangan yang memegang seluruh bukit.
+    reuse: b117
+    crop: wide
+  - id: b119
+    speaker: narrator
+    text: Baru di situ aku sadar ke mana dia pergi. Kakiku terasa berat, tapi aku terus mengikuti. Aku nggak bisa membiarkannya pergi sendirian.
+    scene: Close-up of a young man's tense face in moonlight, eyes fixed ahead, fear and determination, misty banyan trees behind him
+    characters_in_scene:
+    - name: bayu
+      position: center
+  - id: b120
+    speaker: narrator
+    text: Di bawah beringin ketujuh, dia berhenti. Tembang itu putus. Pelan-pelan, dia mengangkat satu tangan ke arah batang pohon itu. Seperti ada yang menuntun tangannya.
+    scene: A young woman in a cream blouse and brown batik jarik standing still beneath a giant banyan tree at night, slowly raising one hand toward the massive trunk, moonlight through the leaves, mist
+    characters_in_scene:
+    - name: sekar
+      position: center
+    poses: [b120, b120b, b120c, b120d]
+    pause_after: 1.0
+- title: Di Bawah Beringin
+  pause_after: 0.2
+  beats:
+  - id: h02
+    hook: true
+    speaker: narrator
+    text: Adikku berdiri di bawah beringin ketujuh, tangannya terangkat seperti ada yang menuntunnya.
+    reuse: b120
+    crop: wide
+  - id: b121
+    speaker: narrator
+    text: Aku mendekat pelan-pelan. Di bawah cahaya bulan, wajahnya kelihatan tenang. Terlalu tenang. Matanya terbuka, tapi kosong, seperti menatap sesuatu yang nggak bisa kulihat.
+    scene: Close-up of a young woman's blank face in moonlight, eyes open but empty, cream blouse, giant banyan trunk behind her
+    characters_in_scene:
+    - name: sekar
+      position: center
+    poses: [b121, b121b, b121c]
+  - id: b122
+    speaker: narrator
+    text: Tusuk konde itu masih di sakuku, terbungkus sapu tangan. Sapu tangan itu sudah lusuh, bekas digenggam terlalu lama. Dinginnya terasa menembus kain, sampai ke kulitku.
+    scene: Close-up of a young man's hand holding a small silver hairpin wrapped in a white handkerchief, moonlight, dark earth below
+    characters_in_scene:
+    - name: bayu
+      position: center
+  - id: b123
+    speaker: narrator
+    text: Lalu aku melihat tanah di bawah pohon itu. Tanahnya sudah pernah digali. Ada lekukan dangkal, tanahnya masih gembur, masih basah. Seperti ada yang menggalinya dengan tangan, belum lama.
+    scene: A shallow hollow dug in dark earth beneath a giant banyan tree, fresh moist soil, moonlight, aerial roots hanging
+    characters_in_scene: []
+    poses: [b123, b123b, b123c, b123d]
+  - id: b124
+    speaker: narrator
+    text: Lekukan itu panjangnya pas sebesar tusuk konde. Lebarnya pas sebesar telapak tanganku. Seperti lubang itu memang disiapkan untuk benda ini. Sudah lama. Menunggu.
+    reuse: b123
+    crop: detail
+  - id: b125
+    speaker: narrator
+    text: Aku berlutut. Kubuka sapu tangan itu, kuletakkan tusuk konde di dalam lekukan itu, lalu kututup dengan tanah. Pelan-pelan. Seperti mengubur sesuatu yang masih hidup.
+    scene: A young man kneeling beneath a giant banyan tree at night, placing a small silver object into a shallow hollow in the earth, moonlight, mist
+    characters_in_scene:
+    - name: bayu
+      position: center
+    poses: [b125, b125b, b125c, b125d]
+  - id: b126
+    speaker: narrator
+    text: Tanahnya dingin. Dingin seperti tusuk konde itu. Waktu tanganku menyentuh tanah, aku merasa seperti ada yang memperhatikan dari atas pohon. Aku nggak berani mendongak.
+    reuse: b125
+    crop: closeup_face
+  - id: b127
+    speaker: sekar
+    effect: whisper
+    text: Belum selesai.
+    reuse: b120
+    crop: closeup_face
+  - id: b128
+    speaker: narrator
+    text: Suaranya pelan sekali, hampir nggak terdengar. Tapi aku mendengarnya jelas. Tusuk konde sudah kukembalikan, sebelum ayam berkokok. Seharusnya sudah selesai. Tapi kata-katanya...
+    reuse: b119
+    crop: closeup_face
+  - id: b129
+    speaker: narrator
+    text: Sekar berbalik, tanpa menoleh ke arahku. Dia berjalan lagi. Kali ini ke arah gerbang makam. Aku mengikutinya. Kakiku seperti nggak mau berhenti.
+    scene: A young woman in a cream blouse and brown batik jarik turning and walking away from a giant banyan tree toward a stone graveyard gate at night, a young man following, moonlight
+    characters_in_scene:
+    - name: sekar
+      position: center-left
+    - name: bayu
+      position: center-right
+    poses: [b129, b129b, b129c]
+  - id: b130
+    speaker: narrator
+    text: Aku ingat perempuan berkebaya hijau itu. Dia selalu duduk di undakan gerbang, menunggu. Malam ini, undakan itu kosong. Dan justru itu yang paling menakutkan.
+    reuse: b129
+    crop: wide
+  - id: b131
+    speaker: narrator
+    text: Jalan menurun itu licin oleh embun. Aku hampir terpeleset dua kali. Sekar berjalan seperti biasa saja, seolah tanah itu rata dan kering.
+    reuse: b129
+    crop: wide
+  - id: b132
+    speaker: narrator
+    text: Kentongan itu berbunyi lagi. Tiga kali. Dari arah gerbang, kali ini lebih dekat.
+    reuse: b114
+    crop: wide
+  - id: b133
+    speaker: narrator
+    text: Dia berhenti di depan sebuah makam. Makam yang sama. Makam tempat aku menemukan sesaji baru itu, malam pertama aku di sini.
+    scene: A young woman in a cream blouse and brown batik jarik standing still before an old moss-covered gravestone at night, a young man behind her, moonlight, faint incense smoke in the air
+    characters_in_scene:
+    - name: sekar
+      position: center-left
+    - name: bayu
+      position: center-right
+    pause_after: 1.0
+- title: Sebelum Subuh
+  pause_after: 0.2
+  beats:
+  - id: h03
+    hook: true
+    speaker: narrator
+    text: Adikku berhenti di depan makam tempat sesaji baru itu kutemukan. Dan malam ini, aku melihat siapa yang meletakkannya.
+    reuse: b133
+    crop: wide
+  - id: b134
+    speaker: narrator
+    text: Sekar berlutut di depan makam itu. Dari bungkusan daun pisang di tangannya, dia mengeluarkan bunga melati dan sebatang dupa.
+    scene: A young woman in a cream blouse and brown batik jarik kneeling before an old moss-covered gravestone at night, placing jasmine flowers and an incense stick from a banana-leaf bundle, moonlight
+    characters_in_scene:
+    - name: sekar
+      position: center
+    poses: [b134, b134b, b134c, b134d]
+  - id: b135
+    speaker: narrator
+    text: Dia meletakkannya dengan gerakan yang sama persis. Lipatan daun yang sama. Ikatan yang sama. Susunan bunga yang sama dengan sesaji yang kutemukan malam pertama. Jemarinya nggak gemetar sama sekali.
+    reuse: b134
+    crop: detail
+  - id: b136
+    speaker: narrator
+    text: Nisan itu sudah tua, lumut menutupi separuh tulisannya. Aku nggak bisa membaca namanya. Tapi bunga melati itu diletakkan tepat di depannya, seperti ada yang tahu persis di mana harus meletakkannya.
+    scene: Close-up of an old moss-covered gravestone at night, half the inscription hidden by moss, fresh jasmine flowers placed before it, moonlight
+    characters_in_scene: []
+  - id: b137
+    speaker: narrator
+    text: Tangannya bergerak pelan, rapi, seperti sudah melakukannya berkali-kali. Padahal aku tahu, Sekar nggak pernah belajar membuat sesaji. Kakek yang biasa membuatnya, dulu, waktu dia masih jadi juru kunci.
+    reuse: b134
+    crop: detail
+  - id: b138
+    speaker: narrator
+    text: Baru di situ aku mengerti. Sesaji itu diletakkan Sekar. Malam demi malam, tanpa dia sadari. Tangannya yang meletakkan, tapi bukan dia yang menyuruh.
+    reuse: b119
+    crop: closeup_face
+  - id: b139
+    speaker: narrator
+    text: Kalau dia melakukannya malam demi malam, berarti sesaji itu bukan sekali. Berarti setiap malam, ada yang berjalan ke makam ini, memakai kaki adikku. Dan aku nggak pernah tahu. Selama ini, aku tidur nyenyak di kamar sebelah.
+    reuse: b119
+    crop: wide
+  - id: b140
+    speaker: narrator
+    text: Dupanya menyala. Asapnya naik pelan, dan bau melati itu... bau yang sama dengan malam pertama. Manis, tapi ada dinginnya.
+    reuse: b136
+    crop: wide
+  - id: b141
+    speaker: narrator
+    text: Langit di timur mulai pucat. Lalu ayam berkokok. Sekali. Jauh, tapi jelas.
+    scene: Pale dawn light over a Javanese village, rooftops and banyan trees in thin mist, a rooster silhouette on a fence, first light
+    characters_in_scene: []
+  - id: b142
+    speaker: narrator
+    text: Tubuh Sekar terkulai. Aku menangkapnya sebelum dia jatuh ke tanah. Kulitnya dingin, tangannya dingin.
+    scene: A young woman in a cream blouse and brown batik jarik fainting in a young man's arms at dawn in a cemetery, jasmine flowers scattered, pale morning light
+    characters_in_scene:
+    - name: sekar
+      position: center-left
+    - name: bayu
+      position: center-right
+    poses: [b142, b142b, b142c]
+  - id: b143
+    speaker: sekar
+    text: Mas... kok kita di sini? Aku... aku nggak ingat apa-apa.
+    reuse: b142
+    crop: closeup_face
+  - id: b144
+    speaker: narrator
+    text: Matanya terbuka, bingung, seperti baru bangun dari tidur panjang. Dia menatapku, menatap makam itu, lalu menatap tangannya sendiri yang masih memegang sisa bunga melati.
+    reuse: b142
+    crop: wide
+  - id: b145
+    speaker: narrator
+    text: Ayam kedua menyusul, lalu ketiga. Dari arah desa, terdengar pintu dibuka, suara orang menyalakan api. Malam itu selesai. Tapi tembang itu belum selesai.
+    reuse: b141
+    crop: wide
+  - id: b146
+    speaker: narrator
+    text: Aku memeluknya, menenangkan. Lalu dari arah beringin, tembang itu terdengar sekali lagi. Pelan. Padahal bibir Sekar sudah tertutup.
+    scene: A young man holding a young woman in a cream blouse and brown batik jarik in a cemetery at dawn, looking back toward a giant banyan tree on a hill, pale light, mist
+    characters_in_scene:
+    - name: bayu
+      position: center-left
+    - name: sekar
+      position: center-right
+    pause_after: 1.0
+- title: Halaman Terakhir
+  pause_after: 0.2
+  beats:
+  - id: h04
+    hook: true
+    speaker: narrator
+    text: Bibir adikku sudah tertutup, tapi tembang itu masih terdengar dari arah beringin.
+    reuse: b146
+    crop: wide
+  - id: b147
+    speaker: narrator
+    text: Aku menggendongnya pulang. Tubuhnya ringan, terlalu ringan, seperti nggak ada yang mengisinya. Kubaringkan dia di kamarnya. Waktu dia bangun, dia menatapku bingung. Dia nggak ingat apa-apa. Nggak ingat berjalan, nggak ingat tembang, nggak ingat beringin.
+    scene: A young man carrying a young woman in a cream blouse and brown batik jarik through a village street at dawn, joglo houses, thin mist, pale light
+    characters_in_scene:
+    - name: bayu
+      position: center-left
+    - name: sekar
+      position: center-right
+    poses: [b147, b147b, b147c]
+  - id: b148
+    speaker: narrator
+    text: Pagi itu dia makan seperti biasa, menyapu halaman seperti biasa. Dia bahkan menyapaku seperti biasa. 'Pagi, Mas.' Seolah semalam nggak terjadi apa-apa. Tapi waktu aku menyebut kata 'beringin', tangannya berhenti sebentar. Cuma sebentar. Lalu dia lanjut menyapu.
+    scene: A young woman in a cream blouse sweeping a dirt yard in the morning, a young man watching her from a doorway, sunlight, joglo house
+    characters_in_scene:
+    - name: sekar
+      position: center-left
+    - name: bayu
+      position: center-right
+  - id: b149
+    speaker: narrator
+    text: Aku mengeluarkan halaman yang hilang itu. Halaman dari balik foto keluarga. Kubalik. Di belakangnya, ada satu kalimat lagi. Ditulis dengan tinta yang sama, tapi tangannya gemetar.
+    scene: Close-up of hands turning over a yellowed notebook page, old handwriting in Javanese script, a brass key beside it on a wooden desk, morning light
+    characters_in_scene: []
+  - id: b150
+    speaker: narrator
+    text: Satu kalimat. Cuma satu. 'Yang memakai namanya bukan dia.'
+    reuse: b149
+    crop: detail
+  - id: b151
+    speaker: narrator
+    text: Pagi itu juga, aku pergi ke rumah Mbah Karto. Kubawa halaman itu. Dia membacanya, lalu wajahnya berubah. Bukan kaget. Seperti orang yang akhirnya mendengar kabar yang sudah lama dia takutkan.
+    scene: An elderly Javanese man in a black peci reading a yellowed page by oil lamp light in a dim joglo living room, a young man watching him, morning
+    characters_in_scene:
+    - name: mbah_karto
+      position: center-left
+    - name: bayu
+      position: center-right
+    poses: [b151, b151b, b151c]
+  - id: b152
+    speaker: mbah_karto
+    text: Kakekmu menulis itu setelah dia sadar. Sumirah nggak pernah meminta apa-apa. Dia cuma menunggu.
+    reuse: b151
+    crop: closeup_face
+  - id: b153
+    speaker: mbah_karto
+    text: Yang bicara lewat adikmu bukan Sumirah. Ada sesuatu yang memakai namanya.
+    reuse: b151
+    crop: closeup_face
+  - id: b154
+    speaker: narrator
+    text: Aku bertanya, siapa? Apa? Mbah Karto menggeleng. Namanya nggak boleh disebut. Itu aturan kedua. Dan aturan itu bukan dibuat untuk Sumirah.
+    reuse: b119
+    crop: closeup_face
+  - id: b155
+    speaker: narrator
+    text: Selama ini aku mengira yang menunggu di gerbang itu yang menginginkan Sekar. Ternyata ada yang lain. Sesuatu yang bahkan namanya nggak boleh disebut.
+    reuse: b119
+    crop: wide
+  - id: b156
+    speaker: narrator
+    text: Siang itu, aku kembali ke beringin ketujuh. Lekukan tempat kukubur tusuk konde itu... kosong. Tanahnya rata, halus, seperti nggak pernah digali.
+    scene: A shallow hollow in dark earth beneath a giant banyan tree, now empty and smoothed flat, daylight, aerial roots, fallen leaves
+    characters_in_scene: []
+    poses: [b156, b156b, b156c]
+  - id: b157
+    speaker: narrator
+    text: Aku berlari ke gerbang makam. Di undakan, tergeletak tusuk konde kedua. Persis sama. Ukiran melatinya sama. Dinginnya sama.
+    scene: Close-up of an old silver hairpin carved with jasmine flowers lying on moss-covered stone steps of a graveyard gate, daylight, mist
+    characters_in_scene: []
+    poses: [b157, b157b]
+  - id: b158
+    speaker: narrator
+    text: Waktu kusentuh, dia masih hangat. Seperti baru saja diletakkan. Seperti ada yang baru saja pergi dari situ.
+    reuse: b157
+    crop: detail
+    pause_after: 1.0
+  - id: b159
+    speaker: narrator
+    text: Bersambung.
+    visual: text_card
+    card_text: BERSAMBUNG
+    pause_after: 0.6
+    long_only: true

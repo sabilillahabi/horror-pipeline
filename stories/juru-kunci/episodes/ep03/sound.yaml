@@ -1,0 +1,42 @@
+# Sound design for Juru Kunci ep03 "Ayam Berkokok" (29 Nov 2026).
+# Files live in assets/sound/<name>.mp3 (see stories/juru-kunci/sound_assets.yaml).
+# Adapted from ep02's sound.yaml, same levels (music -20, night amb -16, morning amb -20,
+# hit_big -6, hit_low -10, kentongan -8, humming -18, footsteps_dirt -14, paper -12, door -10).
+#
+# music: one background bed for the whole episode, ducked under voice.
+# ambience: looped beds over beat ranges (inclusive, in script order), crossfaded 1.5 s.
+# sfx: one-shots per beat. at = start | end | offset seconds from beat start. vol in dB relative to 0.
+# One SFX per beat (pipeline format) — b146 carries the humming, not a hit: the tembang
+# itself IS the Part 3 cliffhanger sound (lips closed, tembang heard again).
+# Rooster (b141, b145): sfx_rooster from Wikimedia Commons (File:Rooster_crowing.ogg,
+# Filo gèn', CC BY-SA 3.0 — credit the author in the video description).
+
+music:
+  file: bgm_dark_ambient
+  vol: -20
+  duck_under_voice: -5
+  fade_in: 3
+  fade_out: 4
+  mute_on_beats: [b120, b146]   # music cuts as the tembang stops (b120) and as it returns alone (b146)
+
+ambience:   # same levels as ep02
+  - {file: amb_night_village, from: b107, to: b146, vol: -16}    # night walk, banyan, grave — Parts 1-3
+  - {file: amb_village_morning, from: h04, to: b158, vol: -20}   # morning village, Mbah Karto, return — Part 4
+
+sfx:
+  b107:  {file: sfx_door_creak, at: start, vol: -10}        # Sekar's door opens by itself
+  b110:  {file: sfx_humming_female, at: 0.5, vol: -18}      # Sekar hums the old tembang
+  b116:  {file: sfx_kentongan, at: 1.5, vol: -8}            # kentongan, three times, from the cemetery
+  b117:  {file: sfx_footsteps_dirt, at: start, vol: -14}    # climbing the hill to the seventh banyan
+  b120:  {file: sfx_hit_big, at: end, vol: -6}              # Part 1 cliffhanger: hand rises, tembang stops
+  b121:  {file: sfx_wind_gust, at: start, vol: -14}         # wind under the banyan, moonlight
+  b125:  {file: sfx_footsteps_dirt, at: start, vol: -20}    # hands covering the hairpin with soil (low)
+  b129:  {file: sfx_footsteps_dirt, at: start, vol: -14}    # walking on to the cemetery gate
+  b132:  {file: sfx_kentongan, at: 1.5, vol: -8}            # kentongan again, closer, from the gate
+  b133:  {file: sfx_hit_low, at: end, vol: -10}             # Part 2 cliffhanger: stops at the same grave
+  b141:  {file: sfx_rooster, at: 1.5, vol: -14}             # the rooster crows — once, far but clear
+  b145:  {file: sfx_rooster, at: 0.5, vol: -14}             # second and third crows, village waking
+  b146:  {file: sfx_humming_female, at: 2.0, vol: -18}      # Part 3 cliffhanger: tembang heard again, lips closed
+  b149:  {file: sfx_paper_flip, at: start, vol: -12}        # turning the hidden page over
+  b157:  {file: sfx_door_creak, at: start, vol: -10}        # the cemetery gate
+  b158:  {file: sfx_hit_big, at: end, vol: -6}              # Part 4 cliffhanger: the hairpin is still warm

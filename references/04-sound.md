@@ -1,6 +1,6 @@
 # 04 — Lapisan suara
 
-`stories/<slug>/sound_assets.yaml` memetakan nama aset → file Pixabay (cocok via ID numerik di nama file).
+`stories/<slug>/sound_assets.yaml` memetakan nama aset → file sumber berlisensi (Pixabay, cocok via ID numerik di nama file; Wikimedia Commons atau YouTube Audio Library, cocok via judul).
 ```bash
 python horror.py sound-import <slug> <ep> <folder-upload>   # → assets/sound/<nama>.mp3, laporkan yang belum ada
 ```
@@ -19,6 +19,8 @@ sfx:
 ±15: benda dilempar/jatuh, pintu, langkah, kertas, kentongan, senandung, hit di setiap cliffhanger part). Tanpa
 `sound.yaml`, `build` menolak (dulu diam-diam render musik saja); `check` error kalau kurang atau file suaranya
 tidak ada di `assets/sound`. Mulai dari `sound.yaml` episode sebelumnya, sesuaikan beat id-nya.
+
+Suara yang belum ada di library dicari dulu dari sumber berlisensi (Pixabay, Wikimedia Commons, YouTube Audio Library), di-import lewat `sound-import` dan didaftar di `sound_assets.yaml` beserta lisensinya — jangan di-skip diam-diam. 'Do not invent' artinya jangan mengarang nama file/aset, bukan jangan mencari.
 
 Aturan mix (otomatis di `build`):
 - musik+ambience selalu ≥ 6 dB di bawah suara; beat yang melanggar dibatasi (dilaporkan di log, mis. "b013 −2.5")

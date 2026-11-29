@@ -78,3 +78,7 @@
     komentar pin berupa pertanyaan, dan judul berupa pernyataan misterius (07).
 37. **Episode tanpa SFX.** ep03 (draf Muse, 29 Nov 2026) dirender tanpa `sound.yaml`, dan pipeline diam-diam memakai
     musik saja. Sekarang `build` menolak tanpa `sound.yaml` dan `check` mewajibkan music + ambience + ≥ 8 SFX (04).
+38. **Suara yang belum ada dicari dulu, jangan di-skip.** Ayam berkokok (ep03 b141) awalnya di-skip karena tidak ada
+    di library; yang benar: cari dari sumber berlisensi dan import — `sfx_rooster` dari Wikimedia Commons
+    (File:Rooster_crowing.ogg, CC BY-SA, kredit penulis di deskripsi video). 'Do not invent' artinya jangan
+    mengarang nama aset, bukan jangan mencari (04).

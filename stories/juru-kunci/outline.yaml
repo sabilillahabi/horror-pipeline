@@ -48,7 +48,7 @@ episodes:
     jilid: 1
     arc: 1
     working_title: "Ayam Berkokok"
-    status: draft
+    status: approved   # di-OK Bil 28 Nov 2026; naskah 1.158 kata (P1 296 / P2 285 / P3 303 / P4 274)
     parts: ["Tengah Malam", "Di Bawah Beringin", "Sebelum Subuh", "Halaman Terakhir"]
     key_events:
       - "Bayu mengikuti Sekar yang berjalan sambil bersenandung tembang lama menuju beringin ketujuh"
