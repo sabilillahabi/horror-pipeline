@@ -315,7 +315,9 @@ def main() -> None:
     send_telegram(report)
     out = Path(os.environ.get("REPORT_FILE", "monitor/report/report.txt"))
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(re.sub(r"<[^>]+>", "", html.unescape(report)), encoding="utf-8")  # plain copy for review
+    plain = re.sub(r"<[^>]+>", "", html.unescape(report))
+    out.write_text(plain, encoding="utf-8")  # plain copy for review
+    print("----- REPORT -----\n" + plain + "\n----- END REPORT -----")  # readable via `gh run view --log`
 
     state["videos"] = {v["id"]: {"views": v["views"], "likes": v["likes"]} for v in vids}
     state["subs"] = subs
