@@ -1,0 +1,20 @@
+{
+  "hash": "cf455305b113",
+  "engine": "gemini",
+  "model": "gemini-3.8-flash-tts",
+  "voice": "id-id-assistant-1",
+  "language": "id-ID",
+  "style": "Pencerita horor laki-laki muda, bahasa Indonesia logat Jakarta yang santai. Bercerita intim seperti curhat di malam hari, suara rendah, ada ketegangan yang ditahan. Jeda singkat dan alami di koma dan titik-titik. Tempo tenang, mengalir, tidak terburu-buru.",
+  "text": "Nisan itu sudah tua, lumut menutupi separuh tulisannya. Aku nggak bisa membaca namanya. Tapi bunga melati itu diletakkan tepat di depannya, seperti ada yang tahu persis di mana harus meletakkannya.",
+  "v": 1,
+  "merged_with": [
+    "b135",
+    "b136",
+    "b137",
+    "b138"
+  ],
+  "cut": [
+    15.945,
+    32.102
+  ]
+}

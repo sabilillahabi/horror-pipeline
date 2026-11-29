@@ -1,0 +1,21 @@
+{
+  "hash": "9156ee32c0ee",
+  "engine": "gemini",
+  "model": "gemini-3.8-flash-tts",
+  "voice": "id-id-assistant-1",
+  "language": "id-ID",
+  "style": "Pencerita horor laki-laki muda, bahasa Indonesia logat Jakarta yang santai. Bercerita intim seperti curhat di malam hari, suara rendah, ada ketegangan yang ditahan. Jeda singkat dan alami di koma dan titik-titik. Tempo tenang, mengalir, tidak terburu-buru.",
+  "text": "Jalan menurun itu licin oleh embun. Aku hampir terpeleset dua kali. Sekar berjalan seperti biasa saja, seolah tanah itu rata dan kering.",
+  "v": 1,
+  "merged_with": [
+    "b128",
+    "b129",
+    "b130",
+    "b131",
+    "b132"
+  ],
+  "cut": [
+    47.859,
+    58.609
+  ]
+}

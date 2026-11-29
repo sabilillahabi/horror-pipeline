@@ -1,0 +1,19 @@
+{
+  "hash": "40efefb85cad",
+  "engine": "gemini",
+  "model": "gemini-3.8-flash-tts",
+  "voice": "id-id-assistant-1",
+  "language": "id-ID",
+  "style": "Pencerita horor laki-laki muda, bahasa Indonesia logat Jakarta yang santai. Bercerita intim seperti curhat di malam hari, suara rendah, ada ketegangan yang ditahan. Jeda singkat dan alami di koma dan titik-titik. Tempo tenang, mengalir, tidak terburu-buru.",
+  "text": "Pagi itu dia makan seperti biasa, menyapu halaman seperti biasa. Dia bahkan menyapaku seperti biasa. 'Pagi, Mas.' Seolah semalam nggak terjadi apa-apa. Tapi waktu aku menyebut kata 'beringin', tangannya berhenti sebentar. Cuma sebentar. Lalu dia lanjut menyapu.",
+  "v": 1,
+  "merged_with": [
+    "b147",
+    "b148",
+    "b149"
+  ],
+  "cut": [
+    21.845,
+    42.944
+  ]
+}

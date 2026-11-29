@@ -1,0 +1,21 @@
+{
+  "hash": "f31a200b0685",
+  "engine": "gemini",
+  "model": "gemini-3.8-flash-tts",
+  "voice": "id-id-assistant-1",
+  "language": "id-ID",
+  "style": "Pencerita horor laki-laki muda, bahasa Indonesia logat Jakarta yang santai. Bercerita intim seperti curhat di malam hari, suara rendah, ada ketegangan yang ditahan. Jeda singkat dan alami di koma dan titik-titik. Tempo tenang, mengalir, tidak terburu-buru.",
+  "text": "Tusuk konde itu masih di sakuku, terbungkus sapu tangan. Sapu tangan itu sudah lusuh, bekas digenggam terlalu lama. Dinginnya terasa menembus kain, sampai ke kulitku.",
+  "v": 1,
+  "merged_with": [
+    "b122",
+    "b123",
+    "b124",
+    "b125",
+    "b126"
+  ],
+  "cut": [
+    0.0,
+    13.066
+  ]
+}

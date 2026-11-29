@@ -1,0 +1,21 @@
+{
+  "hash": "d16e482c4b57",
+  "engine": "gemini",
+  "model": "gemini-3.8-flash-tts",
+  "voice": "id-id-assistant-1",
+  "language": "id-ID",
+  "style": "Pencerita horor laki-laki muda, bahasa Indonesia logat Jakarta yang santai. Bercerita intim seperti curhat di malam hari, suara rendah, ada ketegangan yang ditahan. Jeda singkat dan alami di koma dan titik-titik. Tempo tenang, mengalir, tidak terburu-buru.",
+  "text": "Aku mengambil lampu minyak itu dan kunci kuningan. Dinginnya kunci itu menusuk telapak tanganku. Aku mengikuti dari belakang, menjaga jarak tiga langkah. Nggak berani menyentuhnya, nggak berani membiarkannya pergi.",
+  "v": 1,
+  "merged_with": [
+    "b111",
+    "b112",
+    "b113",
+    "b114",
+    "b115"
+  ],
+  "cut": [
+    9.597,
+    27.015
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "hash": "afd94f37032b",
+  "engine": "gemini",
+  "model": "gemini-3.8-flash-tts",
+  "voice": "id-id-assistant-1",
+  "language": "id-ID",
+  "style": "Pencerita horor laki-laki muda, bahasa Indonesia logat Jakarta yang santai. Bercerita intim seperti curhat di malam hari, suara rendah, ada ketegangan yang ditahan. Jeda singkat dan alami di koma dan titik-titik. Tempo tenang, mengalir, tidak terburu-buru.",
+  "text": "Aku mengeluarkan halaman yang hilang itu. Halaman dari balik foto keluarga. Kubalik. Di belakangnya, ada satu kalimat lagi. Ditulis dengan tinta yang sama, tapi tangannya gemetar.",
+  "v": 1,
+  "merged_with": [
+    "b147",
+    "b148",
+    "b149"
+  ],
+  "cut": [
+    43.676,
+    57.938
+  ]
+}

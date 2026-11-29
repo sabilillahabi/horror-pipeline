@@ -1,0 +1,20 @@
+{
+  "hash": "7eec960993e7",
+  "engine": "gemini",
+  "model": "gemini-3.8-flash-tts",
+  "voice": "id-id-assistant-1",
+  "language": "id-ID",
+  "style": "Pencerita horor laki-laki muda, bahasa Indonesia logat Jakarta yang santai. Bercerita intim seperti curhat di malam hari, suara rendah, ada ketegangan yang ditahan. Jeda singkat dan alami di koma dan titik-titik. Tempo tenang, mengalir, tidak terburu-buru.",
+  "text": "Selama ini aku mengira yang menunggu di gerbang itu yang menginginkan Sekar. Ternyata ada yang lain. Sesuatu yang bahkan namanya nggak boleh disebut.",
+  "v": 1,
+  "merged_with": [
+    "b154",
+    "b155",
+    "b156",
+    "b157"
+  ],
+  "cut": [
+    11.496,
+    25.947
+  ]
+}

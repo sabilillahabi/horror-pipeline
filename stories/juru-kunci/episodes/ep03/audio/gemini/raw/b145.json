@@ -1,0 +1,18 @@
+{
+  "hash": "97c50f1feae2",
+  "engine": "gemini",
+  "model": "gemini-3.8-flash-tts",
+  "voice": "id-id-assistant-1",
+  "language": "id-ID",
+  "style": "Pencerita horor laki-laki muda, bahasa Indonesia logat Jakarta yang santai. Bercerita intim seperti curhat di malam hari, suara rendah, ada ketegangan yang ditahan. Jeda singkat dan alami di koma dan titik-titik. Tempo tenang, mengalir, tidak terburu-buru.",
+  "text": "Ayam kedua menyusul, lalu ketiga. Dari arah desa, terdengar pintu dibuka, suara orang menyalakan api. Malam itu selesai. Tapi tembang itu belum selesai.",
+  "v": 1,
+  "merged_with": [
+    "b144",
+    "b145"
+  ],
+  "cut": [
+    14.439,
+    27.378
+  ]
+}

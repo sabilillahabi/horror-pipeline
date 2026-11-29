@@ -1,0 +1,21 @@
+{
+  "hash": "053ef3afaf17",
+  "engine": "gemini",
+  "model": "gemini-3.8-flash-tts",
+  "voice": "id-id-assistant-1",
+  "language": "id-ID",
+  "style": "Pencerita horor laki-laki muda, bahasa Indonesia logat Jakarta yang santai. Bercerita intim seperti curhat di malam hari, suara rendah, ada ketegangan yang ditahan. Jeda singkat dan alami di koma dan titik-titik. Tempo tenang, mengalir, tidak terburu-buru.",
+  "text": "Desa sudah tidur. Nggak ada lampu di jendela mana pun. Hanya bulan, dan bayangan tujuh beringin di bukit. Angin nggak bergerak. Daun-daun beringin itu diam semua.",
+  "v": 1,
+  "merged_with": [
+    "b111",
+    "b112",
+    "b113",
+    "b114",
+    "b115"
+  ],
+  "cut": [
+    41.52,
+    51.538
+  ]
+}

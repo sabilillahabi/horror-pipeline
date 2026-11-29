@@ -1,0 +1,287 @@
+{
+  "recap": {
+    "tempo": 1.2,
+    "max_gap": 0.8,
+    "source": "recap.wav"
+  },
+  "b107": {
+    "tempo": 1.0,
+    "max_gap": 0.8,
+    "source": "b107.wav"
+  },
+  "b108": {
+    "tempo": 1.0,
+    "max_gap": 0.8,
+    "source": "b108.wav"
+  },
+  "b109": {
+    "tempo": 1.0,
+    "max_gap": 0.8,
+    "source": "b109.wav"
+  },
+  "b110": {
+    "tempo": 1.0,
+    "max_gap": 0.8,
+    "source": "b110.wav"
+  },
+  "b111": {
+    "tempo": 1.0,
+    "max_gap": 0.8,
+    "source": "b111.wav"
+  },
+  "b112": {
+    "tempo": 1.0,
+    "max_gap": 0.8,
+    "source": "b112.wav"
+  },
+  "b113": {
+    "tempo": 1.0,
+    "max_gap": 0.8,
+    "source": "b113.wav"
+  },
+  "b114": {
+    "tempo": 1.0,
+    "max_gap": 0.8,
+    "source": "b114.wav"
+  },
+  "b115": {
+    "tempo": 1.0,
+    "max_gap": 0.8,
+    "source": "b115.wav"
+  },
+  "b116": {
+    "tempo": 1.0,
+    "max_gap": 0.8,
+    "source": "b116.wav"
+  },
+  "b117": {
+    "tempo": 1.0,
+    "max_gap": 0.8,
+    "source": "b117.wav"
+  },
+  "b118": {
+    "tempo": 1.0,
+    "max_gap": 0.8,
+    "source": "b118.wav"
+  },
+  "b119": {
+    "tempo": 1.0,
+    "max_gap": 0.8,
+    "source": "b119.wav"
+  },
+  "b120": {
+    "tempo": 1.0,
+    "max_gap": 0.8,
+    "source": "b120.wav"
+  },
+  "h02": {
+    "tempo": 1.0,
+    "max_gap": 0.8,
+    "source": "h02.wav"
+  },
+  "b121": {
+    "tempo": 1.0,
+    "max_gap": 0.8,
+    "source": "b121.wav"
+  },
+  "b122": {
+    "tempo": 1.0,
+    "max_gap": 0.8,
+    "source": "b122.wav"
+  },
+  "b123": {
+    "tempo": 1.0,
+    "max_gap": 0.8,
+    "source": "b123.wav"
+  },
+  "b124": {
+    "tempo": 1.0,
+    "max_gap": 0.8,
+    "source": "b124.wav"
+  },
+  "b125": {
+    "tempo": 1.0,
+    "max_gap": 0.8,
+    "source": "b125.wav"
+  },
+  "b126": {
+    "tempo": 1.0,
+    "max_gap": 0.8,
+    "source": "b126.wav"
+  },
+  "b127": {
+    "tempo": 1.0,
+    "max_gap": 0.8,
+    "source": "b127.wav"
+  },
+  "b128": {
+    "tempo": 1.0,
+    "max_gap": 0.8,
+    "source": "b128.wav"
+  },
+  "b129": {
+    "tempo": 1.0,
+    "max_gap": 0.8,
+    "source": "b129.wav"
+  },
+  "b130": {
+    "tempo": 1.0,
+    "max_gap": 0.8,
+    "source": "b130.wav"
+  },
+  "b131": {
+    "tempo": 1.0,
+    "max_gap": 0.8,
+    "source": "b131.wav"
+  },
+  "b132": {
+    "tempo": 1.0,
+    "max_gap": 0.8,
+    "source": "b132.wav"
+  },
+  "b133": {
+    "tempo": 1.0,
+    "max_gap": 0.8,
+    "source": "b133.wav"
+  },
+  "h03": {
+    "tempo": 1.0,
+    "max_gap": 0.8,
+    "source": "h03.wav"
+  },
+  "b134": {
+    "tempo": 1.0,
+    "max_gap": 0.8,
+    "source": "b134.wav"
+  },
+  "b135": {
+    "tempo": 1.0,
+    "max_gap": 0.8,
+    "source": "b135.wav"
+  },
+  "b136": {
+    "tempo": 1.0,
+    "max_gap": 0.8,
+    "source": "b136.wav"
+  },
+  "b137": {
+    "tempo": 1.0,
+    "max_gap": 0.8,
+    "source": "b137.wav"
+  },
+  "b138": {
+    "tempo": 1.0,
+    "max_gap": 0.8,
+    "source": "b138.wav"
+  },
+  "b139": {
+    "tempo": 1.0,
+    "max_gap": 0.8,
+    "source": "b139.wav"
+  },
+  "b140": {
+    "tempo": 1.0,
+    "max_gap": 0.8,
+    "source": "b140.wav"
+  },
+  "b141": {
+    "tempo": 1.0,
+    "max_gap": 0.8,
+    "source": "b141.wav"
+  },
+  "b142": {
+    "tempo": 1.0,
+    "max_gap": 0.8,
+    "source": "b142.wav"
+  },
+  "b143": {
+    "tempo": 1.0,
+    "max_gap": 0.8,
+    "source": "b143.wav"
+  },
+  "b144": {
+    "tempo": 1.0,
+    "max_gap": 0.8,
+    "source": "b144.wav"
+  },
+  "b145": {
+    "tempo": 1.0,
+    "max_gap": 0.8,
+    "source": "b145.wav"
+  },
+  "b146": {
+    "tempo": 1.0,
+    "max_gap": 0.8,
+    "source": "b146.wav"
+  },
+  "h04": {
+    "tempo": 1.0,
+    "max_gap": 0.8,
+    "source": "h04.wav"
+  },
+  "b147": {
+    "tempo": 1.0,
+    "max_gap": 0.8,
+    "source": "b147.wav"
+  },
+  "b148": {
+    "tempo": 1.0,
+    "max_gap": 0.8,
+    "source": "b148.wav"
+  },
+  "b149": {
+    "tempo": 1.0,
+    "max_gap": 0.8,
+    "source": "b149.wav"
+  },
+  "b150": {
+    "tempo": 1.0,
+    "max_gap": 0.8,
+    "source": "b150.wav"
+  },
+  "b151": {
+    "tempo": 1.0,
+    "max_gap": 0.8,
+    "source": "b151.wav"
+  },
+  "b152": {
+    "tempo": 1.0,
+    "max_gap": 0.8,
+    "source": "b152.wav"
+  },
+  "b153": {
+    "tempo": 1.0,
+    "max_gap": 0.8,
+    "source": "b153.wav"
+  },
+  "b154": {
+    "tempo": 1.0,
+    "max_gap": 0.8,
+    "source": "b154.wav"
+  },
+  "b155": {
+    "tempo": 1.0,
+    "max_gap": 0.8,
+    "source": "b155.wav"
+  },
+  "b156": {
+    "tempo": 1.0,
+    "max_gap": 0.8,
+    "source": "b156.wav"
+  },
+  "b157": {
+    "tempo": 1.0,
+    "max_gap": 0.8,
+    "source": "b157.wav"
+  },
+  "b158": {
+    "tempo": 1.0,
+    "max_gap": 0.8,
+    "source": "b158.wav"
+  },
+  "b159": {
+    "tempo": 1.0,
+    "max_gap": 0.8,
+    "source": "b159.wav"
+  }
+}

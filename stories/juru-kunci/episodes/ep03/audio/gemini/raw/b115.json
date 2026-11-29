@@ -1,0 +1,21 @@
+{
+  "hash": "26172cff113f",
+  "engine": "gemini",
+  "model": "gemini-3.8-flash-tts",
+  "voice": "id-id-assistant-1",
+  "language": "id-ID",
+  "style": "Pencerita horor laki-laki muda, bahasa Indonesia logat Jakarta yang santai. Bercerita intim seperti curhat di malam hari, suara rendah, ada ketegangan yang ditahan. Jeda singkat dan alami di koma dan titik-titik. Tempo tenang, mengalir, tidak terburu-buru.",
+  "text": "Kakinya yang telanjang nggak mengeluarkan suara di tanah. Daun kering di jalan setapak itu tetap diam, seolah dia nggak menginjak apa-apa.",
+  "v": 1,
+  "merged_with": [
+    "b111",
+    "b112",
+    "b113",
+    "b114",
+    "b115"
+  ],
+  "cut": [
+    52.497,
+    64.364
+  ]
+}
