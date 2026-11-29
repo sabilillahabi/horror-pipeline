@@ -432,6 +432,9 @@ def story_mix(ep: Episode, segs: list[Segment], args, tag: str = "") -> tuple[Pa
     mix = ep.cache / f"mix_story{tag}.wav"
     meta = mix.with_suffix(".json")
     cfgp = ep.dir / "sound.yaml"
+    if not getattr(args, "no_sound", False) and not cfgp.exists():
+        raise PipelineError(f"{ep.ep}/sound.yaml belum ada — tanpa itu render hanya musik, tanpa ambience/SFX. "
+                            f"Buat dulu (references/04), atau pakai --no-sound kalau memang sengaja.")
     use_sound = not getattr(args, "no_sound", False) and sound.load_config(ep) is not None
     key = sha({"segs": [(s.kind, s.beat.key if s.beat else "", round(s.slot, 4), round(s.lead, 4),
                          file_sig(s.audio)) for s in segs],

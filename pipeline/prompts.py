@@ -212,6 +212,35 @@ def format_issues(ep: Episode) -> list[str]:
     return out
 
 
+MIN_SFX = 8   # one-shot SFX per episode (ep01/ep02 used ~15)
+
+
+def sound_issues(ep: Episode) -> list[str]:
+    """references/04: every episode needs sound.yaml with music, ambience and enough SFX."""
+    import yaml
+    p = ep.dir / "sound.yaml"
+    if not p.exists():
+        return ["sound.yaml belum ada (music + ambience + SFX, references/04) — build akan menolak"]
+    cfg = yaml.safe_load(p.read_text(encoding="utf-8")) or {}
+    errs = []
+    if not cfg.get("music"):
+        errs.append("sound.yaml: tidak ada music")
+    if not cfg.get("ambience"):
+        errs.append("sound.yaml: tidak ada ambience")
+    sfx = cfg.get("sfx") or {}
+    if len(sfx) < MIN_SFX:
+        errs.append(f"sound.yaml: cuma {len(sfx)} SFX (min {MIN_SFX} per episode; ep01/ep02 ±15)")
+    snd = ep.dir.parent.parent.parent.parent / "assets" / "sound"
+    names = {(cfg.get("music") or {}).get("file")} | {a.get("file") for a in cfg.get("ambience") or []} \
+        | {v.get("file") for v in sfx.values() if isinstance(v, dict)}
+    if snd.is_dir():
+        missing = sorted(n for n in names if n and not (snd / f"{n}.mp3").exists())
+        if missing:
+            errs.append("sound.yaml: file suara belum ada di assets/sound: " + ", ".join(missing))
+    print(f"  Suara : music {'ada' if cfg.get('music') else '-'} · {len(cfg.get('ambience') or [])} ambience · {len(sfx)} SFX")
+    return errs
+
+
 def pose_issues(ep: Episode) -> list[str]:
     """Poses (references/12-A): errors returned, short-pose warnings printed."""
     from .common import MAX_POSES, MIN_POSE_SEC, probe_duration
@@ -276,7 +305,7 @@ def cmd_check(ep: Episode, args) -> int:
                  + (" — pakai fallback `thumbnail:` di script.yaml" if r == "16x9" and ep.script.get("thumbnail") else ""))
     if len(need) > IMG_MAX:
         warn(f"{len(need)} gambar baru > {IMG_MAX} (target {IMG_MIN}–{IMG_MAX}); pakai reuse + crop")
-    pose_err = pose_issues(ep)
+    pose_err = pose_issues(ep) + sound_issues(ep)
     for x in format_issues(ep):
         warn(x)
     o_err, o_warn = outline_issues(ep.slug, ep.number)

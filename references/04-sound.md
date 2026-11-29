@@ -15,6 +15,11 @@ ambience:  # rentang beat inklusif, crossfade 1,5 s
 sfx:
   b008: {file: sfx_hit_big, at: end, vol: -6}      # at: start | end | detik dari awal beat
 ```
+**Wajib per episode** (sejak 29 Nov 2026): `sound.yaml` dengan music, ambience, dan **minimal 8 SFX** (ep01/ep02
+±15: benda dilempar/jatuh, pintu, langkah, kertas, kentongan, senandung, hit di setiap cliffhanger part). Tanpa
+`sound.yaml`, `build` menolak (dulu diam-diam render musik saja); `check` error kalau kurang atau file suaranya
+tidak ada di `assets/sound`. Mulai dari `sound.yaml` episode sebelumnya, sesuaikan beat id-nya.
+
 Aturan mix (otomatis di `build`):
 - musik+ambience selalu ≥ 6 dB di bawah suara; beat yang melanggar dibatasi (dilaporkan di log, mis. "b013 −2.5")
 - loudness akhir −14 LUFS, true peak ≤ −1.5 dBTP; intro/outro channel tidak kena musik cerita

@@ -76,3 +76,5 @@
 36. **Tiap part didistribusikan sendiri-sendiri.** Views Eps 1–2 tidak turun berurutan (P1 Eps 1 = 45, P2 = 5,2K),
     dan komentar 0 di semua part. Kalimat pembuka tiap part menentukan; pasang Related video ke awal cerita,
     komentar pin berupa pertanyaan, dan judul berupa pernyataan misterius (07).
+37. **Episode tanpa SFX.** ep03 (draf Muse, 29 Nov 2026) dirender tanpa `sound.yaml`, dan pipeline diam-diam memakai
+    musik saja. Sekarang `build` menolak tanpa `sound.yaml` dan `check` mewajibkan music + ambience + ≥ 8 SFX (04).
