@@ -380,13 +380,13 @@ parts:
     text: Kakekmu menulis itu setelah dia sadar. Sumirah nggak pernah meminta apa-apa. Dia cuma menunggu.
     reuse: b151
     crop: closeup_face
-    focus: [0.43, 0.55]
+    focus: [0.43, 0.48]
   - id: b153
     speaker: mbah_karto
     text: Yang bicara lewat adikmu bukan Sumirah. Ada sesuatu yang memakai namanya.
     reuse: b151
     crop: closeup_face
-    focus: [0.43, 0.55]
+    focus: [0.43, 0.48]
   - id: b154
     speaker: narrator
     text: Aku bertanya, siapa? Apa? Mbah Karto menggeleng. Namanya nggak boleh disebut. Itu aturan kedua. Dan aturan itu bukan dibuat untuk Sumirah.
@@ -408,7 +408,7 @@ parts:
   - id: b157
     speaker: narrator
     text: Aku berlari ke gerbang makam. Di undakan, tergeletak tusuk konde kedua. Persis sama. Ukiran melatinya sama. Dinginnya sama.
-    scene: Close-up of an old silver hairpin carved with jasmine flowers lying on moss-covered stone steps of a graveyard gate, daylight, mist
+    scene: Close-up of an old silver hairpin carved with jasmine flowers lying on moss-covered stone steps of the split red-brick Javanese gate (candi bentar), the same cemetery gate as episode 1, daylight, mist
     characters_in_scene: []
     poses: [b157, b157b]
   - id: b158
