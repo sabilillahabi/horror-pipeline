@@ -8,8 +8,8 @@
 # sfx: one-shots per beat. at = start | end | offset seconds from beat start. vol in dB relative to 0.
 # One SFX per beat (pipeline format) — b146 carries the humming, not a hit: the tembang
 # itself IS the Part 3 cliffhanger sound (lips closed, tembang heard again).
-# Rooster (b141, b145): sfx_rooster from Wikimedia Commons (File:Rooster_crowing.ogg,
-# Filo gèn', CC BY-SA 3.0 — credit the author in the video description).
+# Rooster (b141, b145): sfx_rooster from Pixabay ("hq Rooster Crowing" by TanwerAman,
+# ID 247597, Pixabay Content License, no attribution).
 
 music:
   file: bgm_dark_ambient

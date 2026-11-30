@@ -17,7 +17,7 @@ Catatan naskah (Bil, 28 Nov 2026): 1.158 kata (P1 296 / P2 285 / P3 303 / P4 274
 
 Catatan:
 - IG/FB: "Edit cover" lalu pilih `ep03_partN_cover.jpg`. TikTok/Shorts: pilih frame/cover.
-- YouTube Shorts: hanya 2 part, Part 1 + Part 4 (ikuti pola ep01/ep02: hook pembuka + cliffhanger terakhir). Isi **Related video** tiap Short dengan video panjang (setelah tayang Minggu 19:00). Part 3 bisa ganti Part 4 kalau Bil mau cliffhanger tengah.
+- YouTube Shorts: keempat part naik sebagai Shorts (aturan refs/07: semua part ke Shorts + TikTok + IG + FB, file yang sama). Isi **Related video** tiap Short sesuai checklist di bawah (Part 1 → video panjang ep02; Part 2–4 → Part 1 ep03; setelah video panjang ep03 tayang Minggu 19:00, semua → video panjang ep03).
 - Setelah video panjang tayang, ganti `[LINK YOUTUBE]` di caption FB dengan link-nya (caption yang sudah terbit boleh diedit). Shorts tanpa link — pakai Related video.
 - Threads: 1 utas per part (`part<N>.md`), posting di slot yang sama dengan Short (19:00). Generate dengan `horror.py threads juru-kunci 3` setelah render vertikal.
 
@@ -145,7 +145,7 @@ Lubang di bawah beringin itu sudah disiapkan untuk tusuk konde. Menurut kalian, 
 
 **YouTube Shorts (deskripsi)**
 ```
-Sekar berlutut di depan makam itu dan meletakkan sesaji — lipatan daunnya sama persis, ikatannya sama, susunan bunganya sama dengan yang kutemukan malam pertama. Tangannya yang meletakkan, tapi bukan dia yang menyuruh.
+Sesaji baru muncul lagi di depan makam itu. Lipatan daunnya sama persis, ikatannya sama, susunan bunganya sama dengan yang kutemukan malam pertama. Malam ini aku mengikuti langkah itu sampai ke makam — dan yang berdiri di sana membuatku nggak bisa bergerak.
 
 🎧 Juru Kunci · Eps 3 · Part 3/4
 
@@ -156,7 +156,7 @@ Sekar berlutut di depan makam itu dan meletakkan sesaji — lipatan daunnya sama
 ```
 Siapa yang Meletakkan Sesaji Itu Semalam? | Juru Kunci Eps 3 Part 3/4
 
-Sekar berlutut di depan makam itu dan meletakkan sesaji — lipatan daunnya sama persis, ikatannya sama, susunan bunganya sama dengan yang kutemukan malam pertama. Tangannya yang meletakkan, tapi bukan dia yang menyuruh.
+Sesaji baru muncul lagi di depan makam itu. Lipatan daunnya sama persis, ikatannya sama, susunan bunganya sama dengan yang kutemukan malam pertama. Malam ini aku mengikuti langkah itu sampai ke makam — dan yang berdiri di sana membuatku nggak bisa bergerak.
 
 🎧 Juru Kunci · Eps 3 · Part 3/4
 
@@ -167,7 +167,7 @@ Sekar berlutut di depan makam itu dan meletakkan sesaji — lipatan daunnya sama
 ```
 Siapa yang Meletakkan Sesaji Itu Semalam? | Juru Kunci Eps 3 Part 3/4
 
-Sekar berlutut di depan makam itu dan meletakkan sesaji — lipatan daunnya sama persis, ikatannya sama, susunan bunganya sama dengan yang kutemukan malam pertama. Tangannya yang meletakkan, tapi bukan dia yang menyuruh.
+Sesaji baru muncul lagi di depan makam itu. Lipatan daunnya sama persis, ikatannya sama, susunan bunganya sama dengan yang kutemukan malam pertama. Malam ini aku mengikuti langkah itu sampai ke makam — dan yang berdiri di sana membuatku nggak bisa bergerak.
 
 🎧 Juru Kunci · Eps 3 · Part 3/4
 ▶ link di bio
@@ -179,7 +179,7 @@ Sekar berlutut di depan makam itu dan meletakkan sesaji — lipatan daunnya sama
 ```
 Siapa yang Meletakkan Sesaji Itu Semalam? | Juru Kunci Eps 3 Part 3/4
 
-Sekar berlutut di depan makam itu dan meletakkan sesaji — lipatan daunnya sama persis, ikatannya sama, susunan bunganya sama dengan yang kutemukan malam pertama. Tangannya yang meletakkan, tapi bukan dia yang menyuruh.
+Sesaji baru muncul lagi di depan makam itu. Lipatan daunnya sama persis, ikatannya sama, susunan bunganya sama dengan yang kutemukan malam pertama. Malam ini aku mengikuti langkah itu sampai ke makam — dan yang berdiri di sana membuatku nggak bisa bergerak.
 
 🎧 Juru Kunci · Eps 3 · Part 3/4
 ▶ [LINK YOUTUBE]
@@ -189,7 +189,7 @@ Sekar berlutut di depan makam itu dan meletakkan sesaji — lipatan daunnya sama
 
 **Komentar pin (YouTube, TikTok, IG, FB)**
 ```
-Sesaji itu diletakkan tangan Sekar sendiri, tapi bukan dia yang menyuruh. Menurut kalian, siapa yang menyuruh? 🕯️
+Sesaji itu muncul lagi, dengan lipatan dan susunan yang sama persis. Menurut kalian, siapa yang datang ke makam itu tiap malam? 🕯️
 ```
 
 ---
@@ -202,7 +202,7 @@ Sesaji itu diletakkan tangan Sekar sendiri, tapi bukan dia yang menyuruh. Menuru
 
 **YouTube Shorts (deskripsi)**
 ```
-Di balik halaman yang hilang itu ada satu kalimat lagi: "Yang memakai namanya bukan dia." Mbah Karto membacanya, dan wajahnya berubah. Bukan kaget — seperti orang yang akhirnya mendengar kabar yang sudah lama dia takutkan.
+Di balik halaman yang hilang itu ada satu kalimat lagi. Mbah Karto membacanya, dan wajahnya berubah. Bukan kaget — seperti orang yang akhirnya mendengar kabar yang sudah lama dia takutkan.
 
 🎧 Juru Kunci · Eps 3 · Part 4/4
 Versi lengkapnya tayang Minggu 6 Des jam 19:00 di YouTube Kemenyan Malam.
@@ -214,7 +214,7 @@ Versi lengkapnya tayang Minggu 6 Des jam 19:00 di YouTube Kemenyan Malam.
 ```
 Yang Memakai Namanya Bukan Dia | Juru Kunci Eps 3 Part 4/4
 
-Di balik halaman yang hilang itu ada satu kalimat lagi: "Yang memakai namanya bukan dia." Mbah Karto membacanya, dan wajahnya berubah. Bukan kaget — seperti orang yang akhirnya mendengar kabar yang sudah lama dia takutkan.
+Di balik halaman yang hilang itu ada satu kalimat lagi. Mbah Karto membacanya, dan wajahnya berubah. Bukan kaget — seperti orang yang akhirnya mendengar kabar yang sudah lama dia takutkan.
 
 🎧 Juru Kunci · Eps 3 · Part 4/4
 Versi lengkapnya tayang Minggu 6 Des jam 19:00 di YouTube Kemenyan Malam.
@@ -226,7 +226,7 @@ Versi lengkapnya tayang Minggu 6 Des jam 19:00 di YouTube Kemenyan Malam.
 ```
 Yang Memakai Namanya Bukan Dia | Juru Kunci Eps 3 Part 4/4
 
-Di balik halaman yang hilang itu ada satu kalimat lagi: "Yang memakai namanya bukan dia." Mbah Karto membacanya, dan wajahnya berubah. Bukan kaget — seperti orang yang akhirnya mendengar kabar yang sudah lama dia takutkan.
+Di balik halaman yang hilang itu ada satu kalimat lagi. Mbah Karto membacanya, dan wajahnya berubah. Bukan kaget — seperti orang yang akhirnya mendengar kabar yang sudah lama dia takutkan.
 
 🎧 Juru Kunci · Eps 3 · Part 4/4
 Versi lengkapnya tayang Minggu 6 Des jam 19:00 di YouTube Kemenyan Malam.
@@ -239,7 +239,7 @@ Versi lengkapnya tayang Minggu 6 Des jam 19:00 di YouTube Kemenyan Malam.
 ```
 Yang Memakai Namanya Bukan Dia | Juru Kunci Eps 3 Part 4/4
 
-Di balik halaman yang hilang itu ada satu kalimat lagi: "Yang memakai namanya bukan dia." Mbah Karto membacanya, dan wajahnya berubah. Bukan kaget — seperti orang yang akhirnya mendengar kabar yang sudah lama dia takutkan.
+Di balik halaman yang hilang itu ada satu kalimat lagi. Mbah Karto membacanya, dan wajahnya berubah. Bukan kaget — seperti orang yang akhirnya mendengar kabar yang sudah lama dia takutkan.
 
 🎧 Juru Kunci · Eps 3 · Part 4/4
 Versi lengkapnya tayang Minggu 6 Des jam 19:00 di YouTube Kemenyan Malam.
@@ -250,27 +250,29 @@ Versi lengkapnya tayang Minggu 6 Des jam 19:00 di YouTube Kemenyan Malam.
 
 **Komentar pin (YouTube, TikTok, IG, FB)**
 ```
-Kalau yang bicara lewat Sekar bukan Sumirah, menurut kalian siapa yang memakai namanya? 🕯️
+Mbah Karto membaca satu kalimat di halaman yang hilang, dan wajahnya berubah. Menurut kalian, apa yang tertulis di sana? 🕯️
 ```
 
 ---
 
 ## Related video — checklist (YouTube Shorts, dipasang Bil di YouTube Studio)
 
-Aturan (refs/07): video panjang **belum tayang** (Senin–Kamis sebelum Minggu 6 Des 19:00) → semua part mengarah ke Part 1 episode ini. **Part 1 episode baru → video panjang episode sebelumnya.** Minggu malam setelah video panjang tayang → ganti semua ke video panjang ep03.
+Aturan (refs/07): video panjang **belum tayang** (Senin–Kamis sebelum Minggu 6 Des 19:00) → Part 1 mengarah ke video panjang ep02; Part 2–4 mengarah ke Part 1 ep03. **Part 1 episode baru → video panjang episode sebelumnya.** Minggu malam setelah video panjang tayang → ganti semua ke video panjang ep03.
 
 | Short | Related video (sebelum Minggu 6 Des 19:00) | Setelah video panjang tayang |
 |-------|----------------------------------------------|------------------------------|
 | Part 1 "Tembang Lama Itu Terdengar Lagi" | Video panjang ep02 "Tusuk Konde Perak Itu Ternyata Bukan Hadiah \| Juru Kunci Eps 2" | Video panjang ep03 |
+| Part 2 "Tanah Beringin Itu Sudah Pernah Digali" | Part 1 ep03 "Tembang Lama Itu Terdengar Lagi \| Juru Kunci Eps 3 Part 1/4" | Video panjang ep03 |
+| Part 3 "Siapa yang Meletakkan Sesaji Itu Semalam?" | Part 1 ep03 "Tembang Lama Itu Terdengar Lagi \| Juru Kunci Eps 3 Part 1/4" | Video panjang ep03 |
 | Part 4 "Yang Memakai Namanya Bukan Dia" | Part 1 ep03 "Tembang Lama Itu Terdengar Lagi \| Juru Kunci Eps 3 Part 1/4" | Video panjang ep03 |
 
-Pengingat: **Minggu 6 Des malam, setelah video panjang ep03 tayang, ganti Related video kedua Short ke video panjang ep03.**
+Pengingat: **Minggu 6 Des malam, setelah video panjang ep03 tayang, ganti Related video keempat Short ke video panjang ep03.**
 
 ---
 
 ## Video panjang · YouTube (Minggu 6 Des 19:00 WIB)
 
-File: `output/ep03.mp4` (10:37 · 203 MB · -14,1 LUFS / TP -2,4 dBTP) · Thumbnail: `thumbnail/thumbnail_16x9.jpg` · Subtitle: `output/ep03.srt` (1lSgqZ0wuSYPhsVooVJOeffClsoNBtNMO)
+File: `output/ep03.mp4` (10:37 · 206 MB · -14,1 LUFS / TP -2,1 dBTP) · Thumbnail: `thumbnail/thumbnail_16x9.jpg` · Subtitle: `output/ep03.srt` (1lSgqZ0wuSYPhsVooVJOeffClsoNBtNMO)
 
 **Judul** (dari `youtube_title`)
 ```
@@ -284,10 +286,10 @@ Adikku Berjalan Tidur ke Beringin Ketujuh | Juru Kunci Eps 3
 
 **Deskripsi**
 ```
-Pintu kamar Sekar terbuka sendiri tengah malam. Dia berjalan tidur ke arah beringin ketujuh sambil bersenandung tembang Jawa lama, dan tanah di bawah pohon itu ternyata sudah pernah digali — lekukannya pas sebesar tusuk konde. Sesaji baru di makam itu ternyata diletakkan tangannya sendiri, malam demi malam, tanpa dia sadari. Ayam berkokok, Sekar pingsan dan tak ingat apa pun, tapi di balik halaman yang hilang ada satu kalimat lagi: yang memakai nama Sumirah bukan dia.
+Pintu kamar Sekar terbuka sendiri tengah malam. Dia berjalan tidur ke arah beringin ketujuh sambil bersenandung tembang Jawa lama — dan di bawah pohon itu, tanahnya ternyata sudah pernah digali. Malam ini, aku mengikuti langkahnya sampai ke makam, dan apa yang kulihat di sana mengubah semua yang kukira kuketahui tentang desa ini.
 
 Juru Kunci · Episode 3: Ayam Berkokok
-Cerita horor Jawa bersambung dari Kemenyan Malam. Episode baru tayang tiap Senin, Kamis, dan Sabtu pukul 19.00 WIB, jangan lupa subscribe.
+Cerita horor Jawa bersambung dari Kemenyan Malam. Part baru tiap Senin–Kamis 19.00 WIB, cerita lengkap tiap Minggu. Jangan lupa subscribe.
 
 Chapter
 00:00 Sebelumnya...
@@ -295,8 +297,6 @@ Chapter
 02:39 Part 2: Di Bawah Beringin
 05:12 Part 3: Sebelum Subuh
 07:52 Part 4: Halaman Terakhir
-
-Suara ayam berkokok: File:Rooster_crowing.ogg oleh Filo gèn', Wikimedia Commons (CC BY-SA 3.0).
 
 #KemenyanMalam #JuruKunciWringinpitu #ceritahoror #horor #ceritahororjawa
 ```

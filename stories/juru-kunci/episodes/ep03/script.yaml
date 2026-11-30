@@ -187,6 +187,7 @@ parts:
     text: Tanahnya dingin. Dingin seperti tusuk konde itu. Waktu tanganku menyentuh tanah, aku merasa seperti ada yang memperhatikan dari atas pohon. Aku nggak berani mendongak.
     reuse: b125
     crop: closeup_face
+    focus: [0.5, 0.5]
   - id: b127
     speaker: sekar
     effect: whisper
@@ -226,7 +227,7 @@ parts:
   - id: b133
     speaker: narrator
     text: Dia berhenti di depan sebuah makam. Makam yang sama. Makam tempat aku menemukan sesaji baru itu, malam pertama aku di sini.
-    scene: A young woman in a cream blouse and brown batik jarik standing still before an old moss-covered gravestone at night, a young man behind her, moonlight, faint incense smoke in the air
+    scene: A young woman in a cream blouse and brown batik jarik standing in a trance before an old moss-covered gravestone at night, facing the gravestone, empty eyes, holding a banana-leaf bundle, a young man standing a few steps behind her, tense, moonlight, faint incense smoke in the air
     characters_in_scene:
     - name: sekar
       position: center-left
@@ -250,11 +251,13 @@ parts:
     - name: sekar
       position: center
     poses: [b134, b134b, b134c, b134d]
+    vertical_crop_x: 0.68
   - id: b135
     speaker: narrator
     text: Dia meletakkannya dengan gerakan yang sama persis. Lipatan daun yang sama. Ikatan yang sama. Susunan bunga yang sama dengan sesaji yang kutemukan malam pertama. Jemarinya nggak gemetar sama sekali.
     reuse: b134
-    crop: detail
+    crop: wide
+    vertical_crop_x: 0.68
   - id: b136
     speaker: narrator
     text: Nisan itu sudah tua, lumut menutupi separuh tulisannya. Aku nggak bisa membaca namanya. Tapi bunga melati itu diletakkan tepat di depannya, seperti ada yang tahu persis di mana harus meletakkannya.
@@ -264,17 +267,20 @@ parts:
     speaker: narrator
     text: Tangannya bergerak pelan, rapi, seperti sudah melakukannya berkali-kali. Padahal aku tahu, Sekar nggak pernah belajar membuat sesaji. Kakek yang biasa membuatnya, dulu, waktu dia masih jadi juru kunci.
     reuse: b134
-    crop: detail
+    crop: wide
+    vertical_crop_x: 0.68
   - id: b138
     speaker: narrator
     text: Baru di situ aku mengerti. Sesaji itu diletakkan Sekar. Malam demi malam, tanpa dia sadari. Tangannya yang meletakkan, tapi bukan dia yang menyuruh.
-    reuse: b119
-    crop: closeup_face
+    scene: Close-up of a young woman's hands placing jasmine flowers and an incense stick before an old moss-covered gravestone at night, banana-leaf bundle beside her hands, moonlight, thin incense smoke
+    characters_in_scene:
+    - name: sekar
+      position: center
   - id: b139
     speaker: narrator
     text: Kalau dia melakukannya malam demi malam, berarti sesaji itu bukan sekali. Berarti setiap malam, ada yang berjalan ke makam ini, memakai kaki adikku. Dan aku nggak pernah tahu. Selama ini, aku tidur nyenyak di kamar sebelah.
-    reuse: b119
-    crop: wide
+    scene: A narrow dirt path through an old cemetery at night, fresh bare footprints in the damp earth leading between moss-covered gravestones toward a giant banyan tree, fallen jasmine flowers on the path, moonlight, mist
+    characters_in_scene: []
   - id: b140
     speaker: narrator
     text: Dupanya menyala. Asapnya naik pelan, dan bau melati itu... bau yang sama dengan malam pertama. Manis, tapi ada dinginnya.
@@ -300,6 +306,7 @@ parts:
     text: Mas... kok kita di sini? Aku... aku nggak ingat apa-apa.
     reuse: b142
     crop: closeup_face
+    vertical_crop_x: 0.85
   - id: b144
     speaker: narrator
     text: Matanya terbuka, bingung, seperti baru bangun dari tidur panjang. Dia menatapku, menatap makam itu, lalu menatap tangannya sendiri yang masih memegang sisa bunga melati.
@@ -373,21 +380,25 @@ parts:
     text: Kakekmu menulis itu setelah dia sadar. Sumirah nggak pernah meminta apa-apa. Dia cuma menunggu.
     reuse: b151
     crop: closeup_face
+    focus: [0.43, 0.55]
   - id: b153
     speaker: mbah_karto
     text: Yang bicara lewat adikmu bukan Sumirah. Ada sesuatu yang memakai namanya.
     reuse: b151
     crop: closeup_face
+    focus: [0.43, 0.55]
   - id: b154
     speaker: narrator
     text: Aku bertanya, siapa? Apa? Mbah Karto menggeleng. Namanya nggak boleh disebut. Itu aturan kedua. Dan aturan itu bukan dibuat untuk Sumirah.
-    reuse: b119
-    crop: closeup_face
+    scene: An elderly man in a black peci and worn lurik shirt slowly shaking his head, eyes downcast, in a dim joglo living room, warm oil lamp light, a young man listening beside him
+    characters_in_scene:
+    - name: mbah_karto
+      position: center
   - id: b155
     speaker: narrator
     text: Selama ini aku mengira yang menunggu di gerbang itu yang menginginkan Sekar. Ternyata ada yang lain. Sesuatu yang bahkan namanya nggak boleh disebut.
-    reuse: b119
-    crop: wide
+    scene: Wide shot of seven giant banyan trees on a hill at dawn, huge tangled roots, first pale light through thin mist, a small village below
+    characters_in_scene: []
   - id: b156
     speaker: narrator
     text: Siang itu, aku kembali ke beringin ketujuh. Lekukan tempat kukubur tusuk konde itu... kosong. Tanahnya rata, halus, seperti nggak pernah digali.

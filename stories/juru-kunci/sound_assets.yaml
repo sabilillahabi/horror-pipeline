@@ -1,4 +1,4 @@
-# Sound assets for Juru Kunci (Pixabay Content License: free for commercial use, no attribution required — except sfx_rooster, see its line).
+# Sound assets for Juru Kunci (Pixabay Content License: free for commercial use, no attribution required).
 # key = asset name used in episodes/epXX/sound.yaml -> saved as assets/sound/<key>.mp3
 # value = Pixabay sound page slug (https://pixabay.com/sound-effects/<slug>/)
 # Downloaded files are named by Pixabay after the slug/title, so match by the trailing numeric ID.
@@ -27,7 +27,7 @@ sfx:
   sfx_hit_low:         film-special-effects-sub-boom-537394                # 0:10
   sfx_hit_big:         horror-impact-454854                                # 0:03
   sfx_whoosh:          film-special-effects-ghostly-whoosh-276722          # 0:07
-  sfx_rooster:         Rooster_crowing.ogg  # Wikimedia Commons File:Rooster_crowing.ogg by Filo gèn' (CC BY-SA 3.0 — credit the author in the video description); 0:04, one crow
+  sfx_rooster:         nature-hq-rooster-crowing-247597  # Pixabay "hq Rooster Crowing" by TanwerAman; 0:03, one crow
 
 music:
   bgm_dark_ambient:    "EBB - Density & Time"  # YouTube Audio Library, Ambient/Dark, 14:40, YouTube Audio Library License (monetization OK, no attribution required). Downloaded file name starts with "EBB".
