@@ -3,3 +3,4 @@
 # Override per part kalau perlu, mis.:
 #   part3: {beat: b052}
 # Buat ulang + pasang ke video tanpa render ulang:  python horror.py covers juru-kunci ep02
+part4: {beat: b053}   # gaya minimal: Bayu duduk di lorong gelap dengan lampu + kunci (medium, tengah frame)

@@ -4,3 +4,4 @@
 #   part3: {beat: b034}
 # Buat ulang + pasang ke video tanpa render ulang:  python horror.py covers juru-kunci ep01
 part1: {beat: b005}   # gaya minimal: Sumirah dari belakang di undakan gerbang
+part4: {beat: b067}   # gaya minimal: Bayu berjalan dengan senter di antara beringin (medium, tengah frame)
