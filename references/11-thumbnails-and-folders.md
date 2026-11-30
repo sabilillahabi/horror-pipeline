@@ -8,7 +8,7 @@ Keputusan Bil, 25 Nov 2026. Patuhi tanpa diminta. Contoh resmi ada di `reference
 |------|--------------|-----|
 | `thumbnail/thumbnail_16x9.jpg` (YouTube long) | `style/thumbnail_16x9_ep01.jpg` | Judul 2 baris besar di **sepertiga kiri**, "EPISODE N" di bawahnya (tengah terhadap judul); tokoh/adegan di kanan |
 | `thumbnail/thumbnail_9x16.jpg` (sumber cover) | `style/thumbnail_9x16_ep01.jpg` | Judul 1 baris lebar di **atas tengah** (±10–20% dari atas), "EPISODE N" di bawahnya **rata kiri** sejajar huruf J |
-| `output/vertical/epXX_partN_cover.jpg` (IG/FB/TikTok/Shorts) | `style/part_cover_ep01_part2.jpg` | Persis layout 9x16 + baris ketiga "PART N"; latar = gambar terkuat part itu |
+| `output/vertical/epXX_partN_cover.jpg` (IG/FB/TikTok/Shorts) | `style/part_cover_ep01_part1_minimal.jpg` | **Sejak 30 Nov 2026: tanpa judul** — lukisan saja + label kecil "E · P" (lihat A2) |
 
 Tipografi (sama persis dengan ep01):
 - **"JURU KUNCI"**: serif klasik berkait tebal (bukan condensed, bukan sans), warna krem/gading, cahaya/outline
@@ -30,6 +30,20 @@ Cara membuat (jangan menyimpang):
 3. Cover part **hanya** lewat `python horror.py covers <slug> <ep>` (judul dipotong dari `thumbnail_9x16.jpg`
    + "PART N"). Jangan membuat cover part sendiri di Flow, Canva, atau editor lain.
 4. Kirim ke Bil satu contact sheet: thumbnail 16x9, 9x16, dan semua cover part, di samping contoh resmi.
+
+## A2. Cover part — gaya "minimal" (keputusan Bil, 30 Nov 2026)
+
+Cover bertulisan besar membuat grid profil sesak (judul yang sama diulang, close-up bibir/mata). Cover part sekarang:
+- **Tanpa judul.** Lukisan saja, shot **medium** (tokoh minimal setengah badan, atau benda kunci seperti tusuk konde
+  atau gerbang). Jangan close-up bibir/mata/keriput.
+- **Satu grade untuk semua:** warna sedikit diredam + vinyet gelap, supaya grid terasa satu seri.
+- **Label kecil emas "E · P"** (episode · part, mis. "3 · 1") di kiri bawah, di dalam area aman grid 3:4.
+- Dibuat otomatis oleh `python horror.py covers <slug> <ep>` (default `style: minimal`); pilih gambar per part
+  lewat `covers.yaml` (`part1: {beat: b005}`). `style: title` di covers.yaml mengembalikan gaya lama (jangan
+  dipakai kecuali Bil minta).
+- Urutan cerita dibantu fitur platform, bukan teks di cover: pin "Mulai dari sini" (Part 1 Eps 1) di profil,
+  playlist "Juru Kunci" di YouTube dan TikTok, judul part di caption tetap "Juru Kunci Eps N Part N/M".
+- **Thumbnail video panjang tetap bertulisan** (16x9, format A di atas).
 
 ## B. Kerapian aset
 

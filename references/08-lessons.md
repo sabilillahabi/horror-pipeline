@@ -82,3 +82,5 @@
     di library; yang benar: cari dari sumber berlisensi dan import. `sfx_rooster` pertama dari Wikimedia Commons
     (File:Rooster_crowing.ogg, CC BY-SA, wajib kredit penulis) diganti 30 Nov 2026 dengan versi Pixabay
     (lisensi Pixabay, tanpa atribusi). 'Do not invent' artinya jangan mengarang nama aset, bukan jangan mencari (04).
+39. **Grid profil sesak.** Cover part bertulisan besar (judul diulang + close-up bibir/mata) membuat profil kurang
+    estetik di semua platform. Cover part sekarang gaya minimal: lukisan shot medium + grade seragam + label kecil (11-A2).

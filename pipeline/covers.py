@@ -1,4 +1,11 @@
-"""Per-part IG/FB covers (1080x1920) that reuse the episode thumbnail's exact title lettering.
+"""Per-part covers (1080x1920) for Shorts / TikTok / IG / FB.
+
+Default style "minimal" (Bil, 30 Nov 2026; references/11): no title, just the painting — a medium shot (character
+at least half-body, or a key object), one uniform grade (slightly desaturated + dark vignette) so the profile grid
+reads as one series, and a small gold label "E · P" (episode · part) bottom-left inside the 3:4 grid-safe area.
+Long-video thumbnails keep their title. covers.yaml `style: title` brings back the old title cover:
+
+Old "title" style:
 
 1. title_epXX.png: the "TITLE" + "EPISODE n" block cut out of thumbnail/thumbnail_9x16.jpg (alpha from
    luminance/colour: cream + white letters and the red glow kept, dark background removed), full 1080x1920
@@ -23,6 +30,8 @@ from .common import ROOT, Episode, PipelineError, atomic_out, info, ok, run, ste
 from . import visuals as V
 
 W, H = 1080, 1920
+LABEL_GOLD = (232, 194, 122)
+GRID_SAFE = (240, 1680)  # y range still visible when IG/TikTok/FB grids crop a 9:16 cover to 3:4
 TOP_DARK = 0.40          # share of the height darkened behind the title
 SEARCH_H = 0.45          # the title block is looked for in the top 45% of the thumbnail
 
@@ -154,7 +163,12 @@ def _score(ep: Episode, b, sfx: dict) -> float:
         s += 3
     chars = b.chars or (ep.resolve_ref(b.image_from).chars if b.image_from and ep.resolve_ref(b.image_from) else [])
     close = b.crop == "closeup_face" or "close-up" in (b.scene or "").lower()
-    if chars and close:
+    if _style(ep) == "minimal":   # grid covers read best as medium shots (whole figure / half-body)
+        if chars and not close:
+            s += 3
+        elif chars:
+            s += 1
+    elif chars and close:
         s += 3
     elif chars:
         s += 1
@@ -187,7 +201,33 @@ def pick_beats(ep: Episode, parts: list[dict], segs) -> dict[int, object]:
 
 
 # ------------------------------------------------------------------ compose
+def _style(ep: Episode) -> str:
+    return str(_config(ep).get("style") or "minimal")
+
+
+def make_cover_minimal(ep: Episode, b, n: int, out: Path) -> Path:
+    """Painting only + uniform grade + small gold 'E · P' label (references/11)."""
+    img = _crop_9x16(ep, b)
+    img = ImageEnhance.Contrast(ImageEnhance.Color(img).enhance(0.85)).enhance(1.05)
+    vig = Image.new("L", (W, H), 0)
+    ImageDraw.Draw(vig).ellipse((-W * 0.35, -H * 0.15, W * 1.35, H * 1.15), fill=255)
+    vig = vig.filter(ImageFilter.GaussianBlur(160))
+    img = Image.composite(img, Image.new("RGB", (W, H), (8, 6, 5)), vig)
+    from . import fonts
+    f = fonts.font("sans_bold", 56)
+    text = f"{ep.number} \u00b7 {n}"
+    d = ImageDraw.Draw(img)
+    bb = d.textbbox((0, 0), text, font=f)
+    x, y = 64, GRID_SAFE[1] - 70 - (bb[3] - bb[1])
+    d.text((x, y), text, font=f, fill=LABEL_GOLD, stroke_width=4, stroke_fill=(0, 0, 0))
+    out.parent.mkdir(parents=True, exist_ok=True)
+    img.save(out, "JPEG", quality=92, optimize=True)
+    return out
+
+
 def make_cover(ep: Episode, b, n: int, out: Path) -> Path:
+    if _style(ep) == "minimal":
+        return make_cover_minimal(ep, b, n, out)
     img = _background(ep, b).convert("RGBA")
     title = Image.open(extract_title(ep)).convert("RGBA")
     img.alpha_composite(title)
@@ -245,7 +285,8 @@ def contact_sheet(paths: list[Path], labels: list[str], out: Path) -> Path:
 
 def part_covers(ep: Episode, parts: list[dict], segs, outdir: Path, name: str) -> list[Path]:
     """covers/<name>_partN_cover.jpg per part, copied next to the part and embedded in it."""
-    extract_title(ep)
+    if _style(ep) != "minimal":
+        extract_title(ep)
     picks = pick_beats(ep, parts, segs)
     cdir = outdir / "covers"
     made, labels = [], []

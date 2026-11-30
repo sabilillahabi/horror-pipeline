@@ -3,3 +3,4 @@
 # Override per part kalau perlu, mis.:
 #   part3: {beat: b034}
 # Buat ulang + pasang ke video tanpa render ulang:  python horror.py covers juru-kunci ep01
+part1: {beat: b005}   # gaya minimal: Sumirah dari belakang di undakan gerbang
