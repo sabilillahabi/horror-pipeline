@@ -18,6 +18,20 @@ kecuali disebut lain di bawah.
 - Character design sheet tetap landscape (referensi, bukan frame video).
 - Subjek utama di tengah frame 9:16, headroom di atas, area atas/bawah aman dari subtitle.
 
+## 2b. Gaya visual: 1:1 sama dengan video Kemenyan Malam lain
+- Gaya visual one-shot HARUS 1:1 sama dengan video Kemenyan Malam lain (episode Juru Kunci) — bukan gaya
+  lain (bukan kartun terang, bukan fotorealistis, bukan anime).
+- Pakai `style_block` yang SAMA persis dengan episode (dari `story.yaml` Juru Kunci / `style_kit.yaml`):
+  *"Dark semi-realistic digital painting, muted colors, cinematic lighting."* Satu-satunya yang berubah
+  adalah `composition_block` versi vertikal (02, 1c) — gaya lukisnya tidak berubah.
+- Di Flow, lampirkan gambar referensi gaya dari episode (portrait Sekar / refs style kit) sebagai anchor —
+  sama seperti yang dipakai untuk Ratih.
+- Culture lock sama: pedesaan Jawa, gapura batu, kijing/nisan Jawa, tanpa elemen Eropa, tanpa teks di gambar.
+- Suara, tempo (±115 wpm), sound, dan loudness (−14 LUFS) juga sama dengan episode — yang beda hanya yang
+  tertulis di 13 ini (9:16, full ComfyUI, makhluk diizinkan).
+- Cek visual: bandingkan gambar one-shot berdampingan dengan gambar episode (b001 / character sheet) sebelum
+  diterima — wajah, baju, gaya harus sama, bukan cuma komposisi.
+
 ## 3. Animasi: FULL ComfyUI (bukan cuma beat kunci)
 - SEMUA beat dianimasikan dengan ComfyUI (Wan 2.2 TI2V 5B, server Kaggle Bil), bukan hanya hook/klimaks/
   final. Satu gambar scene = satu klip gerak (start image = gambar scene 9:16, tanpa crop).
