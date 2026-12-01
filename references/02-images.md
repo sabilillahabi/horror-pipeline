@@ -1,8 +1,8 @@
 # 02 — Gambar (Google Flow, diimport ke Muse)
 
-**Jumlah: 25–30 gambar Flow baru per episode, selalu 16:9** (vertikal dipotong otomatis). Beat lain memakai
-`reuse: <beat>` + `crop: wide | closeup_face | detail`. `prompts` mencetak jumlah gambar baru dan memperingatkan
-di atas 30. Setelah import: `python scripts/push_assets.py --story <slug> --ep <ep>` (00).
+**Jumlah: 25–30 gambar Flow baru per episode, selalu 16:9** (vertikal dipotong otomatis). Pengecualian: one-shot
+Short — gambar scene 9:16 langsung (1c). Beat lain memakai `reuse: <beat>` + `crop: wide | closeup_face | detail`.
+`prompts` mencetak jumlah gambar baru dan memperingatkan di atas 30. Setelah import: `python scripts/push_assets.py --story <slug> --ep <ep>` (00).
 
 Gambar dibuat user di **Google Flow**, bukan di Muse. Tugasmu: siapkan prompt, import hasilnya, cek visual.
 Semua gambar 16:9. Versi vertikal, Threads 4:5 dan cover dipotong otomatis dari gambar ini.
@@ -37,6 +37,23 @@ center of the frame."* untuk beat dengan 2+ tokoh. Jangan menghapusnya dari prom
 Saat cek visual (bagian 3) lihat juga `review_crops_*.png` setelah render vertikal: subjek terpotong → minta
 regenerate dengan komposisi tengah, atau koreksi `vertical_crop_x` (0 = kiri, 1 = kanan).
 
+## 1c. One-shot Short: gambar scene 9:16 langsung (pengecualian dari 16:9)
+One-shot Short (sekali tamat) hanya tayang vertikal 9:16 — tidak ada video panjang 16:9. Jadi gambar scene-nya
+di-generate langsung 9:16 di Flow (portrait), BUKAN 16:9. Alasan: potongan 9:16 dari gambar 16:9 hanya memakai
+±⅓ lebar tengah (1b) — tokoh yang berdiri di pinggir (mis. Ratih di ambang pintu, b001/b006 "Kemenyan yang
+Menyala Sendiri", 2 Des 2026) terpotong keluar frame saat dianimasikan di ComfyUI, dan tidak bisa diperbaiki
+dengan re-render (crop-nya sama). Generate 9:16 dari awal = komposisi penuh yang tampil di video.
+- Atur rasio Flow ke 9:16 (portrait) sebelum generate; prompt scene memakai `composition_block` versi vertikal
+  di story.yaml (contoh: *"Main subject centered in the frame, important details away from the top and bottom
+  edges, headroom above."*).
+- Aturan 1b (subjek di sepertiga tengah, tanpa detail penting di pinggir kiri/kanan) TIDAK berlaku untuk
+  one-shot — gantinya: subjek utama di tengah frame 9:16, ada headroom di atas, dan area atas/bawah aman dari
+  subtitle (lihat 1b soal label/subtitle).
+- Character design sheet tetap landscape (referensi, bukan frame video) — yang 9:16 hanya gambar scene.
+- Jumlah: ±9 gambar scene per one-shot (1 per beat), bukan 25–30.
+- Import sama seperti episode (`import-flow`); karena gambar sudah 9:16, `vertical_crop_x` dan crop vertikal
+  tidak dipakai.
+
 ## 2. Import hasil Flow
 User mengunggah zip/folder download Flow ke workspace:
 ```bash
@@ -50,6 +67,8 @@ python horror.py check <slug> <ep>                   # semua gambar lengkap? thu
 ## 3. Cek visual setiap gambar (buka file-nya)
 - wajah/baju sesuai referensi tokoh; jumlah orang sesuai `characters_in_scene`; posisi sesuai `position`
 - subjek utama di sepertiga tengah, tidak ada detail penting di pinggir kiri/kanan (aman untuk vertikal, 1b)
+- untuk one-shot (9:16, 1c): subjek utama di tengah frame, tidak ada detail penting yang terpotong di tepi
+  atas/bawah; tokoh di pinggir frame = regenerate, bukan crop
 - detail Jawa: tidak ada kuburan Eropa (nisan tinggi, pagar besi, kapel), gerbang makam konsisten (gapura batu),
   tidak ada teks bahasa Inggris/tulisan terbaca
 - benda/angka sesuai narasi (mis. "tiga jari" = tiga jari)
