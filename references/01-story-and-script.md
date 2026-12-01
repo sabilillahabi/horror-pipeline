@@ -33,6 +33,12 @@ Episode harus tercantum di `stories/<slug>/outline.yaml` dan mengikutinya — li
 - Gambar: **25–30 gambar Flow baru per episode** (16:9 saja), sisanya `reuse` + `crop` (wide / closeup_face /
   detail). `prompts` dan `check` mencetak jumlahnya dan memperingatkan di atas 30.
 
+## One-shot Short (sekali tamat): durasi mengikuti part biasa
+One-shot Short adalah satu cerita lengkap dalam SATU Short vertikal — durasinya mengikuti aturan part biasa di
+atas, bukan format Short Noir and Waffle (35–50 dtk): **target 2:30–2:50, wajib ≤ 2:55** (batas YouTube
+Shorts), **±280–320 kata** pada ±115 wpm. Baris pertama = hook, baris terakhir = akhir yang tajam
+(cliffhanger/temuan). Gambar scene 9:16 langsung (02, 1c). Tempo ±115 wpm (target 110–130, lihat 03).
+
 ## story.yaml (sekali per cerita)
 - `title`, `slug`, `hashtag`, `language: id`, `channel: kemenyan-malam`
 - `style_block`: gaya gambar, **wajib** berisi culture lock, contoh:
