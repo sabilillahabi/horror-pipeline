@@ -25,9 +25,12 @@ Video Flow berbayar: **tidak dipakai**. Gerak didapat dari beberapa gambar diam 
 - **Narator tidak selalu laki-laki.** Setiap cerita baru menentukan narator (laki-laki/perempuan) di `story.yaml`
   (`gemini_voices.narrator`). Cerita sekali tamat: dari 2 cerita per minggu, **minimal 1 bernarator perempuan**.
   Juru Kunci jilid 1 tetap narator laki-laki (Bayu).
-- Voice narator perempuan pertama: Muse membuat sampel 1 paragraf dengan 3 kandidat Gemini (mis. Kore, Despina,
-  Sulafat — voice yang belum dipakai tokoh lain di cerita itu) dan **Bil yang memilih**; pilihan dicatat di
-  `channels/kemenyan-malam.yaml` (`narrator_voices.female`) supaya konsisten di semua cerita.
+- **LOCK suara narator (Bil, 2 Des 2026): perempuan = Aoede, laki-laki = id-id-assistant-1.** Dua suara ini
+  adalah brand suara narator channel Kemenyan Malam (dicatat juga di `channels/kemenyan-malam.yaml`
+  `narrator_voices`). Cerita baru memakai salah satu dari keduanya; tidak sampling voice narator baru kecuali
+  Bil yang memerintahkan.
+- Voice narator perempuan pertama sudah dipilih Bil (1 Des 2026): **Aoede** — LOCKED (lihat di atas).
+  Prosedur sampling 3 kandidat hanya dipakai kalau Bil memerintahkan voice narator baru.
 - **Tokoh tambahan boleh** di setiap konten. Batas supaya produksi dan kuota TTS tetap aman:
   cerita bersambung maks **6 peran bersuara per episode** (termasuk narator), cerita sekali tamat maks **4**.
   Tokoh tanpa dialog tidak dihitung.

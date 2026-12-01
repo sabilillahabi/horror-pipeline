@@ -9,6 +9,11 @@ signature: "— Kemenyan Malam"
 voice: Vindemiatrix
 gender: female
 language: id-ID
+
+# Narrator brand voices (locked by Bil, 2026-12-02). A new story's narrator uses one of these two.
+narrator_voices:
+  male: id-id-assistant-1
+  female: Aoede
 intro_style: "Perempuan berbisik pelan dan dingin, dekat sekali dengan telinga pendengar, jeda singkat di antara dua kalimat."
 outro_style: "Perempuan berbisik sangat pelan dan lebih lambat, seolah menghilang di akhir kalimat."
 

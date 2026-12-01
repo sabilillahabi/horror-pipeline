@@ -17,6 +17,8 @@ gemini_language: id-ID
 gemini_pace: "Tempo tenang, mengalir, tidak terburu-buru."
 gemini_voices:
   narrator:
+    # PERMANENT LOCK (Bil, 2026-12-02): any male narrator in Kemenyan Malam uses id-id-assistant-1.
+    # Male narrator brand voice for the channel (with Aoede for female narrators).
     voice: id-id-assistant-1
     style: "Pencerita horor laki-laki muda, bahasa Indonesia logat Jakarta yang santai. Bercerita intim seperti curhat di malam hari, suara rendah, ada ketegangan yang ditahan. Jeda singkat dan alami di koma dan titik-titik."
   bayu:

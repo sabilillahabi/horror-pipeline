@@ -52,7 +52,7 @@ dengan re-render (crop-nya sama). Generate 9:16 dari awal = komposisi penuh yang
 - Character design sheet tetap landscape (referensi, bukan frame video) — yang 9:16 hanya gambar scene.
 - Jumlah: ±9 gambar scene per one-shot (1 per beat), bukan 25–30.
 - Import sama seperti episode (`import-flow`); karena gambar sudah 9:16, `vertical_crop_x` dan crop vertikal
-  tidak dipakai.
+  tidak dipakai. Aturan lengkap one-shot: 13.
 
 ## 2. Import hasil Flow
 User mengunggah zip/folder download Flow ke workspace:

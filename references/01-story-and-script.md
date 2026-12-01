@@ -38,6 +38,7 @@ One-shot Short adalah satu cerita lengkap dalam SATU Short vertikal — durasiny
 atas, bukan format Short Noir and Waffle (35–50 dtk): **target 2:30–2:50, wajib ≤ 2:55** (batas YouTube
 Shorts), **±280–320 kata** pada ±115 wpm. Baris pertama = hook, baris terakhir = akhir yang tajam
 (cliffhanger/temuan). Gambar scene 9:16 langsung (02, 1c). Tempo ±115 wpm (target 110–130, lihat 03).
+Aturan lengkap one-shot: 13.
 
 ## story.yaml (sekali per cerita)
 - `title`, `slug`, `hashtag`, `language: id`, `channel: kemenyan-malam`

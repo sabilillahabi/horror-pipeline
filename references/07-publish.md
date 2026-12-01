@@ -29,7 +29,8 @@ Aturan:
 - Episode yang cuma 3 part: Kamis diisi cerita sekali tamat tambahan atau dikosongkan; jangan pernah 2 upload sehari.
 - **Satu file per slot.** Jangan batch-upload beberapa part sekaligus; pakai fitur jadwal platform, satu part per slot.
 - Simpan minimal satu episode stok supaya jadwal tidak bolong.
-- Format cerita sekali tamat masih dirancang (belum ada aturannya); sampai ada, slot Jumat/Sabtu boleh kosong.
+- Format cerita sekali tamat: aturan lengkap di **13** (`references/13-one-shot-shorts.md`); slot Jumat/Sabtu
+  boleh kosong kalau belum ada stok.
 - Threads opsional: satu thread per part, diposting di slot yang sama dengan Short part itu (lihat bawah).
 
 ## Judul & deskripsi per platform → `stories/<slug>/episodes/epXX/publish.md`
