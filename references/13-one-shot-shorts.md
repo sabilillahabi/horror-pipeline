@@ -86,24 +86,28 @@ kecuali disebut lain di bawah.
 - Culture lock tetap berlaku: pedesaan Jawa, tanpa elemen Eropa, tanpa teks di gambar.
 
 ## 6. Naskah/narasi: struktur 5 bagian (durasi) + twist yang bikin rewatch
-Struktur naskah (durasi dipilih supaya total mendarat di target 2:30–2:50, ±280–320 kata):
-1. **Hook (3 dtk):** kalimat orang pertama yang misterius, pakai formula judul kita (pernyataan misterius
-   POV "aku", bukan deskripsi adegan, tidak membocorkan cliffhanger).
-2. **Setup (25–30 dtk):** siapa tokohnya, di mana, kenapa dia ada di situ.
-3. **Eskalasi (90–100 dtk):** tiga tanda yang makin parah — tiga indra: tanda 1 dilihat (visual), tanda 2
-   didengar (suara), tanda 3 disentuh/didekati (fisik). Masing-masing SFX sendiri + skala shot beda
-   (wide → medium → close-up), jadi eskalasi terasa makin mendekat ke tokoh.
-4. **Puncak dan twist (25–30 dtk):** putaran/temuan yang mengubah arti cerita. Detailnya sudah ditanam di
-   setup — satu detail kecil yang kelihatan sepele, twist mengubah artinya. Twist dijawab di dalam Short itu
-   sendiri (bukan "tunggu part 2"), tapi tidak dijelaskan sampai habis — penonton sendiri yang
-   menyambungkan petunjuknya (biarkan interpretasi penonton liar, jangan over-explain).
-5. **Penutup (5 dtk):** satu kalimat. Tanpa overlay — nama channel sudah tampil lewat watermark.
+Struktur naskah (durasi dipilih supaya total mendarat di target 2:30-2:50, ±280-320 kata):
+1. **Hook 0-3 detik (wajib mandiri):** kalimat pertama dan visual pertama langsung konflik/anomali konkret POV "aku"
+   yang bikin penonton berhenti swipe. Dilarang eksposisi pasif atau backstory di 30 detik pertama, dan jangan
+   membocorkan twist atau jawabannya di judul/kalimat awal.
+2. **Setup (20-25 dtk):** siapa tokohnya, di mana, kenapa dia ada di situ, dan tanam satu detail kecil yang kelihatan
+   sepele (akan dibalik maknanya di akhir).
+3. **Eskalasi + Midpoint Re-hook (90-100 dtk):** tiga tanda yang makin parah (visual, suara, fisik), masing-masing
+   dengan SFX sendiri dan skala shot beda (wide -> medium -> close-up). **Wajib ada Midpoint Re-hook di menit
+   1:00-1:20** (momen hening 1-2 detik diikuti scare/suara entitas atau perubahan aksi fisik mendadak) supaya APV
+   tetap di atas 85%. Setiap maksimal 30-40 detik wajib ada aksi baru; hindari monolog datar yang panjang.
+4. **Puncak dan twist (25-30 dtk):** putaran/temuan yang membalik arti cerita dari detail kecil di setup. Twist
+   dijawab di dalam Short itu sendiri (bukan "tunggu part 2"), tetapi **dilarang keras over-explain** atau ceramah
+   menjelaskan lore/mitos panjang lebar di paruh akhir (evaluasi *Jangan Jawab Panggilan Itu* vs *Kemenyan yang
+   Menyala Sendiri*). Biarkan penonton menyambungkan petunjuknya sendiri supaya terpancing rewatch dan berteori di komentar.
+5. **Penutup potong ketat (3-5 dtk):** satu kalimat dingin yang memukul, potong maksimal 0,5-0,8 detik setelah kata
+   terakhir + SFX hit (tanpa ekor hening panjang, tanpa overlay). Pasangkan dengan 1 pinned comment berisi pilihan
+   teori spesifik dari detail twist tadi untuk memicu komentar organik.
 - Narasi orang pertama "aku", pacing natural/tegang tanpa jeda yang terlalu lambat (tempo ±115 wpm, 03).
 - Tiap beat punya fungsi yang jelas (tidak ada beat pengisi).
-- Judul relevan dengan isi, tidak harus sama dengan kalimat hook. Isi dari awal sampai akhir harus menarik
-  secara natural — jangan memaksakan pola sampai kelihatan dibuat-buat.
+- Judul relevan dengan isi, langsung premis/misteri tanpa membocorkan jawaban.
 - Visual + narator + narasi satu paket: gambar scene, gerakan kamera, dan SFX mengikuti beat narasi (bukan
-  hiasan lepas).
+  hiasan lepas), dan nol `reuse` zoom/pan statis.
 
 ## 7. Suara narator (brand channel)
 - Narator perempuan: **Aoede** (LOCKED, Bil 2026-12-02). Narator laki-laki: **id-id-assistant-1** (LOCKED,

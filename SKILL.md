@@ -25,30 +25,34 @@ Semua path di bawah relatif ke folder skill ini (`$SKILL`), mis. `~/workspace/sk
 5. Output selalu dua orientasi dari gambar 16:9 yang sama: part vertikal 1080x1920 dan video panjang 1920x1080.
    Jangan pernah generate gambar 9:16 terpisah — versi vertikal dipotong dari 16:9 secara otomatis.
 
-## Format (sejak 23 Nov 2026) — patuhi tanpa diminta
+## Format (diperbarui 3 Des 2026) — patuhi tanpa diminta
 - Panjang cerita: 1 jilid = 4 episode (1 bulan; Juru Kunci jilid 1 = 6), nomor episode mulai lagi dari 1 tiap jilid (jilid baru = folder `stories/<slug>-jilid2/`), penonton tidak pernah diberi
   tahu posisi dalam jilid (hanya "Eps N" dan "Part N/M"); outline wajib di `stories/<slug>/outline.yaml` (10).
-- Episode = **3–4 part** di `script.yaml` (`parts:`), tiap part 2:30–2:50, **wajib ≤ 2:55**; 1.100–1.300 kata per
-  episode; baris pertama part = hook, baris terakhir = cliffhanger; part 2–4 dibuka "hook jembatan" (01).
-- Tempo = **ep01 final, ±115 wpm** (target 110–130): style default + "tempo tenang, mengalir, tidak terburu-buru";
-  klip lama yang lambat `repace --tempo 1.2 --max-gap 0.8`. Ikuti aturan keputusan di 03 — jangan tanya Bil soal tempo;
-  maks 3 baris pelan per part;
-  `pause_after` ≤ 0,6 s (1,0 s cliffhanger); beat hitam ≤ 1,5 s, dan hanya di video panjang (03).
+- Episode = **3-4 part** di `script.yaml` (`parts:`), tiap part 2:30-2:50, **wajib <= 2:55**; 1.100-1.300 kata per
+  episode. Wajib penuhi 4 kunci retensi (01): **Hook 0-3 detik mandiri** (langsung konflik/anomali, tanpa eksposisi
+  pasif/backstory di 30 detik awal), **Midpoint Re-hook di menit 1:00-1:20** + perubahan aksi tiap 30-40 detik,
+  **ending Shorts potong ketat 0,5-0,8 detik**, dan **Engagement Trigger organik** (detail ganjil + pinned comment
+  pilihan teori spesifik).
+- Tempo = **ep01 final, ±115 wpm** (target 110-130): style default + "tempo tenang, mengalir, tidak terburu-buru";
+  klip lama yang lambat `repace --tempo 1.2 --max-gap 0.8`. Ikuti aturan keputusan di 03 (jangan tanya Bil soal tempo);
+  maks 3 baris pelan per part; `pause_after` <= 0,6 s (0,5-0,8 s di akhir part Shorts); beat hitam <= 1,5 s dan hanya
+  di video panjang (03).
 - Batas episode: hanya `key_events` episode itu, berhenti di cliffhanger outline; naskah lengkap dikirim ke Bil dan
   di-OK sebelum TTS/render (10).
-- 25–30 gambar Flow baru per episode, sisanya `reuse` + `crop` (02).
+- **Gambar unik per beat (nol `reuse` zoom/pan):** target **60-80 gambar Flow baru per episode** (15-20 per part)
+  untuk serial 16:9, atau ±25-35 gambar 9:16 untuk one-shot (01, 02, 13). Adegan dialog pakai sudut kamera berbeda,
+  bukan crop ulang gambar yang sama.
 - Satu gambar 16:9 harus bagus di landscape dan vertikal: subjek di sepertiga tengah, pinggir = suasana, dua tokoh
   berdekatan (`center-left`/`center-right`). `prompts` menambahkan kalimat komposisinya otomatis (02 bagian 1b).
 - Part vertikal: tanpa kartu pembuka/penutup, tanpa outro, tanpa beat hitam/kartu di tengah (kartu = `long_only`);
-  3 detik pertama selalu gambar; label kecil
-  "<Judul> · Eps N · Part N/M"; cover per part (05). Outro channel hanya di video panjang.
-- Thumbnail 16x9/9x16 dari Flow dengan contoh resmi ep01 sebagai referensi; cover part hanya lewat `covers` (11,
-  `references/style/`). Sebelum generate di Flow, buat collection episode dulu; upload ke Drive selalu ke folder
-  `Kemenyan Malam/<Judul>/Eps NN/` (11).
-- Upload: 1 per hari jam 19:00 WIB — Sen–Kam part 1–4 (berturut-turut), Jum & Sab cerita sekali tamat, Min video panjang
-  YouTube (07). Jilid default 4 episode = 1 bulan (10).
-- `output/vertical/epXX_partN.mp4` — 3–4 part, masing-masing ≤ 2:55, 105–135 wpm, −14 LUFS / ≤ −1.5 dBTP,
-  ±20–40 MB, 3 detik pertama gambar (bukan hitam/kartu), tanpa kartu penutup; sama untuk Shorts/TikTok/IG/FB
+  3 detik pertama selalu gambar; label kecil "<Judul> · Eps N · Part N/M"; cover part gaya minimal lewat `covers` (05, 11).
+- **Diferensiasi Video Panjang (Long-form):** dilarang kompilasi 100% ulang dari Shorts. Hook jembatan (`h02`-`h04`)
+  ditandai `shorts_only: true`, tambah **Cold Open baru 15-25 detik** + **adegan/epilog eksklusif 1-2 menit**
+  (`long_only: true`), dan **thumbnail 16:9 berbasis konflik visual + 2-4 kata hook** (01, 07, 11).
+- **Cadence upload (batas keras):** maksimal **1 Shorts per hari (jeda minimal 24 jam)** di jam 19:00 WIB: Sen-Kam
+  part 1-4 (berturut-turut), Jum & Sab cerita sekali tamat, Min video panjang YouTube (07). Jangan pernah 2 Shorts sehari.
+- `output/vertical/epXX_partN.mp4` — 3-4 part, masing-masing <= 2:55, 105-135 wpm, −14 LUFS / <= −1.5 dBTP,
+  ±20-40 MB, 3 detik pertama gambar (bukan hitam/kartu), tanpa kartu penutup; sama untuk Shorts/TikTok/IG/FB
 - `output/vertical/covers/epXX_partN_cover.jpg` + `covers_sheet.png`; `first_frames.png`; `captions.txt`
 - `output/epXX.mp4` (YouTube, 1920x1080, < 300 MB, −14 LUFS ±1, true peak ≤ −1 dBTP, outro channel di akhir)
   + `epXX.srt` + `description.txt` (chapter = awal tiap part)

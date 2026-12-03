@@ -84,3 +84,27 @@
     (lisensi Pixabay, tanpa atribusi). 'Do not invent' artinya jangan mengarang nama aset, bukan jangan mencari (04).
 39. **Grid profil sesak.** Cover part bertulisan besar (judul diulang + close-up bibir/mata) membuat profil kurang
     estetik di semua platform. Cover part sekarang gaya minimal: lukisan shot medium + grade seragam + label kecil (11-A2).
+
+## Dari audit data YouTube Studio (20 Nov - 3 Des 2026: 14 video, 19.452 views)
+40. **Hook awal pasif + judul bocor bikin Stayed anjlok.** Eps 2 Part 2 ("Mbah Karto Akhirnya Menyebut Namanya: Sumirah")
+    anjlok ke Stayed 35,48% dan APV 53,97% karena judul langsung memberi jawaban, kalimat pembuka pasif, dan 40-50 detik
+    awal hanya backstory. Bandingkan dengan Eps 1 Part 2 (Stayed 85,55%, APV 100,67%, 5.355 views) yang langsung buka
+    dengan kematian ganjil + rahasia warga (01, 07).
+41. **Kendor di menit 1:00-1:35 karena visual statis dan monolog panjang.** Eps 2 Part 3 (AVD 1:16 dari 1:59) memakai
+    4 beat `reuse: b035` berurutan di gambar kertas yang sama; Eps 3 Part 1 (AVD 1:34 dari 2:31) jatuh jadi 6 beat monolog
+    jalan kaki tanpa dialog dan banyak `reuse` wide. Solusi: wajib Midpoint Re-hook di menit 1:00-1:20, perubahan aksi
+    tiap 30-40 detik, dan nol `reuse` zoom/pan (target 60-80 gambar baru per episode) (01, 02, 06).
+42. **Engagement terlalu tipis menahan distribusi di zona 1,2K-1,7K.** Total likes baru ~2,4% dari engaged views (255 likes,
+    3 shares). Akhir Shorts harus dipotong ketat (0,5-0,8 detik) dengan detail ganjil yang belum dijelaskan tuntas, dipasangkan
+    dengan pinned comment berupa pilihan teori spesifik agar penonton terpancing membalas (01, 07).
+43. **Kanibalisme jadwal upload.** Eps 1 Part 1 (62 views, APV 93%) dan Eps 3 Part 3 (73 views, Stayed 86,27%) tidak dapat
+    distribusi feed baru karena jadwal terlalu rapat / 2 Shorts dalam sehari. Kunci keras maksimal 1 Shorts per hari dengan
+    jeda minimal 24 jam (07).
+44. **Long-form kompilasi 100% dari Shorts tidak ditonton ulang.** Long Eps 1 AVD 1:24 (12,92%), Long Eps 2 AVD 0:18
+    (3,53%). Penonton yang sudah tahu ending dari Shorts tidak punya alasan klik, dan thumbnail teks "JURU KUNCI EPISODE X"
+    tidak menjual konflik ke penonton baru Browse. Solusi: buang hook jembatan (`shorts_only: true`), tambah Cold Open
+    15-25 detik + adegan/epilog eksklusif 1-2 menit (`long_only: true`), dan rombak thumbnail 16:9 jadi berbasis konflik
+    visual + 2-4 kata hook (01, 07, 11).
+45. **Over-explain di akhir one-shot menurunkan rasa merinding.** Evaluasi one-shot *Jangan Jawab Panggilan Itu* (3 Des 2026)
+    menunjukkan paruh akhir yang terlalu banyak menjelaskan lore membuat tensi turun dibanding episode dengan twist tajam
+    (*Kemenyan yang Menyala Sendiri*). Kunci twist yang membalik makna cerita tanpa ceramah penjelasan di akhir (13).
