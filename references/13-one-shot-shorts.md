@@ -16,9 +16,16 @@ kecuali disebut lain di bawah.
   ke serial.
 
 ## 2. Gambar: 9:16 langsung (02, 1c)
-- Gambar scene di-generate langsung 9:16 di Flow (portrait), bukan 16:9. ±9 gambar scene (1 per beat).
+- Gambar scene di-generate langsung 9:16 di Flow (portrait), bukan 16:9. Satu gambar scene per
+  sudut/shot — beat narasi yang panjang dipecah jadi beberapa sudut (wide / medium / close-up), jadi
+  satu one-shot 2:30–2:50 memakai ±25–35 klip pendek, bukan ±9 gambar (aturan lama sudah tidak berlaku).
 - Character design sheet tetap landscape (referensi, bukan frame video).
 - Subjek utama di tengah frame 9:16, headroom di atas, area atas/bawah aman dari subtitle.
+
+## 2c. Judul atas (watermark)
+- Judul channel "Kemenyan Malam" di atas memakai teks polos dengan drop shadow halus — tanpa kotak
+  hitam transparan di belakangnya (kotak kelihatan kaku; drop shadow sudah terbukti terbaca jelas di
+  atas jendela terang maupun langit fajar).
 
 ## 2b. Gaya visual: 1:1 sama dengan video Kemenyan Malam lain
 - Gaya visual one-shot HARUS 1:1 sama dengan video Kemenyan Malam lain (episode Juru Kunci) — bukan gaya
@@ -34,9 +41,20 @@ kecuali disebut lain di bawah.
 - Cek visual: bandingkan gambar one-shot berdampingan dengan gambar episode (b001 / character sheet) sebelum
   diterima — wajah, baju, gaya harus sama, bukan cuma komposisi.
 
-## 3. Animasi: FULL ComfyUI (bukan cuma beat kunci)
-- SEMUA beat dianimasikan dengan ComfyUI (Wan 2.2 TI2V 5B, server Kaggle Bil), bukan hanya hook/klimaks/
-  final. Satu gambar scene = satu klip gerak (start image = gambar scene 9:16, tanpa crop).
+## 3. Animasi: FULL ComfyUI, potongan pendek, tanpa chaining (standar v5, terbukti)
+- SEMUA beat dianimasikan dengan ComfyUI, bukan hanya hook/klimaks/final. Engine default: **Wan 2.2
+  14B I2V GGUF Q4_K_M, 4-step, CFG 1.0, ComfyUI-MultiGPU** (High Noise di `cuda:0`, Low Noise +
+  VAE `wan_2.1_vae` di `cuda:1`, CLIP di CPU, launch `--force-fp16` tanpa `--lowvram`) — workflow
+  `workflows/wan22_14b_i2v_gguf_4step_api.json`. Ukuran default **480x832, 81 frame = 5 detik**;
+  kalau butuh cepat, fallback **448x768, 65 frame = 4 detik**. Workflow lama
+  `workflows/wan22_5b_i2v_api.json` (Wan 2.2 5B) tetap disimpan sebagai fallback.
+- **Batas keras: maksimal 4–5 detik per klip AI.** Jangan pernah chaining last-frame ke I2V
+  berulang sampai 10–18 detik — chaining menumpuk burn/warp/drift (wajah meleleh, baju berubah,
+  warna gosong) setelah 4–5 detik. Beat narasi yang panjang dipecah jadi beberapa keyframe/sudut
+  terpisah (wide / medium / close-up), masing-masing 4–5 detik, lalu dipotong (hard cut) di editing.
+  Satu one-shot 2:30–2:50 = ±25–35 klip.
+- Start image = gambar scene 9:16 (atau reframe/crop dari gambar scene untuk sudut close-up),
+  tanpa crop yang mengubah komposisi.
 - Motion prompt mengikuti `rules/wan-motion-prompts.md` (satu aksi utama + satu gerak kecil, satu gerakan
   kamera, 40–80 kata, pacing horor pelan).
 - Aturan "Video Flow berbayar tidak dipakai" (12-A) tetap berlaku — ComfyUI bukan Flow video (server sendiri,
@@ -47,8 +65,10 @@ kecuali disebut lain di bawah.
 ## 4. Sudut kamera: bervariasi, jangan monoton
 - Ini animasi, jadi pakai sudut/framing dari berbagai sudut supaya visual terlihat rapih: variasikan gerakan
   kamera DAN skala shot antar beat.
-- Gerakan kamera (pilih satu per klip, dari `rules/wan-motion-prompts.md`): slow dolly-in, slow pan, static,
-  slight handheld sway.
+- Gerakan kamera (pilih satu per klip, dari `rules/wan-motion-prompts.md`): static locked-off tripod,
+  slow dolly-in, slow pan. Ruangan dalam yang remang: kunci ke static tripod atau dolly-in pelan yang
+  sangat stabil — jangan handheld sway di dalam ruangan (dinding/furnitur ikut goyang dan merusak
+  ilusi).
 - Jangan pakai gerakan kamera yang sama di dua beat berurutan. Variasikan juga skala shot: wide (establishing),
   medium (tokoh setengah badan), close-up (wajah/benda kunci) — minimal 1 close-up dan 1 wide per one-shot.
 - Framing mengikuti narasi: beat tegang = close-up/static atau dolly-in pelan; beat suasana = wide/pan pelan.
@@ -98,3 +118,15 @@ Struktur naskah (durasi dipilih supaya total mendarat di target 2:30–2:50, ±2
 - Naskah dikunci dulu (kirim teks lengkap + jumlah kata ke Bil, tunggu OK) → Flow gambar 9:16 → import →
   TTS (Aoede / id-id-assistant-1) → ComfyUI semua beat → sound → build → review → upload package.
 - SFX + ambience + music mengikuti 04 (music + ambience + ≥8 SFX; build menolak tanpa sound.yaml).
+
+## 9. Scare / audio craft (menakutkan, bukan cuma sedih)
+- Sisipkan **1–2 momen hening total 1–2 detik (BGM/drone dimatikan)** tepat sebelum beat scare —
+  kontras hening → suara keras bikin kagetnya jauh lebih keras daripada scare di atas musik terus-menerus.
+  Tandai momen ini di `sound.yaml` (misal `mute_on_beats` + jeda hening sebelum SFX scare).
+- Kalau hantu/tokoh berbicara atau membisikkan nama/kalimat, pakai **voice karakter yang berbeda dan
+  jelas dari narator** (misal narator Aoede/id-id-assistant-1 + satu voice bisik/serak untuk entitas) —
+  jangan narator yang membacakan dialog hantu dengan suara yang sama. Daftarkan voice itu sebagai tokoh
+  di `story.yaml` (12-B); maks 4 peran bersuara per one-shot.
+- Ancaman harus nyata dan dekat: tokoh dalam bahaya langsung (bukan cuma sedih/melankolis), tapi tetap
+  dalam aturan platform — tanpa kekerasan grafis, tanpa konten seksual, tanpa ujaran kebencian. Horor
+  lewat suasana, sugesti, dan suara.
