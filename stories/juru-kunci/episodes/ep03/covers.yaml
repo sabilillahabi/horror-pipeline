@@ -3,4 +3,6 @@
 # Override per part kalau perlu, mis.:
 #   part3: {beat: b052}
 # Buat ulang + pasang ke video tanpa render ulang:  python horror.py covers juru-kunci ep03
-part4: {beat: b154}
+grade: {brightness: 0.85, warmth: 1.05}   # gaya minimal: samakan grade ep03 ke look ep01/ep02 (lebih gelap + hangat)
+part1: {beat: b114}   # gaya minimal: desa + tujuh beringin di malam hari, tanpa Sekar (3.1/3.2/3.3 tadinya semua Sekar)
+part4: {beat: b151}   # gaya minimal: Mbah baca halaman + Bayu di joglo (beda pose/setting dari b154 dan dari 1.3)

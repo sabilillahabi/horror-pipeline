@@ -206,9 +206,25 @@ def _style(ep: Episode) -> str:
 
 
 def make_cover_minimal(ep: Episode, b, n: int, out: Path) -> Path:
-    """Painting only + uniform grade + small gold 'E · P' label (references/11)."""
+    """Painting only + uniform grade + small gold 'E · P' label (references/11).
+
+    Optional per-episode grade tweak in covers.yaml, e.g.
+    `grade: {brightness: 0.85, warmth: 1.05}` (both default 1.0 = unchanged):
+    brightness scales overall luminance; warmth > 1 shifts red up / blue down
+    (blue factor = 2 - warmth). Label style/position are untouched.
+    """
     img = _crop_9x16(ep, b)
     img = ImageEnhance.Contrast(ImageEnhance.Color(img).enhance(0.85)).enhance(1.05)
+    grade = _config(ep).get("grade") or {}
+    br = float(grade.get("brightness", 1.0))
+    wa = float(grade.get("warmth", 1.0))
+    if br != 1.0:
+        img = ImageEnhance.Brightness(img).enhance(br)
+    if wa != 1.0:
+        r, g, bl = img.split()
+        r = r.point(lambda v: min(255, int(v * wa)))
+        bl = bl.point(lambda v: int(v * (2.0 - wa)))
+        img = Image.merge("RGB", (r, g, bl))
     vig = Image.new("L", (W, H), 0)
     ImageDraw.Draw(vig).ellipse((-W * 0.35, -H * 0.15, W * 1.35, H * 1.15), fill=255)
     vig = vig.filter(ImageFilter.GaussianBlur(160))
