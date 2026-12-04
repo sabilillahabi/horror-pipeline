@@ -84,6 +84,18 @@ dan jangan sekadar mendeskripsikan adegan datar.
 - Gagal: "Mbah Karto Akhirnya Menyebut Namanya: Sumirah" (Stayed 35,48%, membocorkan jawaban di judul dan tidak ada
   misteri untuk penonton baru), "Perempuan di Gerbang Makam Menyisir Rambut" (45 views, deskripsi adegan datar).
 
+### Tag YouTube — wajib di setiap upload (Bil, 5 Des 2026)
+- Setiap `publish.md` episode WAJIB memuat Tag YouTube: satu blok tag untuk video panjang DAN satu blok tag per part
+  Short. Tanpa blok Tag, episode dianggap belum siap upload.
+- Tag ditempel di kolom Tag YouTube Studio (bukan di deskripsi, bukan hashtag `#...`). Format: daftar dipisah koma,
+  10–15 tag per video.
+- Isi tag: tag channel/cerita yang tetap (`juru kunci, juru kunci wringinpitu, kemenyan malam, cerita horor,
+  cerita horor jawa, horor indonesia, kisah mistis, cerita mistis desa, horor makam, cerita horor bersambung,
+  horror story indonesia, malam jumat kliwon, urban legend jawa`) + 2–4 tag spesifik episode/part (kata kunci judul,
+  nama tokoh/makhluk, momen kunci part itu, mis. `ayam berkokok, berjalan tidur` untuk Eps 3).
+- Tag tiap Short: tag channel/cerita yang sama + 2–4 kata kunci hook part itu. Jangan samakan mentah-mentah tag
+  video panjang ke semua part.
+
 ### Related video (YouTube Shorts) — dipasang Bil di YouTube Studio
 Tiap Short diberi "Related video" supaya penonton baru menemukan awal cerita:
 - Video panjang episode itu **sudah tayang** → semua part episode itu mengarah ke video panjangnya.
