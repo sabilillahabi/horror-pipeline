@@ -29,8 +29,9 @@ RAW_BG_DIR = STAGE_DIR / "raw" / "bg"
 RAW_CUTOUT_DIR = STAGE_DIR / "raw" / "cutouts"
 LAYERS_DIR = STAGE_DIR / "layers"
 
-# Props that keep pale interior details (e.g. pale grey ash) use edge flood-fill.
-FLOOD_ONLY_STEMS = {"prop_dupa_tangan"}
+# Characters and props with smooth pale painted skin/ash use edge flood-fill so interior pale skin stays 100% solid.
+# Dark filigree silhouettes (sil_*, fg_*, crowd_*) use `all` so interior lacy cutouts punch cleanly to transparent.
+FLOOD_PREFIXES = ("char_", "prop_")
 IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".webp"}
 
 
@@ -144,7 +145,7 @@ def main() -> int:
     if RAW_CUTOUT_DIR.exists():
         for src in sorted(RAW_CUTOUT_DIR.iterdir()):
             if src.is_file() and src.suffix.lower() in IMAGE_EXTS:
-                mode = "flood" if src.stem in FLOOD_ONLY_STEMS else "all"
+                mode = "flood" if src.stem.startswith(FLOOD_PREFIXES) else "all"
                 dst = cu_out / f"{src.stem}.png"
                 extract_cutout(src, dst, mode=mode, lo=args.lo, hi=args.hi,
                                max_sat=args.max_sat, trim=args.trim)

@@ -8,7 +8,16 @@ language: id
 channel: kemenyan-malam
 
 # Wajib: 16:9 centered supaya aman di-crop 9:16 untuk Shorts/Reels/TikTok
-style_block: "Authentic Javanese Wayang Kulit carved buffalo-leather shadow puppetry (tatah sungging) horror aesthetic, intricate lacy light-perforated leather cutouts and hand-painted muted leather textures. Exact cold midnight folk-horror color palette: deep charcoal shadows, cold slate-blue night mist, dark moss-green foliage, pale desaturated moonlight glow, no warm orange light. Flat layered shadow-theater depth with eerie mist. NO puppet rods, NO wooden sticks, NO tuding, NO gapit, NO puppeteer hands, NO stage frame."
+style_block: >
+  Dark cinematic layered papercut and carved-leather diorama horror aesthetic,
+  realistic human anatomy and proportions (NOT stylized shadow-puppet silhouettes,
+  NOT elongated arms, NOT pointed wayang noses). Characters and environments are
+  crafted from flat layered matte carved cardstock and muted painted leather with
+  intricate lacy filigree cutouts ONLY on clothing, hair, foliage, and architecture
+  (keep faces and skin smooth matte pale painted texture, NO dots or holes on skin).
+  Exact cold midnight horror palette: deep charcoal-black background, cold slate-blue
+  volumetric mist, muted olive-green and dark moss tones, pale desaturated moonlight.
+  NO puppet rods, NO wooden sticks, NO flat fabric screen background, NO stage frame.
 
 composition_block: "Main subject centered in the middle third of the frame, important details away from the left and right edges, atmospheric empty space on both sides, headroom above."
 
@@ -39,7 +48,7 @@ gemini_voices:
 characters:
   - name: narrator
     display_name: "Bagas (narator, aku)"
-    character_block: "Bagas, a slender Javanese young man rendered as a flat carved buffalo-leather Wayang Kulit figure with intricate lacy tatah sungging perforations, sharp side-profile jawline, short dark hair, tense closed-mouth expression, wearing a dark charcoal-grey hooded canvas jacket with a distinct jagged tear on the left sleeve allowing pale cold light to shine through, dark trousers"
+    character_block: "Bagas, a 25-year-old Javanese young man with realistic human anatomy and normal proportions, smooth matte pale painted skin on face and hands (NO dots or holes on skin), short dark hair with delicate lacy papercut filigree edges, tense closed-mouth expression, wearing a dark charcoal-grey hooded canvas jacket crafted from layered matte carved leather with intricate filigree cutouts on the fabric and a distinct jagged tear on the left sleeve, dark trousers"
     reference: characters/bagas.png
     voice: id-ID-ArdiNeural
     pitch: "+0Hz"
@@ -48,7 +57,7 @@ characters:
 
   - name: bagas
     display_name: "Bagas (visual only, voice = narrator)"
-    character_block: "Bagas, a slender Javanese young man rendered as a flat carved buffalo-leather Wayang Kulit figure with intricate lacy tatah sungging perforations, sharp side-profile jawline, short dark hair, tense closed-mouth expression, wearing a dark charcoal-grey hooded canvas jacket with a distinct jagged tear on the left sleeve allowing pale cold light to shine through, dark trousers"
+    character_block: "Bagas, a 25-year-old Javanese young man with realistic human anatomy and normal proportions, smooth matte pale painted skin on face and hands (NO dots or holes on skin), short dark hair with delicate lacy papercut filigree edges, tense closed-mouth expression, wearing a dark charcoal-grey hooded canvas jacket crafted from layered matte carved leather with intricate filigree cutouts on the fabric and a distinct jagged tear on the left sleeve, dark trousers"
     reference: characters/bagas.png
     voice: id-ID-ArdiNeural
     pitch: "+0Hz"
@@ -57,7 +66,7 @@ characters:
 
   - name: bapak
     display_name: "Bapak Penonton"
-    character_block: "Bapak, a gaunt middle-aged Javanese village man rendered as a flat carved buffalo-leather Wayang Kulit figure with intricate lacy tatah sungging perforations, hollow wide-open unblinking carved eyes gleaming faintly with pale slate-blue light, deeply etched cheekbones, wearing a dark moss-green batik shirt, dark checkered sarong, and black peci"
+    character_block: "Bapak, a gaunt 55-year-old Javanese village man with realistic human anatomy and normal proportions, smooth matte pale bluish-grey painted skin on face (NO dots or holes on skin), wide-open unblinking glassy pale eyes, wearing a matte carved black peci cap, muted dark moss-green batik shirt with intricate lacy filigree cutouts strictly on the batik fabric, and dark checkered sarong"
     reference: characters/bapak.png
     voice: id-ID-ArdiNeural
     pitch: "-6Hz"
@@ -66,7 +75,7 @@ characters:
 
   - name: dalang
     display_name: "Suara Dalang (balik kelir)"
-    character_block: "Dalang, an ominous towering carved buffalo-leather shadow silhouette looming unsupported behind translucent white kelir linen, intricate lacy Wayang Kulit filigree patterns and hollow pale-lit carved eyes"
+    character_block: "Dalang, an ominous tall Javanese man's silhouette with realistic human proportions looming behind mist and faint backlit linen, crafted from dark layered matte carved leather with intricate lacy filigree cutouts along his traditional robe and headdress"
     reference: characters/dalang.png
     voice: id-ID-ArdiNeural
     pitch: "-20Hz"

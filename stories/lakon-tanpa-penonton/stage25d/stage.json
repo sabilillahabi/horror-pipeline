@@ -122,11 +122,11 @@
     "b013": {
       "bg": "bg_lapangan_kelir_jauh",
       "freeze": true,
-      "camera": {"zoom0": 1.18, "zoom1": 1.21, "panX0": 0.0, "panX1": 0.0, "panY0": 0.0, "panY1": 0.0, "shake": 0.0},
-      "kelir_glow": {"x": 0.50, "y": 0.48, "radius": 0.40, "intensity": 0.48, "flicker": 0.0},
+      "camera": {"zoom0": 1.12, "zoom1": 1.15, "panX0": 0.0, "panX1": 0.0, "panY0": 0.0, "panY1": 0.0, "shake": 0.0},
+      "kelir_glow": {"x": 0.50, "y": 0.48, "radius": 0.42, "intensity": 0.46, "flicker": 0.0},
       "mist": {"back": 0.22, "front": 0.14, "speed": 0.05},
       "layers": [
-        {"asset": "char_bapak_closeup", "depth": 1.15, "x0": 0.50, "x1": 0.50, "y0": 0.59, "y1": 0.59, "scale0": 0.70, "scale1": 0.73}
+        {"asset": "char_bapak_closeup", "depth": 1.15, "x0": 0.50, "x1": 0.50, "y0": 0.67, "y1": 0.67, "scale0": 0.76, "scale1": 0.79}
       ]
     },
     "b014": {
