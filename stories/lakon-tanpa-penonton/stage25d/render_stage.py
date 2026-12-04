@@ -136,7 +136,7 @@ def beat_duration(b: dict, wpm: float) -> tuple[float, float]:
 
 
 def subtitle_cues(text: str, speech_dur: float, max_words: int = 6) -> list[tuple[float, float, str]]:
-    """Split beat text into 1-2 line vertical Shorts subtitle cues proportional to character count."""
+    """Split beat text into balanced 1-2 line vertical Shorts subtitle cues (no 1-word orphan chunks)."""
     text = " ".join(text.split())
     if not text or speech_dur <= 0:
         return []
@@ -148,8 +148,13 @@ def subtitle_cues(text: str, speech_dur: float, max_words: int = 6) -> list[tupl
             continue
         for clause in re.split(r"(?<=[,;:])\s+", sent):
             cw = clause.split()
-            for i in range(0, len(cw), max_words):
-                chunks.append(" ".join(cw[i:i + max_words]))
+            n_parts = max(1, math.ceil(len(cw) / max_words))
+            base, extra = divmod(len(cw), n_parts)
+            pos = 0
+            for idx in range(n_parts):
+                take = base + (1 if idx < extra else 0)
+                chunks.append(" ".join(cw[pos:pos + take]))
+                pos += take
     total_chars = sum(len(c) for c in chunks) or 1
     cues: list[tuple[float, float, str]] = []
     t = 0.0

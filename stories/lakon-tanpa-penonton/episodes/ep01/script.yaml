@@ -107,7 +107,7 @@ parts:
         vertical_pan: none
         pause_after: 0.25
         text: "Jangan pulang sebelum lakonnya selesai, Mas. Nanti kamu yang dicari."
-        scene: "Close-up side profile centered on Bapak in cold midnight fog; deeply carved lacy leather wrinkles, black peci, lips barely parted in a dry motionless whisper while his hollow eyes remain locked dead ahead, deep charcoal shadows and drifting slate-blue mist flanking both edges"
+        scene: "Close-up side profile centered on Bapak in cold midnight fog; realistic human anatomy, smooth matte pale bluish-grey painted skin on his gaunt face with zero dots or holes on skin, black peci and dark moss-green batik collar with lacy filigree cutouts strictly on the fabric, lips barely parted in a dry motionless whisper while his glassy eyes remain locked dead ahead"
         characters_in_scene:
           - {name: bapak, position: center}
 
@@ -116,7 +116,7 @@ parts:
         vertical_pan: none
         pause_after: 0.15
         text: "Aku langsung menoleh. Wajahnya pucat membiru, matanya menatap layar tanpa berkedip."
-        scene: "Close-up two-shot in stark carved buffalo-leather contrast; Bagas turning sharply in shock with tense closed mouth just left of center, staring directly at Bapak just right of center whose pale bluish-grey carved leather face stays rigidly immobile toward the cold screen glow"
+        scene: "Close-up two-shot in stark layered diorama depth; Bagas turning sharply in shock with tense closed mouth just left of center, staring directly at Bapak just right of center whose smooth matte pale bluish-grey painted face stays rigidly immobile toward the cold misty glow, intricate lacy filigree cutouts strictly on their clothing"
         characters_in_scene:
           - {name: bagas, position: center-left}
           - {name: bapak, position: center-right}
@@ -128,7 +128,7 @@ parts:
         min_duration: 1.5
         pause_after: 0.0
         vertical_pan: none
-        scene: "Extreme close-up centered on Bapak's carved buffalo-leather face in stark tatah sungging detail; wide-open unblinking hollow perforated eyes staring straight ahead with cold pale slate-blue moonlight gleaming inside the carved pupils, frozen mist wisps hanging motionless in deep charcoal darkness"
+        scene: "Extreme chest-up close-up centered on Bapak in stark layered diorama depth; realistic human face with smooth matte pale bluish-grey painted skin and zero dots or holes on skin, wide-open unblinking glassy pale eyes staring straight ahead, lacy filigree cutouts strictly on his black peci trim and moss-green batik collar, frozen mist wisps hanging motionless in deep charcoal darkness"
         characters_in_scene:
           - {name: bapak, position: center}
 
@@ -144,14 +144,14 @@ parts:
         speaker: narrator
         vertical_pan: none
         text: "Mataku tertarik ke layar kelir. Di tengahnya, satu siluet wayang berdiri sendirian."
-        scene: "Medium shot centered straight onto the glowing pale slate-blue kelir linen screen in the foggy field; a single slender dark buffalo-leather shadow silhouette stands unsupported alone in the middle of the backlit cloth, intricate perforated lacework letting pale moonlight shine through, dark silhouettes of seated heads along the lower edge"
+        scene: "Medium shot centered straight onto the glowing pale slate-blue luminous mist-shrouded kelir in the foggy field; a single slender dark layered-leather human silhouette with realistic proportions stands alone in the middle of the glow, intricate filigree cutouts strictly on the clothing, dark silhouettes of seated heads along the lower edge"
         characters_in_scene: []
 
       - id: b016
         speaker: narrator
         vertical_pan: none
         text: "Itu bukan tokoh pewayangan. Siluetnya pakai jaket bertudung yang persis punyaku."
-        scene: "Close-up centered on the illuminated cold slate-blue kelir cloth; the lone dark carved leather shadow silhouette projected inside the glowing screen unmistakably wears a modern hooded canvas jacket matching Bagas's exact silhouette and raised collar, hovering unsupported inside the backlit linen"
+        scene: "Close-up centered on the illuminated cold slate-blue mist-shrouded kelir; the lone dark layered-leather silhouette with strictly two normal realistic human arms and realistic head profile unmistakably wears a modern hooded canvas jacket matching Bagas's exact silhouette and raised collar, filigree cutouts strictly on the jacket fabric"
         characters_in_scene: []
 
       - id: b017
@@ -159,7 +159,7 @@ parts:
         vertical_pan: none
         pause_after: 0.35
         text: "Bahkan robekan kecil di lengan kirinya ikut tembus cahaya, tepat di tempat yang sama."
-        scene: "Extreme close-up detail centered on the glowing pale-blue kelir screen; the dark carved shadow silhouette's left sleeve clearly displays the identical jagged tear as a bright pale desaturated moonlight cutout piercing straight through the buffalo-leather shadow, cold mist drifting across the foreground plane"
+        scene: "Extreme close-up detail centered on the glowing pale-blue kelir; the dark silhouette's left sleeve clearly displays the identical jagged tear as a bright pale desaturated moonlight cutout piercing straight through the torn fabric, cold mist drifting across the foreground plane"
         characters_in_scene: []
 
       - id: b018
@@ -167,7 +167,7 @@ parts:
         vertical_pan: none
         pause_after: 0.25
         text: "Napasku tercekat. Di belakang punggungku, bayangan tinggi tiba-tiba merunduk mendekati bahuku."
-        scene: "Tense medium close-up centered on Bagas seen from a tight side-rear angle, frozen stiff with wide terrified eyes and closed mouth; rising immediately behind his shoulder out of cold slate-blue fog, an impossibly tall gaunt carved-leather shadow silhouette with elongated perforated filigree limbs stoops down silently toward his neck"
+        scene: "Tense medium close-up centered on Bagas seen from a tight side-rear angle, smooth matte pale face frozen stiff with wide terrified eyes and closed mouth; rising immediately behind his shoulder out of cold slate-blue volumetric fog, a tall gaunt dark silhouette with realistic human proportions and filigree-edged traditional robe stoops silently toward his neck"
         characters_in_scene:
           - {name: bagas, position: center}
 
@@ -176,7 +176,7 @@ parts:
         vertical_pan: none
         pause_after: 0.20
         text: "Lalu dari balik layar, suara berat memanggil namaku."
-        scene: "Low-angle medium shot looking up at the centered glowing cold pale-blue kelir cloth; the hooded jacket shadow silhouette on the screen turns its carved profile directly outward toward the viewer while a massive darker filigree shadow looms deeper behind the translucent linen"
+        scene: "Low-angle medium shot looking up at the centered glowing cold pale-blue kelir; the hooded jacket silhouette with realistic human proportions turns its profile directly outward toward the viewer while a massive darker filigree-robed shadow looms deeper behind the luminous mist"
         characters_in_scene: []
 
       - id: b020
@@ -185,7 +185,7 @@ parts:
         vertical_pan: none
         pause_after: 0.30
         text: "Bagas... jangan pulang dulu. Lakonmu baru mulai."
-        scene: "Dramatic close-up centered on the backlit cold slate-blue kelir cloth; a towering intricate Wayang Kulit filigree shadow presses right up against the back of the pale glowing linen, lacy perforated hollow eyes piercing through the fabric as thick cold midnight mist surges forward"
+        scene: "Dramatic close-up centered on the backlit cold slate-blue luminous mist; a towering dark silhouette of a Javanese man wearing a traditional blangkon with intricate lacy filigree cutouts along his robe presses forward through the glowing veil as thick cold midnight mist surges outward"
         characters_in_scene:
           - {name: dalang, position: center}
 
@@ -194,7 +194,7 @@ parts:
         speaker: narrator
         vertical_pan: none
         text: "Aku langsung lari menembus kabut sekuat tenaga, nggak berani menoleh ke belakang."
-        scene: "Dynamic medium-wide layered Wayang Kulit shot of Bagas seen from behind sprinting down the narrow misty dirt path centered in the middle third; jagged dark moss-green banyan roots and weathered stone kijing graves rushing past on both sides, the distant cold pale glow of the kelir shrinking deep in the mist behind him"
+        scene: "Dynamic medium-wide layered diorama shot of Bagas seen from behind sprinting down the narrow misty dirt path centered in the middle third; jagged dark moss-green banyan roots with lacy filigree leaves and weathered stone kijing graves rushing past on both sides, the distant cold pale glow shrinking deep in the mist behind him"
         characters_in_scene:
           - {name: bagas, position: center, view: from behind}
 
@@ -202,14 +202,14 @@ parts:
         speaker: narrator
         vertical_pan: left_to_right
         text: "Besok paginya, aku balik ke lapangan pinggir makam itu. Kosong melompong."
-        scene: "Wide layered Wayang Kulit establishing shot in pale desaturated early morning mist; the damp dirt field beside weathered Javanese stone graves and dark moss-green banyan trees completely barren and empty under a cold grey-blue overcast dawn sky, no screen, no crowd"
+        scene: "Wide layered diorama establishing shot in pale desaturated early morning mist; the damp dirt field beside weathered Javanese stone graves and dark olive-green banyan trees with filigree foliage completely barren and empty under a cold grey-blue overcast dawn sky, no crowd"
         characters_in_scene: []
 
       - id: b023
         speaker: narrator
         vertical_pan: none
         text: "Layar kelirnya lenyap, rumput basahnya utuh tanpa jejak kaki. Cuma ada bekas dupa."
-        scene: "Medium low-angle layered shot centered on Bagas crouching in side profile over untouched damp dark moss-green grass on the empty field; right in front of his knees in the middle third, three burnt-down charred dark incense stubs stand planted upright in the cold soil, muted grey-blue morning fog all around"
+        scene: "Medium low-angle layered diorama shot centered on Bagas crouching in side profile over untouched damp dark moss-green grass on the empty field; right in front of his knees in the middle third, three burnt-down charred dark incense stubs stand planted upright in the cold soil, muted grey-blue morning fog all around"
         characters_in_scene:
           - {name: bagas, position: center}
 
@@ -218,5 +218,5 @@ parts:
         vertical_pan: none
         pause_after: 0.60
         text: "Menancap tepat di tempatku duduk semalam. Waktu kusentuh... abunya masih hangat."
-        scene: "Extreme close-up detail centered in the middle third; three burnt-down charred dark incense stubs planted upright in damp charcoal-black soil surrounded by pale grey ash, a single thin cold silver-blue wisp of smoke curling slowly upward into the mist as Bagas's carved buffalo-leather fingertips hover millimeters above the ash, strictly cold desaturated monochrome slate-blue palette"
+        scene: "Extreme close-up detail centered in the middle third; three burnt-down charred dark incense stubs planted upright in damp charcoal-black soil surrounded by pale grey ash, a single thin cold silver-blue wisp of smoke curling slowly upward into the mist as Bagas's smooth matte pale painted fingertips hover millimeters above the ash, filigree cuff edge at wrist, strictly cold desaturated slate-blue palette"
         characters_in_scene: []
