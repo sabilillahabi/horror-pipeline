@@ -108,3 +108,12 @@
 45. **Over-explain di akhir one-shot menurunkan rasa merinding.** Evaluasi one-shot *Jangan Jawab Panggilan Itu* (3 Des 2026)
     menunjukkan paruh akhir yang terlalu banyak menjelaskan lore membuat tensi turun dibanding episode dengan twist tajam
     (*Kemenyan yang Menyala Sendiri*). Kunci twist yang membalik makna cerita tanpa ceramah penjelasan di akhir (13).
+46. **Flow gratis — generate bebas, jangan hemat-hemat.** Google Flow generate gambar TIDAK makan kredit (image gen
+    gratis; yang makan kredit cuma video Flow). Jangan pelit generate; generate sesuai kebutuhan shot plan, bebas.
+    (Bil, 5 Des 2026.)
+47. **Kalau udah digenerate, dipake.** Setiap gambar yang udah digenerate di Flow HARUS ada tempatnya di video
+    (clip/shot/pose). Jangan biarin gambar nganggur di koleksi. Solusi buat gambar nggak kepake bukan generate lebih
+    sedikit — tapi pake semua yang udah digenerate. (Bil, 5 Des 2026.)
+48. **Inisiatif — mikir duluan, jangan nunggu dikasih tau.** Aboy harus mikir ke depan dan bertindak dari fakta,
+    aturan, dan konteks yang udah ada, antisipasi langkah berikutnya, dan cuma nanya kalau beneran mentok. Bil capek
+    harus ngoreksi dan ngulang-ngulang hal yang sama. (Bil, 5 Des 2026.)
