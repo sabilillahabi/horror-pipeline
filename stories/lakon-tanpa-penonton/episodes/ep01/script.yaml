@@ -1,0 +1,222 @@
+# Lakon Tanpa Penonton (One-Shot Pilot: Wayang Kulit Tatah Sungging Cold Folk-Horror + Motion 2.5D)
+# Target durasi: 2:15-2:30 (1 part utuh, ~115 wpm, 24 beat unik, 0 reuse).
+# Semua gambar dirancang 16:9 centered (subjek di sepertiga tengah, pinggir = suasana) agar aman di-crop 9:16
+# dan punya lapisan kedalaman foreground/midground/background yang kuat untuk motion 2.5D.
+# Momen hening total 1,5 detik: beat b013 (text kosong, min_duration: 1.5, pause_after: 0.0, mute di sound.yaml).
+
+episode: 1
+tts:
+  locked: false
+title: "Lakon Tanpa Penonton"
+youtube_title: "Jam 01.30 Ada Wayang di Makam, Padahal Desa Ini 10 Tahun Tanpa Dalang"
+thumbnail:
+  beat: b016
+  text: "LAKON TANPA PENONTON"
+recap: ""
+
+parts:
+  - title: "Lakon Tanpa Penonton"
+    pause_after: 0.30
+    beats:
+
+      # --- HOOK 0-3 DETIK (LANGSUNG ANOMALI) ---
+      - id: b001
+        speaker: narrator
+        vertical_pan: left_to_right
+        text: "Jam setengah dua pagi, suara gamelan terdengar dari lapangan pinggir makam desa."
+        scene: "Wide layered shadow-theater establishing shot of a misty Javanese village field bordering an old graveyard at dead midnight; foreground dark moss-green banyan branches and tall grass framing both edges, midground weathered stone kijing graves and low cold slate-blue mist rolling across bare ground in the center, pale desaturated full moon glowing softly behind carved lacy clouds"
+        characters_in_scene: []
+
+      - id: b002
+        speaker: narrator
+        vertical_pan: right_to_left
+        text: "Padahal desa kami sudah sepuluh tahun nggak punya dalang."
+        scene: "Medium-wide layered Wayang Kulit shot of a dark empty traditional Javanese wooden pendopo pavilion and silent village houses in cold slate-blue midnight fog; ornate light-perforated carved roof silhouettes centered in the middle third, dark bamboo foliage framing left and right edges, no lights inside any window, no people"
+        characters_in_scene: []
+
+      # --- SETUP + PLANTED DETAIL (JAKET SOBEK LENGAN KIRI) ---
+      - id: b003
+        speaker: narrator
+        vertical_pan: none
+        text: "Suara saronnya pelan, berulang terus, seperti memanggilku keluar dari rumah."
+        scene: "Medium shot inside a dark Javanese wooden house rendered in layered buffalo-leather cutouts; Bagas standing in side profile near a carved lattice window centered in the middle third, listening intently toward the dark window, pale desaturated moonlight streaming through the perforated wooden lattice and drifting mist outside"
+        characters_in_scene:
+          - {name: bagas, position: center}
+
+      - id: b004
+        speaker: narrator
+        vertical_pan: none
+        text: "Aku menyambar jaket gelap bertudung yang lengan kirinya sobek tersangkut pagar sore tadi."
+        scene: "Close-up detail shot centered on Bagas on a shadowy village veranda pulling on his dark charcoal-grey hooded canvas jacket; cold pale moonlight backlighting the distinct jagged tear on the left sleeve in crisp perforated buffalo-leather lacework, dark moss-green foliage silhouetted on both sides"
+        characters_in_scene:
+          - {name: bagas, position: center}
+
+      - id: b005
+        speaker: narrator
+        vertical_pan: none
+        text: "Begitu mendekati makam, kabut turun tebal. Bau tanah basah bercampur aroma dupa dingin."
+        scene: "Medium over-the-shoulder layered shot of Bagas walking forward down a narrow mossy dirt path beside ancient Javanese stone nisan graves; thick cold slate-blue mist curling around his ankles, overarching dark moss-green bamboo and banyan roots framing the left and right foreground planes, pale mist ahead"
+        characters_in_scene:
+          - {name: bagas, position: center, view: from behind}
+
+      # --- BUILD-UP: LAYAR KELIR DINGIN & PENONTON DIAM TOTAL ---
+      - id: b006
+        speaker: narrator
+        vertical_pan: none
+        text: "Lalu di tengah lapangan yang gelap, selembar layar kelir menyala."
+        scene: "Wide dramatic reveal in layered Wayang Kulit depth; centered cleanly in the middle third across the misty graveyard field, a wide taut white linen kelir shadow-screen glows with eerie cold pale slate-blue backlight suspended alone amidst midnight fog, huge dark banyan silhouettes flanking left and right edges"
+        characters_in_scene: []
+
+      - id: b007
+        speaker: narrator
+        vertical_pan: left_to_right
+        text: "Cahayanya putih pucat kebiruan, dingin seperti cahaya bulan di balik kabut."
+        scene: "Medium shot centered on the translucent white kelir cloth glowing with pale desaturated cold moonlight-blue illumination; faint lacy carved shadow-patterns drifting indistinctly behind the backlit fabric, thick foreground mist swirling across the bottom plane, deep charcoal shadows on both flanks"
+        characters_in_scene: []
+
+      - id: b008
+        speaker: narrator
+        vertical_pan: right_to_left
+        text: "Di depannya, puluhan warga duduk bersila rapi menghadap lurus ke layar."
+        scene: "Wide layered shadow-theater shot from behind the audience; dozens of Javanese villagers sitting cross-legged in rigid motionless rows across damp charcoal earth, rendered in crisp lacy dark buffalo-leather silhouettes, all facing straight toward the glowing cold slate-blue kelir centered in the background mist"
+        characters_in_scene: []
+
+      - id: b009
+        speaker: narrator
+        vertical_pan: none
+        text: "Nggak ada satu pun yang bersuara atau menoleh. Semuanya diam total."
+        scene: "Medium layered shot showing Bagas cautiously stopping at the back edge of the silent cross-legged crowd right beside Bapak; dark perforated silhouettes of seated villagers' shoulders and black peci caps forming deep foreground and midground layers, cold pale-blue glare from the distant screen outlining their rigid profiles"
+        characters_in_scene:
+          - {name: bagas, position: center-left}
+          - {name: bapak, position: center-right}
+
+      # --- MIDPOINT RE-HOOK (~1:00-1:20): BISIKAN -> MATA TAK BERKEDIP -> 1,5 DETIK HENING TOTAL ---
+      - id: b010
+        speaker: narrator
+        vertical_pan: none
+        pause_after: 0.25
+        text: "Baru saja aku mau mundur, bapak di sebelahku berbisik."
+        scene: "Tight medium close-up two-shot in sharp carved leather shadow-theater depth; Bagas frozen mid-step just left of center while Bapak seated just right of center tilts subtly closer without turning his gaze away from the glowing screen, cold pale slate-blue rim light tracing lacy cutouts on their profiles"
+        characters_in_scene:
+          - {name: bagas, position: center-left}
+          - {name: bapak, position: center-right}
+
+      - id: b011
+        speaker: bapak
+        effect: whisper
+        vertical_pan: none
+        pause_after: 0.25
+        text: "Jangan pulang sebelum lakonnya selesai, Mas. Nanti kamu yang dicari."
+        scene: "Close-up side profile centered on Bapak in cold midnight fog; deeply carved lacy leather wrinkles, black peci, lips barely parted in a dry motionless whisper while his hollow eyes remain locked dead ahead, deep charcoal shadows and drifting slate-blue mist flanking both edges"
+        characters_in_scene:
+          - {name: bapak, position: center}
+
+      - id: b012
+        speaker: narrator
+        vertical_pan: none
+        pause_after: 0.15
+        text: "Aku langsung menoleh. Wajahnya pucat membiru, matanya menatap layar tanpa berkedip."
+        scene: "Close-up two-shot in stark carved buffalo-leather contrast; Bagas turning sharply in shock with tense closed mouth just left of center, staring directly at Bapak just right of center whose pale bluish-grey carved leather face stays rigidly immobile toward the cold screen glow"
+        characters_in_scene:
+          - {name: bagas, position: center-left}
+          - {name: bapak, position: center-right}
+
+      # --- MOMEN HENING TOTAL 1,5 DETIK (GAMELAN MATI MENDADAK, AMBIENS NOL, NARASI NOL) ---
+      - id: b013
+        speaker: narrator
+        text: ""
+        min_duration: 1.5
+        pause_after: 0.0
+        vertical_pan: none
+        scene: "Extreme close-up centered on Bapak's carved buffalo-leather face in stark tatah sungging detail; wide-open unblinking hollow perforated eyes staring straight ahead with cold pale slate-blue moonlight gleaming inside the carved pupils, frozen mist wisps hanging motionless in deep charcoal darkness"
+        characters_in_scene:
+          - {name: bapak, position: center}
+
+      - id: b014
+        speaker: narrator
+        vertical_pan: none
+        text: "Detik itu juga, gamelannya mati mendadak. Lapangan jadi sunyi sekali."
+        scene: "High-angle medium-wide layered shot looking over the motionless rows of cross-legged carved leather silhouettes toward the glowing cold pale-blue kelir in the center; eerie absolute stillness across the mist-choked graveyard field, dark banyan foliage closing in from left and right edges"
+        characters_in_scene: []
+
+      # --- KLIMAKS & TWIST: SILUET JAKET SAMA + BAYANGAN BELAKANG + SUARA DALANG ---
+      - id: b015
+        speaker: narrator
+        vertical_pan: none
+        text: "Mataku tertarik ke layar kelir. Di tengahnya, satu siluet wayang berdiri sendirian."
+        scene: "Medium shot centered straight onto the glowing pale slate-blue kelir linen screen in the foggy field; a single slender dark buffalo-leather shadow silhouette stands unsupported alone in the middle of the backlit cloth, intricate perforated lacework letting pale moonlight shine through, dark silhouettes of seated heads along the lower edge"
+        characters_in_scene: []
+
+      - id: b016
+        speaker: narrator
+        vertical_pan: none
+        text: "Itu bukan tokoh pewayangan. Siluetnya pakai jaket bertudung yang persis punyaku."
+        scene: "Close-up centered on the illuminated cold slate-blue kelir cloth; the lone dark carved leather shadow silhouette projected inside the glowing screen unmistakably wears a modern hooded canvas jacket matching Bagas's exact silhouette and raised collar, hovering unsupported inside the backlit linen"
+        characters_in_scene: []
+
+      - id: b017
+        speaker: narrator
+        vertical_pan: none
+        pause_after: 0.35
+        text: "Bahkan robekan kecil di lengan kirinya ikut tembus cahaya, tepat di tempat yang sama."
+        scene: "Extreme close-up detail centered on the glowing pale-blue kelir screen; the dark carved shadow silhouette's left sleeve clearly displays the identical jagged tear as a bright pale desaturated moonlight cutout piercing straight through the buffalo-leather shadow, cold mist drifting across the foreground plane"
+        characters_in_scene: []
+
+      - id: b018
+        speaker: narrator
+        vertical_pan: none
+        pause_after: 0.25
+        text: "Napasku tercekat. Di belakang punggungku, bayangan tinggi tiba-tiba merunduk mendekati bahuku."
+        scene: "Tense medium close-up centered on Bagas seen from a tight side-rear angle, frozen stiff with wide terrified eyes and closed mouth; rising immediately behind his shoulder out of cold slate-blue fog, an impossibly tall gaunt carved-leather shadow silhouette with elongated perforated filigree limbs stoops down silently toward his neck"
+        characters_in_scene:
+          - {name: bagas, position: center}
+
+      - id: b019
+        speaker: narrator
+        vertical_pan: none
+        pause_after: 0.20
+        text: "Lalu dari balik layar, suara berat memanggil namaku."
+        scene: "Low-angle medium shot looking up at the centered glowing cold pale-blue kelir cloth; the hooded jacket shadow silhouette on the screen turns its carved profile directly outward toward the viewer while a massive darker filigree shadow looms deeper behind the translucent linen"
+        characters_in_scene: []
+
+      - id: b020
+        speaker: dalang
+        effect: echo
+        vertical_pan: none
+        pause_after: 0.30
+        text: "Bagas... jangan pulang dulu. Lakonmu baru mulai."
+        scene: "Dramatic close-up centered on the backlit cold slate-blue kelir cloth; a towering intricate Wayang Kulit filigree shadow presses right up against the back of the pale glowing linen, lacy perforated hollow eyes piercing through the fabric as thick cold midnight mist surges forward"
+        characters_in_scene:
+          - {name: dalang, position: center}
+
+      # --- ENDING: KABUR -> PAGI KOSONG -> BEKAS DUPA MASIH HANGAT (POTONG KETAT 0,6 DETIK) ---
+      - id: b021
+        speaker: narrator
+        vertical_pan: none
+        text: "Aku langsung lari menembus kabut sekuat tenaga, nggak berani menoleh ke belakang."
+        scene: "Dynamic medium-wide layered Wayang Kulit shot of Bagas seen from behind sprinting down the narrow misty dirt path centered in the middle third; jagged dark moss-green banyan roots and weathered stone kijing graves rushing past on both sides, the distant cold pale glow of the kelir shrinking deep in the mist behind him"
+        characters_in_scene:
+          - {name: bagas, position: center, view: from behind}
+
+      - id: b022
+        speaker: narrator
+        vertical_pan: left_to_right
+        text: "Besok paginya, aku balik ke lapangan pinggir makam itu. Kosong melompong."
+        scene: "Wide layered Wayang Kulit establishing shot in pale desaturated early morning mist; the damp dirt field beside weathered Javanese stone graves and dark moss-green banyan trees completely barren and empty under a cold grey-blue overcast dawn sky, no screen, no crowd"
+        characters_in_scene: []
+
+      - id: b023
+        speaker: narrator
+        vertical_pan: none
+        text: "Layar kelirnya lenyap, rumput basahnya utuh tanpa jejak kaki. Cuma ada bekas dupa."
+        scene: "Medium low-angle layered shot centered on Bagas crouching in side profile over untouched damp dark moss-green grass on the empty field; right in front of his knees in the middle third, three burnt-down charred dark incense stubs stand planted upright in the cold soil, muted grey-blue morning fog all around"
+        characters_in_scene:
+          - {name: bagas, position: center}
+
+      - id: b024
+        speaker: narrator
+        vertical_pan: none
+        pause_after: 0.60
+        text: "Menancap tepat di tempatku duduk semalam. Waktu kusentuh... abunya masih hangat."
+        scene: "Extreme close-up detail centered in the middle third; three burnt-down charred dark incense stubs planted upright in damp charcoal-black soil surrounded by pale grey ash, a single thin cold silver-blue wisp of smoke curling slowly upward into the mist as Bagas's carved buffalo-leather fingertips hover millimeters above the ash, strictly cold desaturated monochrome slate-blue palette"
+        characters_in_scene: []

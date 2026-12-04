@@ -1,0 +1,27 @@
+# Sound assets for Lakon Tanpa Penonton.
+# Aset bertanda [SUDAH ADA DI JURU KUNCI] sudah terdaftar di stories/juru-kunci/sound_assets.yaml
+# (tinggal pakai dari assets/sound/ atau branch muse-assets).
+# Aset bertanda [PERLU CARI] wajib dicari di Pixabay / YouTube Audio Library (tanpa atribusi, BUKAN CC BY-SA)
+# lalu isi slug Pixabay / judul YTAL aslinya dan jalankan `python horror.py sound-import`.
+
+ambience:
+  amb_night_village:   film-special-effects-a-windy-night-58798                  # [SUDAH ADA DI JURU KUNCI] 2:04
+  amb_village_morning: nature-polish-village-rooster-333334                      # [SUDAH ADA DI JURU KUNCI] 0:40, loop
+
+sfx:
+  sfx_door_creak:      household-creaking-door-41706                             # [SUDAH ADA DI JURU KUNCI] 0:06
+  sfx_footsteps_dirt:  film-special-effects-footsteps-dirt-gravel-6823           # [SUDAH ADA DI JURU KUNCI] 0:35
+  sfx_wind_gust:       horror-halloween-creepy-wind-gust-511327                  # [SUDAH ADA DI JURU KUNCI] 0:08
+  sfx_hit_low:         film-special-effects-sub-boom-537394                      # [SUDAH ADA DI JURU KUNCI] 0:10
+  sfx_hit_big:         horror-impact-454854                                      # [SUDAH ADA DI JURU KUNCI] 0:03
+  sfx_whoosh:          film-special-effects-ghostly-whoosh-276722                # [SUDAH ADA DI JURU KUNCI] 0:07
+  sfx_running:         film-special-effects-footsteps-gravel-running-stop-47595  # [SUDAH ADA DI JURU KUNCI] 0:05
+  sfx_rooster:         nature-hq-rooster-crowing-247597                          # [SUDAH ADA DI JURU KUNCI] 0:03
+
+  # --- Aset baru khusus Wayang / Gamelan (isi slug Pixabay asli sebelum sound-import) ---
+  sfx_saron_hit:       "[PERLU CARI DI PIXABAY: metallophone / gamelan saron single note dark eerie]"
+  sfx_gong_deep:       "[PERLU CARI DI PIXABAY: deep javanese gong / low resonant temple gong]"
+  sfx_whisper_eerie:   "[PERLU CARI DI PIXABAY: creepy ghost whisper breath short horror]"
+
+music:
+  bgm_gamelan_saron:   "[PERLU CARI DI PIXABAY / YT AUDIO LIBRARY: slow dark gamelan saron ambient horror loop]"
