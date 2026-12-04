@@ -161,16 +161,16 @@ def cmd_prompts(ep: Episode, args) -> None:
     out.write_text("\n".join(head + body + tail), encoding="utf-8")
     ok(f"{n} prompt ditulis ke {out.relative_to(ROOT)}")
     total_new = sum(1 for b in ep.beats if ep.needs_own_image(b))
-    info(f"Gambar baru (Flow, 16:9) episode ini: {total_new} · target {IMG_MIN}–{IMG_MAX}; sisanya reuse + crop")
-    if total_new > IMG_MAX:
-        warn(f"{total_new} gambar baru > {IMG_MAX}: ganti beberapa beat dengan `reuse: <beat>` + "
-             "`crop: wide|closeup_face|detail`")
+    total_reuse = sum(1 for b in ep.beats if b.reuse)
+    info(f"Gambar baru (Flow) episode ini: {total_new} · target {IMG_MIN}–{IMG_MAX} (sudut unik per beat, hindari reuse)")
+    if total_reuse > 0:
+        warn(f"{total_reuse} beat masih memakai `reuse`: ganti dengan sudut gambar baru agar tidak terasa slideshow")
     for rel, keys in ref_use.items():
         if not (ep.story_dir / rel).exists():
             warn(f"Referensi belum ada: {rel} (dipakai {len(keys)} prompt)")
 
 
-IMG_MIN, IMG_MAX = 25, 30   # new Flow images per episode
+IMG_MIN, IMG_MAX = 60, 80   # new unique Flow images per episode (15-20 per part, zero reuse)
 
 
 def format_issues(ep: Episode) -> list[str]:
@@ -205,7 +205,23 @@ def format_issues(ep: Episode) -> list[str]:
         for b in bs:
             if b.visual in ("black", "text_card") and not b.long_only and b is not bs[0]:
                 out.append(f"Part {pi + 1}: {b.key} = {b.visual} di tengah part (bikin swipe di Shorts/TikTok); "
-                           "beri gambar (reuse/crop), atau jadikan long_only kalau cuma untuk video panjang")
+                           "beri gambar baru, atau jadikan long_only kalau cuma untuk video panjang")
+        reuse_keys = [b.key for b in bs if b.reuse]
+        if reuse_keys:
+            out.append(f"Part {pi + 1}: {len(reuse_keys)} beat memakai `reuse` ({', '.join(reuse_keys[:5])}); "
+                       "hindari pengulangan gambar zoom/pan, generate sudut baru (01, 02)")
+        prev_src = None
+        run_len = 0
+        for b in bs:
+            src = b.reuse or b.key
+            if src == prev_src:
+                run_len += 1
+                if run_len == 2:
+                    out.append(f"Part {pi + 1}: gambar `{src}` dipakai berurutan (mulai di {b.key}); "
+                               "rawan drop retensi di pertengahan video")
+            else:
+                prev_src = src
+                run_len = 1
         if bs and bs[0].visual in ("black", "text_card"):
             out.append(f"Part {pi + 1} mulai dengan {bs[0].visual} ({bs[0].key}): di vertikal diganti gambar "
                        "terdekat; lebih baik mulai dengan hook bergambar")

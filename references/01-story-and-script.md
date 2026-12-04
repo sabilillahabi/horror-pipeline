@@ -12,32 +12,54 @@ Episode harus tercantum di `stories/<slug>/outline.yaml` dan mengikutinya — li
 - **Tiap part adalah unit sendiri:** baris pertama = hook (langsung masuk ke kejadian/pertanyaan, bukan
   pembukaan), baris terakhir = cliffhanger (kalimat menggantung/ancaman/temuan). Penonton Shorts bisa mulai dari
   part mana pun.
-- **Part 2, 3, 4 dibuka dengan "hook jembatan"**: satu kalimat narator (±10–15 kata, 4–6 s) yang meringkas taruhan
-  cliffhanger part sebelumnya *dengan kata baru* sekaligus memancing pertanyaan — bukan menyalin kalimatnya, bukan
-  "sebelumnya…". Contoh ep01: "Kakekku ditemukan bersujud di gerbang makam, menggenggam sesuatu yang warga
-  rahasiakan." · "Empat puluh tahun kakekku menjaga desa ini, sampai napas terakhir. Malam itu, giliranku." ·
-  "'Kalau kamu membaca ini, Le, berarti Mbah sudah gagal melindungimu.' Itu halaman pertama buku kakek."
-  Gambarnya boleh `reuse` gambar kuat dari part sebelumnya (wide), jangan text_card/hitam. Hook jembatan ikut di
-  video panjang (berfungsi sebagai pembuka chapter). Hitung durasinya dalam batas 2:55.
+- **Hook 0-3 detik (wajib mandiri, keputusan 3 Des 2026):** kalimat pertama DAN visual pertama tiap part wajib
+  langsung menyajikan konflik, ancaman, atau anomali konkret yang bisa dipahami penonton baru di Shorts feed
+  tanpa harus menonton part sebelumnya.
+  - **Dilarang:** eksposisi pasif ("Malam itu aku mendengar nama..."), backstory/dongeng masa lalu di 30 detik
+    pertama, atau menyebut nama tokoh tanpa konteks bahaya (kasus gagal: Eps 2 Part 2, Stayed anjlok ke 35,48%).
+  - **Patokan berhasil:** Eps 1 Part 2 ("Kakekku ditemukan bersujud di gerbang makam, menggenggam sesuatu yang
+    warga rahasiakan.", Stayed 85,55%, APV 100,67%).
+- **Part 2, 3, 4 dibuka dengan "hook jembatan" (`shorts_only: true`):** satu kalimat narator (±10-15 kata, 4-6 s)
+  yang meringkas taruhan cliffhanger part sebelumnya *dengan kata baru* sekaligus memancing pertanyaan, bukan
+  menyalin kalimatnya dan bukan "sebelumnya...". Gambarnya pakai sudut baru yang kuat (jangan `text_card`/hitam,
+  jangan `reuse` zoom/pan). Tandai hook jembatan dengan `shorts_only: true` agar **tidak ikut masuk ke video
+  panjang** (di video panjang, recap tiap 2,5 menit terasa seperti tempelan Shorts). Hitung durasinya dalam batas 2:55.
+- **Midpoint Re-hook (menit 1:00-1:20) & perubahan aksi tiap 30-40 detik:** untuk Shorts 2-3 menit, wajib ada
+  pergantian gelombang tensi di tengah part (menit 1:00-1:20) lewat dialog baru, kejadian fisik mendadak, atau
+  momen hening 1-2 detik diikuti SFX scare (contoh berhasil: ketukan pintu jam 11 malam di Eps 1 Part 2).
+  - Setiap maksimal 30-40 detik wajib ada perubahan aksi/status nyata (suara asing, benda berpindah, dialog
+    mengancam, atau temuan fisik). **Dilarang** monolog jalan kaki panjang atau membaca catatan >25 detik tanpa
+    kejadian baru (kasus drop: Eps 2 Part 3 AVD 1:16 dan Eps 3 Part 1 AVD 1:34).
+- **Ending Shorts potong ketat & Engagement Trigger organik:** akhiri part maksimal 0,5-0,8 detik setelah kalimat
+  terakhir + SFX hit (tanpa ekor hening panjang agar penonton mudah rewatch/loop). Sisakan satu detail ganjil
+  yang belum dijelaskan tuntas di akhir part untuk memancing teori di komentar (tanpa gaya ngemis like/subscribe).
+- **Diferensiasi Video Panjang (Long-form):** video panjang 16:9 tidak boleh 100% kompilasi ulang Shorts Part 1-4.
+  Wajib tambahkan (1) **Cold Open baru** 15-25 detik di awal video panjang (`long_only: true`) yang langsung
+  menampilkan momen paling tegang, dan (2) minimal **1 adegan/epilog eksklusif** 1-2 menit (`long_only: true`)
+  yang tidak tayang di Shorts. Hook jembatan (`h02`-`h04`) ditandai `shorts_only: true`.
 - Kalau part terlalu mepet 2:55: turunkan jeda default part itu (`pause_after: 0.2` di level part, di bawah
   `title`) sebelum memotong teks.
 - **Tanpa beat `black` / `text_card` di dalam part** (keputusan Bil, 25 Nov 2026): layar hitam atau kartu di
   tengah Shorts/TikTok membuat penonton swipe. Lompatan waktu ("Keesokan paginya") ditulis di narasi dan diberi
-  gambar (baru, `reuse`, atau `crop`). Kartu teks hanya boleh sebagai beat `long_only` (video panjang saja, mis.
-  "Bersambung"). `check` memperingatkan setiap beat hitam/kartu yang bukan `long_only`.
+  gambar baru. Kartu teks hanya boleh sebagai beat `long_only` (video panjang saja, mis. "Bersambung"). `check`
+  memperingatkan setiap beat hitam/kartu yang bukan `long_only`.
 - **Batas episode:** script hanya memakai `key_events` episode itu di outline. Jangan memakai kejadian, reveal, atau
   penyelesaian milik episode lain (contoh gagal: draf ep02 pertama sudah mengembalikan tusuk konde = ep03,
   membebaskan Sumirah = ep09, dan membuka aturan keempat = ep08). Cliffhanger = cliffhanger di outline; berhenti di situ.
-- Tempo: ±115 wpm seperti ep01 final (target 110–130, lihat 03). `pause_after` maks 0,6 s; 1,0 s hanya di cliffhanger part; beat hitam (video
-  panjang saja) maks 1,5 s. Nilai lebih besar dipotong otomatis dan `check` memperingatkan.
-- Gambar: **25–30 gambar Flow baru per episode** (16:9 saja), sisanya `reuse` + `crop` (wide / closeup_face /
-  detail). `prompts` dan `check` mencetak jumlahnya dan memperingatkan di atas 30.
+- Tempo: ±115 wpm seperti ep01 final (target 110-130, lihat 03). `pause_after` maks 0,6 s; 0,5-0,8 s di akhir part
+  Shorts (1,0 s hanya jika benar-benar butuh ekor SFX di video panjang); beat hitam (video panjang saja) maks 1,5 s.
+  Nilai lebih besar dipotong otomatis dan `check` memperingatkan.
+- **Gambar unik per beat (nol `reuse` zoom/pan, keputusan Bil 3 Des 2026):** target **60-80 gambar Flow baru per
+  episode** (sekitar 15-20 sudut gambar baru per part, 16:9). **Hindari `reuse` + zoom/pan di gambar yang sama**
+  (apalagi 2+ beat berurutan seperti kasus kertas `b035` di Eps 2 Part 3). Untuk adegan dialog di ruangan yang sama,
+  generate sudut kamera berbeda (over-the-shoulder, close-up wajah tokoh A, close-up wajah tokoh B, close-up benda
+  di meja). `prompts` dan `check` mencetak jumlah gambar baru dan memperingatkan jika masih ada `reuse`.
 
 ## One-shot Short (sekali tamat): durasi mengikuti part biasa
-One-shot Short adalah satu cerita lengkap dalam SATU Short vertikal — durasinya mengikuti aturan part biasa di
-atas, bukan format Short Noir and Waffle (35–50 dtk): **target 2:30–2:50, wajib ≤ 2:55** (batas YouTube
-Shorts), **±280–320 kata** pada ±115 wpm. Baris pertama = hook, baris terakhir = akhir yang tajam
-(cliffhanger/temuan). Gambar scene 9:16 langsung (02, 1c). Tempo ±115 wpm (target 110–130, lihat 03).
+One-shot Short adalah satu cerita lengkap dalam SATU Short vertikal: durasinya mengikuti aturan part biasa di
+atas, bukan format Short Noir and Waffle (35-50 dtk). Target **2:30-2:50, wajib <= 2:55** (batas YouTube Shorts),
+**±280-320 kata** pada ±115 wpm. Baris pertama = hook mandiri 0-3 detik, menit 1:00-1:20 = midpoint re-hook, baris
+terakhir = twist/akhir tajam tanpa over-explain, potong ketat 0,5-0,8 detik. Gambar scene 9:16 langsung (02, 1c).
 Aturan lengkap one-shot: 13.
 
 ## story.yaml (sekali per cerita)

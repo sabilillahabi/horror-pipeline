@@ -19,7 +19,7 @@ tempo per part (105–135 wpm) dan durasi part (≤ 2:55) · loudness (−14 ±1
 subtitle tumpang tindih/terlalu cepat/tagline masuk subtitle · chapter YouTube (satu per part, mulai 00:00) ·
 thumbnail (ukuran, < 2 MB) · Threads (post > 500, thread > 15 post).
 
-## Cek visual — tugasmu, jangan dilewati
+## Cek visual & QA retensi — tugasmu, jangan dilewati
 Buka **semua** `review_sheet_*.png` (1 frame / 4 s, subtitle seperti di video) dan untuk vertikal juga
 `review_crops_*.png` (kuning = posisi awal crop, biru = akhir pan). Periksa per timestamp:
 1. subtitle menimpa teks di layar?
@@ -27,6 +27,17 @@ Buka **semua** `review_sheet_*.png` (1 frame / 4 s, subtitle seperti di video) d
 3. gambar salah/tidak Jawa (kuburan Eropa, teks Inggris, tokoh salah, jumlah benda salah)?
 4. potongan mendadak, ghosting aneh, hitam/beku tak sengaja?
 5. outro terbaca, cover part benar.
+
+Selain cek teknis visual, jalankan **Checklist QA Retensi** berikut sebelum status lulus:
+- **Hook 0-3 detik:** kalimat pertama dan frame pertama langsung menyajikan konflik/anomali yang bisa dipahami
+  penonton baru tanpa konteks part sebelumnya (bukan eksposisi pasif atau backstory).
+- **Zona midpoint (1:00-1:20):** ada pergantian gelombang tensi (dialog baru, kejadian fisik, atau momen hening
+  1-2 detik + SFX scare) dan tidak ada monolog datar/jalan kaki >30 detik tanpa aksi baru.
+- **Tanpa pengulangan visual statis:** tidak ada `reuse` gambar lama yang cuma di-zoom/pan ulang, terutama
+  2+ beat berurutan.
+- **Potongan akhir Shorts & trigger komentar:** akhir part dipotong ketat (0,5-0,8 detik setelah kata terakhir
+  + SFX hit), dan menyisakan detail ganjil yang nyambung dengan pertanyaan teori di pinned comment.
+
 Untuk part, buka juga `first_frames.png`. Tulis temuan di `review_visual_<nama-video>.md` (part:
 `review_visual_epXX_parts.md` di `output/vertical/`) di folder video (format: bagian "Diperbaiki", "Masih
 terpotong — saran override", "Gambar kurang Jawa", "Lainnya"), lalu jalankan `review` lagi supaya masuk laporan.

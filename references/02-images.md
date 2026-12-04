@@ -1,8 +1,10 @@
 # 02 — Gambar (Google Flow, diimport ke Muse)
 
-**Jumlah: 25–30 gambar Flow baru per episode, selalu 16:9** (vertikal dipotong otomatis). Pengecualian: one-shot
-Short — gambar scene 9:16 langsung (1c). Beat lain memakai `reuse: <beat>` + `crop: wide | closeup_face | detail`.
-`prompts` mencetak jumlah gambar baru dan memperingatkan di atas 30. Setelah import: `python scripts/push_assets.py --story <slug> --ep <ep>` (00).
+**Jumlah: 60-80 gambar Flow baru per episode (15-20 per part), selalu 16:9** (vertikal dipotong otomatis;
+keputusan Bil 3 Des 2026). Pengecualian: one-shot Short memakai gambar scene 9:16 langsung (1c). **Hindari
+`reuse` + zoom/pan pada gambar yang sama**; untuk adegan dialog di ruangan yang sama, buat sudut kamera berbeda
+(over-the-shoulder, close-up wajah tokoh A, close-up wajah tokoh B, detail benda). `prompts` mencetak jumlah gambar
+baru dan memperingatkan jika masih ada `reuse`. Setelah import: `python scripts/push_assets.py --story <slug> --ep <ep>` (00).
 
 Gambar dibuat user di **Google Flow**, bukan di Muse. Tugasmu: siapkan prompt, import hasilnya, cek visual.
 Semua gambar 16:9. Versi vertikal, Threads 4:5 dan cover dipotong otomatis dari gambar ini.
@@ -50,7 +52,7 @@ dengan re-render (crop-nya sama). Generate 9:16 dari awal = komposisi penuh yang
   one-shot — gantinya: subjek utama di tengah frame 9:16, ada headroom di atas, dan area atas/bawah aman dari
   subtitle (lihat 1b soal label/subtitle).
 - Character design sheet tetap landscape (referensi, bukan frame video) — yang 9:16 hanya gambar scene.
-- Jumlah: ±9 gambar scene per one-shot (1 per beat), bukan 25–30.
+- Jumlah: ±25-35 sudut gambar scene 9:16 per one-shot (beat panjang dipecah jadi sudut wide/medium/close-up terpisah, tanpa reuse zoom/pan statis).
 - Import sama seperti episode (`import-flow`); karena gambar sudah 9:16, `vertical_crop_x` dan crop vertikal
   tidak dipakai. Aturan lengkap one-shot: 13.
 
