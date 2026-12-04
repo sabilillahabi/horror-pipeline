@@ -170,6 +170,38 @@ parts:
         scene: "Tense medium close-up centered on Bagas seen from a tight side-rear angle, smooth matte pale face frozen stiff with wide terrified eyes and closed mouth; rising immediately behind his shoulder out of cold slate-blue volumetric fog, a tall gaunt dark silhouette with realistic human proportions and filigree-edged traditional robe stoops silently toward his neck"
         characters_in_scene:
           - {name: bagas, position: center}
+        camera: {mode: static}
+        layers:
+          - id: bg
+            file: bg_lapangan_kelir_jauh
+            role: background
+            cutout: none
+            scale: 1.08
+            motion: static
+          - id: mist_back
+            role: mist
+            y: 0.56
+            motion: {type: drift, speed: 0.7, dir: 1, opacity: 0.34}
+          - id: dalang_shadow
+            file: part_bayangan_dalang
+            role: part
+            cutout: all
+            pos: [0.34, 0.96]
+            scale: 0.86
+            pivot: [0.50, 0.96]
+            motion: {type: stoop_down, angle_deg: 9.0, dx: 0.04, dy: 0.02, scale_end: 1.08, alpha: [0.35, 0.96]}
+          - id: bagas_body
+            file: char_bagas_shock
+            role: body
+            cutout: flood
+            pos: [0.60, 1.01]
+            scale: 0.66
+            pivot: [0.50, 1.00]
+            motion: {type: breathe, amp_y: 0.002, scale_amp: 0.004, freq_hz: 0.35}
+          - id: mist_front
+            role: mist
+            y: 0.78
+            motion: {type: drift, speed: 1.15, dir: -1, opacity: 0.26}
 
       - id: b019
         speaker: narrator
@@ -220,3 +252,39 @@ parts:
         text: "Menancap tepat di tempatku duduk semalam. Waktu kusentuh... abunya masih hangat."
         scene: "Extreme close-up detail centered in the middle third; three burnt-down charred dark incense stubs planted upright in damp charcoal-black soil surrounded by pale grey ash, a single thin cold silver-blue wisp of smoke curling slowly upward into the mist as Bagas's smooth matte pale painted fingertips hover millimeters above the ash, filigree cuff edge at wrist, strictly cold desaturated slate-blue palette"
         characters_in_scene: []
+        camera: {mode: static}
+        layers:
+          - id: bg
+            file: bg_pagi_kosong_tanah
+            role: background
+            cutout: none
+            scale: 1.04
+            motion: static
+          - id: mist_back
+            role: mist
+            y: 0.45
+            motion: {type: drift, speed: 0.55, dir: 1, opacity: 0.24}
+          - id: incense_stubs
+            file: prop_dupa_tanah
+            role: body
+            cutout: flood
+            pos: [0.48, 0.80]
+            scale: 0.44
+            pivot: [0.50, 0.85]
+            motion: static
+          - id: cold_smoke
+            role: smoke
+            pos: [0.48, 0.58]
+            motion: {type: static, intensity: 0.95}
+          - id: bagas_hand
+            file: part_tangan_bagas
+            role: part
+            cutout: flood
+            pos: [1.02, 0.02]
+            scale: 0.56
+            pivot: [0.98, 0.02]
+            motion: {type: vertical_brush, mode: descend, amp_y: 0.055, amp_x: -0.025, amp_deg: -6.0}
+          - id: mist_front
+            role: mist
+            y: 0.82
+            motion: {type: drift, speed: 0.75, dir: -1, opacity: 0.18}

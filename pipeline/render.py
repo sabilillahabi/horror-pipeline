@@ -311,6 +311,9 @@ def plan_shots(ep: Episode, segs: list[Segment]) -> list[dict]:
                 shots.append({"kind": "text", "slot": s.slot, "text": b.card_text or b.text,
                               "dir": "static", "fade": TEXT_CARD_FADE})
                 continue
+            if b.layers:
+                shots.append({"kind": "layered", "slot": s.slot, "beat_key": b.key})
+                continue
             if b.poses:
                 shots += pose_shots(ep, s, b, next_dir())
                 continue
@@ -357,6 +360,7 @@ def render_shots(ep: Episode, shots: list[dict], w: int, h: int, force: bool,
                  zoom: float | None = None, composite=None, label="klip") -> list[Path]:
     """Render every shot clip in parallel (cores-1). Cache key = image content hash + motion + duration
     + resolution + layout version, so renaming/re-importing an identical image reuses the clip."""
+    from . import layers as L
     r = ep.render
     D = float(r["crossfade"])
     scale = float(r.get("kb_scale", 1.5))
@@ -367,9 +371,13 @@ def render_shots(ep: Episode, shots: list[dict], w: int, h: int, force: bool,
     for i, sh in enumerate(shots):
         dur = sh["slot"] + D
         sig = {k: v for k, v in sh.items() if k not in ("src", "slot")}
-        sig.update(img=content_hash(sh.get("src")), dur=round(dur, 4), w=w, h=h, zoom=zoom, fps=r["fps"],
-                   comp=bool(composite), kb=KB_VERSION, scale=scale, font=V.find_font(ep.story),
-                   serif=V.find_serif_font(ep.story))
+        if sh["kind"] == "layered":
+            beat = ep.get_beat(sh["beat_key"])
+            sig.update(layers=L.layer_signature(ep, beat), dur=round(dur, 4), w=w, h=h, fps=r["fps"])
+        else:
+            sig.update(img=content_hash(sh.get("src")), dur=round(dur, 4), w=w, h=h, zoom=zoom, fps=r["fps"],
+                       comp=bool(composite), kb=KB_VERSION, scale=scale, font=V.find_font(ep.story),
+                       serif=V.find_serif_font(ep.story))
         h_ = sha(sig)
         out = clip_dir / f"{label}_{h_}.mp4"
         paths.append(out)
@@ -377,6 +385,11 @@ def render_shots(ep: Episode, shots: list[dict], w: int, h: int, force: bool,
             continue
 
         def job(sh=sh, out=out, h_=h_, dur=dur):
+            if sh["kind"] == "layered":
+                beat = ep.get_beat(sh["beat_key"])
+                L.render_layered_clip(ep, beat, out, dur, w, h, r,
+                                      fade=sh.get("fade", 0.0), slot=sh["slot"])
+                return
             still = None
             if sh["kind"] != "black":
                 still_path = still_dir / f"{h_}.jpg"

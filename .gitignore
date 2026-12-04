@@ -9,6 +9,10 @@ stories/*/episodes/*/audio/
 stories/*/episodes/*/cache/
 stories/*/episodes/*/output/
 stories/*/episodes/*/images/*
+stories/*/episodes/*/raw_layers/
+stories/*/episodes/*/layers/
+stories/*/stage25d/raw/
+stories/*/stage25d/layers/
 !stories/*/episodes/*/images/.gitkeep
 
 # Media anywhere (generated or large)

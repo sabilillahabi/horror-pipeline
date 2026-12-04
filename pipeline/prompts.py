@@ -290,11 +290,20 @@ def cmd_check(ep: Episode, args) -> int:
     need = [b for b in ep.beats if ep.needs_own_image(b)]
     missing = ep.missing_images()
     reused = [b for b in ep.beats if b.visual == "image" and b.image_from]
-    print(f"  Beat  : {len(ep.beats)} total · {len(need)} gambar baru · {len(reused)} reuse · "
-          f"{len(ep.beats) - len(need) - len(reused)} text_card/black")
-    print(f"  Gambar: {len(need) - len(missing)}/{len(need)} ada")
+    layered = [b for b in ep.beats if b.layers]
+    missing_l = ep.missing_layers()
+    print(f"  Beat  : {len(ep.beats)} total · {len(need)} gambar baru · {len(layered)} multi-layer · "
+          f"{len(reused)} reuse · {len(ep.beats) - len(need) - len(layered) - len(reused)} text_card/black")
+    if need:
+        print(f"  Gambar: {len(need) - len(missing)}/{len(need)} ada")
     for b in missing:
         print(f"    ✗ images/{b.key}.png   ({b.scene[:70]})")
+    if layered:
+        total_l = sum(1 for b in layered for L in b.layers
+                      if str(L.get("role") or "part").lower() not in ("mist", "smoke") and L.get("file"))
+        print(f"  Layer : {total_l - len(missing_l)}/{total_l} ada")
+        for b, fname in missing_l:
+            print(f"    ✗ layers/{fname}.png   (dipakai di {b.key})")
     rimg = ep.script.get("recap_image")
     if rimg and not ep.recap_image():
         print(f"    ✗ recap_image: {rimg}")
@@ -333,8 +342,8 @@ def cmd_check(ep: Episode, args) -> int:
         print(f"  ✗ {x}")
     if o_err or pose_err:
         return 1
-    if missing:
-        print(f"\n  {len(missing)} gambar belum ada.")
+    if missing or missing_l:
+        print(f"\n  {len(missing)} gambar dan {len(missing_l)} layer belum ada.")
         return 1
-    ok("Semua gambar lengkap.")
+    ok("Semua gambar dan layer lengkap.")
     return 0

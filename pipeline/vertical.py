@@ -149,6 +149,10 @@ def plan(ep: Episode, segs, override: dict | None = None) -> list[dict]:
             shots.append({"kind": "text", "slot": s.slot, "text": b.card_text or b.text, "dir": "static",
                           "fade": TEXT_CARD_FADE, "key": b.key})
             continue
+        if b.layers:
+            shots.append({"kind": "layered", "slot": s.slot, "key": b.key, "beat_key": b.key,
+                          "why": f"multi-layer ({len(b.layers)} layer)"})
+            continue
         if b.poses:
             shots += _pose_shots(ep, s, b, rnd, flip)
             flip += 1
@@ -238,6 +242,7 @@ def _render_pan(sh: dict, out: Path, dur: float, r: dict, still_dir: Path, h_: s
 
 
 def render(ep: Episode, shots: list[dict], force: bool, label="vclip") -> list[Path]:
+    from . import layers as L
     from .render import KB_VERSION, content_hash, run_parallel
     r = ep.render
     D = float(r["crossfade"])
@@ -248,10 +253,14 @@ def render(ep: Episode, shots: list[dict], force: bool, label="vclip") -> list[P
     for sh in shots:
         dur = sh["slot"] + D
         sig = {k: v for k, v in sh.items() if k not in ("src", "why", "slot", "key")}
-        if sh["kind"] == "channel":
-            sig["vlayout"] = C.TAGLINE_WIDTH_VERTICAL  # vertical card layout is part of the cache key
-        sig.update(img=content_hash(sh.get("src")), dur=round(dur, 4), fps=r["fps"], zoom=sh.get("zoom", VZOOM),
-                   v=3, kb=KB_VERSION, serif=V.find_serif_font(ep.story))
+        if sh["kind"] == "layered":
+            beat = ep.get_beat(sh["beat_key"])
+            sig.update(layers=L.layer_signature(ep, beat), dur=round(dur, 4), w=W, h=H, fps=r["fps"])
+        else:
+            if sh["kind"] == "channel":
+                sig["vlayout"] = C.TAGLINE_WIDTH_VERTICAL  # vertical card layout is part of the cache key
+            sig.update(img=content_hash(sh.get("src")), dur=round(dur, 4), fps=r["fps"], zoom=sh.get("zoom", VZOOM),
+                       v=3, kb=KB_VERSION, serif=V.find_serif_font(ep.story))
         h_ = sha(sig)
         out = clip_dir / f"{label}_{h_}.mp4"
         paths.append(out)
@@ -259,6 +268,11 @@ def render(ep: Episode, shots: list[dict], force: bool, label="vclip") -> list[P
             continue
 
         def job(sh=sh, out=out, h_=h_, dur=dur):
+            if sh["kind"] == "layered":
+                beat = ep.get_beat(sh["beat_key"])
+                L.render_layered_clip(ep, beat, out, dur, W, H, r,
+                                      fade=sh.get("fade", 0.0), slot=sh["slot"])
+                return
             if sh["kind"] == "black":
                 render_clip(None, out, dur, "static", r, W, H)
             elif sh["kind"] == "image" and sh["mode"] == "pan":

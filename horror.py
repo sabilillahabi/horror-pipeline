@@ -121,6 +121,11 @@ def main(argv=None) -> int:
     sp.add_argument("source", nargs="?", help="folder sumber (default: ~/Downloads)")
     sp.add_argument("--force", action="store_true", help="proses ulang aset yang sudah ada")
 
+    sp = add("cutout", "ekstrak raw_layers/ (latar putih) menjadi PNG transparan di layers/")
+    sp.add_argument("--lo", type=int, default=195, help="batas luminance bawah (default 195)")
+    sp.add_argument("--hi", type=int, default=242, help="batas luminance atas (default 242)")
+    sp.add_argument("--force", action="store_true", help="proses ulang semua layer")
+
     sp = add("all", "check → tts → build sekaligus")
     tts_args(sp)
     build_args(sp)
@@ -188,6 +193,9 @@ def main(argv=None) -> int:
         elif args.cmd == "sound-import":
             from pipeline.sound import cmd_sound_import
             return cmd_sound_import(ep, args)
+        elif args.cmd == "cutout":
+            from pipeline.layers import cmd_cutout
+            return cmd_cutout(ep, args)
         elif args.cmd == "shorts":
             from pipeline.shorts import cmd_shorts
             cmd_shorts(ep, args)

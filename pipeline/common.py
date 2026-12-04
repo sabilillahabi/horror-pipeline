@@ -307,6 +307,22 @@ class Beat:
             raw = [raw]
         return [beat_key(x) for x in raw if str(x).strip()]
 
+    @property
+    def layers(self) -> list[dict]:
+        """Multi-layer joint animation entries (`layers:` in script.yaml)."""
+        raw = self.raw.get("layers") if self.raw else None
+        if not isinstance(raw, list):
+            return []
+        return [x for x in raw if isinstance(x, dict)]
+
+    @property
+    def camera(self) -> dict:
+        """Camera mode for layered beats: default {mode: static}."""
+        raw = self.raw.get("camera") if self.raw else None
+        if isinstance(raw, str):
+            return {"mode": raw.strip().lower()}
+        return dict(raw) if isinstance(raw, dict) else {"mode": "static"}
+
 
 def id_number(bid) -> int | None:
     if isinstance(bid, int):
@@ -579,7 +595,7 @@ class Episode:
         return self.characters[name.lower()]
 
     def needs_own_image(self, b: Beat) -> bool:
-        return b.visual == "image" and not b.image_from
+        return b.visual == "image" and not b.image_from and not b.layers
 
     def find_image(self, key: str) -> Path | None:
         for ext in IMAGE_EXTS:
@@ -588,6 +604,43 @@ class Episode:
                 if p.exists():
                     return p
         return None
+
+    def layer_path(self, name: str) -> Path | None:
+        """Resolve a layer asset by stem/filename across ep/layers/, story/layers/, or stage25d/layers/."""
+        s = str(name or "").strip()
+        if not s:
+            return None
+        stem = Path(s).stem
+        search_dirs = [
+            self.dir / "layers",
+            self.story_dir / "layers",
+            self.story_dir / "stage25d" / "layers" / "bg",
+            self.story_dir / "stage25d" / "layers" / "cutouts",
+        ]
+        for d in search_dirs:
+            if not d.is_dir():
+                continue
+            direct = d / s
+            if direct.is_file():
+                return direct
+            for ext in IMAGE_EXTS:
+                for e in (ext, ext.upper()):
+                    p = d / f"{stem}{e}"
+                    if p.exists():
+                        return p
+        return None
+
+    def missing_layers(self) -> list[tuple[Beat, str]]:
+        out = []
+        for b in self.beats:
+            for L in b.layers:
+                role = str(L.get("role") or "part").strip().lower()
+                if role in ("mist", "smoke"):
+                    continue
+                fname = str(L.get("file") or "").strip()
+                if fname and self.layer_path(fname) is None:
+                    out.append((b, fname))
+        return out
 
     def image_for(self, b: Beat) -> Path | None:
         return self.find_image(b.image_from or b.key)
