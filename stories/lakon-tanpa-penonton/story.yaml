@@ -1,0 +1,79 @@
+# Pilot test one-shot: Signature style Wayang Kulit tatah sungging palet horor dingin + motion 2.5D
+# Terpisah dari seri Juru Kunci (tidak mengubah aturan serial utama).
+
+title: "Lakon Tanpa Penonton"
+slug: lakon-tanpa-penonton
+hashtag: "#KemenyanMalam #LakonTanpaPenonton #ceritahoror #hororjawa"
+language: id
+channel: kemenyan-malam
+
+# Wajib: 16:9 centered supaya aman di-crop 9:16 untuk Shorts/Reels/TikTok
+style_block: "Authentic Javanese Wayang Kulit carved buffalo-leather shadow puppetry (tatah sungging) horror aesthetic, intricate lacy light-perforated leather cutouts and hand-painted muted leather textures. Exact cold midnight folk-horror color palette: deep charcoal shadows, cold slate-blue night mist, dark moss-green foliage, pale desaturated moonlight glow, no warm orange light. Flat layered shadow-theater depth with eerie mist. NO puppet rods, NO wooden sticks, NO tuding, NO gapit, NO puppeteer hands, NO stage frame."
+
+composition_block: "Main subject centered in the middle third of the frame, important details away from the left and right edges, atmospheric empty space on both sides, headroom above."
+
+prompt_suffix: "Rural Central Java folk-horror setting with Javanese stone graves (kijing and weathered stone nisan), ancient banyan trees, bamboo groves, traditional Javanese wooden house silhouettes; no European elements, no readable text, no numbers, no watermarks."
+
+# --- Gemini TTS ---
+tts_engine: gemini
+gemini_language: id-ID
+gemini_pace: "Tempo tenang, mengalir, tidak terburu-buru."
+
+# Maks 4 peran bersuara untuk one-shot (di sini 3 peran: narrator, bapak, dalang).
+# Voice outro channel (Vindemiatrix) tidak dipakai di cerita.
+gemini_voices:
+  narrator:
+    # LOCKED male narrator brand voice Kemenyan Malam
+    voice: id-id-assistant-1
+    style: "Pencerita horor laki-laki muda, bahasa Indonesia santai dan intim seperti bercerita langsung di tengah malam, suara rendah dengan ketegangan yang ditahan. Jeda singkat dan alami di koma dan titik."
+  bagas:
+    voice: id-id-assistant-1
+    style: "Sama dengan narator."
+  bapak:
+    voice: Iapetus
+    style: "Bapak desa Jawa usia 55 tahun, logat Jawa halus tapi datar dan dingin, berbisik kering dekat di telinga tanpa emosi."
+  dalang:
+    voice: Alnilam
+    style: "Suara laki-laki tua sangat dalam, berat, serak, dan dingin seperti bergema dari balik layar kain di tengah malam, logat Jawa kental."
+
+characters:
+  - name: narrator
+    display_name: "Bagas (narator, aku)"
+    character_block: "Bagas, a slender Javanese young man rendered as a flat carved buffalo-leather Wayang Kulit figure with intricate lacy tatah sungging perforations, sharp side-profile jawline, short dark hair, tense closed-mouth expression, wearing a dark charcoal-grey hooded canvas jacket with a distinct jagged tear on the left sleeve allowing pale cold light to shine through, dark trousers"
+    reference: characters/bagas.png
+    voice: id-ID-ArdiNeural
+    pitch: "+0Hz"
+    rate: "-5%"
+    effect: none
+
+  - name: bagas
+    display_name: "Bagas (visual only, voice = narrator)"
+    character_block: "Bagas, a slender Javanese young man rendered as a flat carved buffalo-leather Wayang Kulit figure with intricate lacy tatah sungging perforations, sharp side-profile jawline, short dark hair, tense closed-mouth expression, wearing a dark charcoal-grey hooded canvas jacket with a distinct jagged tear on the left sleeve allowing pale cold light to shine through, dark trousers"
+    reference: characters/bagas.png
+    voice: id-ID-ArdiNeural
+    pitch: "+0Hz"
+    rate: "-5%"
+    effect: none
+
+  - name: bapak
+    display_name: "Bapak Penonton"
+    character_block: "Bapak, a gaunt middle-aged Javanese village man rendered as a flat carved buffalo-leather Wayang Kulit figure with intricate lacy tatah sungging perforations, hollow wide-open unblinking carved eyes gleaming faintly with pale slate-blue light, deeply etched cheekbones, wearing a dark moss-green batik shirt, dark checkered sarong, and black peci"
+    reference: characters/bapak.png
+    voice: id-ID-ArdiNeural
+    pitch: "-6Hz"
+    rate: "-8%"
+    effect: whisper
+
+  - name: dalang
+    display_name: "Suara Dalang (balik kelir)"
+    character_block: "Dalang, an ominous towering carved buffalo-leather shadow silhouette looming unsupported behind translucent white kelir linen, intricate lacy Wayang Kulit filigree patterns and hollow pale-lit carved eyes"
+    reference: characters/dalang.png
+    voice: id-ID-ArdiNeural
+    pitch: "-20Hz"
+    rate: "-20%"
+    effect: echo
+
+render:
+  preset: veryfast
+  pause_after: 0.30
+  cliff_pause: 0.60

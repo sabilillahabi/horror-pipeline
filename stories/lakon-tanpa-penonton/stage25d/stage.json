@@ -1,0 +1,236 @@
+{
+  "title": "Lakon Tanpa Penonton",
+  "watermark": "Kemenyan Malam",
+  "fps": 30,
+  "default_wpm": 115,
+  "palette": {
+    "charcoal": "#0a0e13",
+    "slate_mist": "#7e99b2",
+    "moon_pale": "#cadce8",
+    "moss_dark": "#1a2822"
+  },
+  "beats": {
+    "b001": {
+      "bg": "bg_makam_kabut",
+      "camera": {"zoom0": 1.04, "zoom1": 1.13, "panX0": -0.05, "panX1": 0.05, "panY0": 0.0, "panY1": -0.02, "shake": 0.0},
+      "mist": {"back": 0.45, "front": 0.30, "speed": 1.0},
+      "layers": [
+        {"asset": "fg_beringin_frame", "depth": 1.65, "x0": 0.50, "x1": 0.50, "y0": 0.50, "y1": 0.50, "scale0": 1.08, "scale1": 1.16, "sway": {"ampDeg": 0.6, "freqHz": 0.18, "ampY": 0.002}}
+      ]
+    },
+    "b002": {
+      "bg": "bg_pendopo_desa",
+      "camera": {"zoom0": 1.08, "zoom1": 1.02, "panX0": 0.04, "panX1": -0.04, "panY0": 0.0, "panY1": 0.0, "shake": 0.0},
+      "mist": {"back": 0.35, "front": 0.25, "speed": 0.8},
+      "layers": [
+        {"asset": "fg_beringin_frame", "depth": 1.55, "x0": 0.50, "x1": 0.50, "y0": 0.48, "y1": 0.48, "scale0": 1.05, "scale1": 1.09, "alpha0": 0.85, "alpha1": 0.85}
+      ]
+    },
+    "b003": {
+      "bg": "bg_dalam_rumah",
+      "camera": {"zoom0": 1.00, "zoom1": 1.09, "panX0": 0.0, "panX1": 0.0, "panY0": 0.0, "panY1": -0.01, "shake": 0.0},
+      "mist": {"back": 0.22, "front": 0.12, "speed": 0.6},
+      "layers": [
+        {"asset": "char_bagas_side", "depth": 1.15, "x0": 0.52, "x1": 0.50, "y0": 0.64, "y1": 0.63, "scale0": 0.62, "scale1": 0.66, "sway": {"ampDeg": 0.7, "freqHz": 0.25, "ampY": 0.004}}
+      ]
+    },
+    "b004": {
+      "bg": "bg_dalam_rumah",
+      "camera": {"zoom0": 1.14, "zoom1": 1.24, "panX0": -0.02, "panX1": 0.01, "panY0": 0.03, "panY1": 0.01, "shake": 0.0},
+      "mist": {"back": 0.18, "front": 0.15, "speed": 0.7},
+      "layers": [
+        {"asset": "char_bagas_side", "depth": 1.25, "x0": 0.50, "x1": 0.50, "y0": 0.68, "y1": 0.65, "scale0": 0.84, "scale1": 0.90, "sway": {"ampDeg": 0.9, "freqHz": 0.30, "ampY": 0.005}}
+      ]
+    },
+    "b005": {
+      "bg": "bg_makam_kabut",
+      "camera": {"zoom0": 1.02, "zoom1": 1.14, "panX0": 0.0, "panX1": 0.0, "panY0": 0.02, "panY1": -0.01, "shake": 0.0},
+      "mist": {"back": 0.50, "front": 0.42, "speed": 1.25},
+      "layers": [
+        {"asset": "char_bagas_back", "depth": 1.15, "x0": 0.50, "x1": 0.50, "y0": 0.70, "y1": 0.66, "scale0": 0.62, "scale1": 0.56, "sway": {"ampDeg": 1.1, "freqHz": 0.85, "ampY": 0.008}},
+        {"asset": "fg_beringin_frame", "depth": 1.75, "x0": 0.50, "x1": 0.50, "y0": 0.50, "y1": 0.50, "scale0": 1.06, "scale1": 1.22}
+      ]
+    },
+    "b006": {
+      "bg": "bg_lapangan_kelir_jauh",
+      "camera": {"zoom0": 1.00, "zoom1": 1.11, "panX0": 0.0, "panX1": 0.0, "panY0": 0.0, "panY1": 0.0, "shake": 0.0},
+      "kelir_glow": {"x": 0.50, "y": 0.44, "radius": 0.34, "intensity": 0.42, "flicker": 0.08},
+      "mist": {"back": 0.45, "front": 0.38, "speed": 1.1},
+      "layers": [
+        {"asset": "fg_beringin_frame", "depth": 1.65, "x0": 0.50, "x1": 0.50, "y0": 0.50, "y1": 0.50, "scale0": 1.08, "scale1": 1.18}
+      ]
+    },
+    "b007": {
+      "bg": "bg_lapangan_kelir_jauh",
+      "camera": {"zoom0": 1.18, "zoom1": 1.28, "panX0": -0.03, "panX1": 0.03, "panY0": -0.03, "panY1": -0.03, "shake": 0.0},
+      "kelir_glow": {"x": 0.50, "y": 0.44, "radius": 0.42, "intensity": 0.52, "flicker": 0.12},
+      "mist": {"back": 0.35, "front": 0.45, "speed": 0.95},
+      "layers": [
+        {"asset": "sil_bayangan_dalang", "depth": 0.72, "x0": 0.47, "x1": 0.53, "y0": 0.45, "y1": 0.45, "scale0": 0.24, "scale1": 0.25, "alpha0": 0.18, "alpha1": 0.28, "blend": "multiply", "blurPx": 5.0, "sway": {"ampDeg": 1.4, "freqHz": 0.22, "ampY": 0.003}}
+      ]
+    },
+    "b008": {
+      "bg": "bg_lapangan_kelir_jauh",
+      "camera": {"zoom0": 1.05, "zoom1": 1.12, "panX0": 0.04, "panX1": -0.04, "panY0": 0.02, "panY1": 0.02, "shake": 0.0},
+      "kelir_glow": {"x": 0.50, "y": 0.42, "radius": 0.38, "intensity": 0.44, "flicker": 0.07},
+      "mist": {"back": 0.40, "front": 0.32, "speed": 0.85},
+      "layers": [
+        {"asset": "crowd_warga_siluet", "depth": 1.32, "x0": 0.50, "x1": 0.50, "y0": 0.78, "y1": 0.78, "scale0": 0.92, "scale1": 0.98},
+        {"asset": "fg_beringin_frame", "depth": 1.70, "x0": 0.50, "x1": 0.50, "y0": 0.50, "y1": 0.50, "scale0": 1.06, "scale1": 1.14, "alpha0": 0.8, "alpha1": 0.8}
+      ]
+    },
+    "b009": {
+      "bg": "bg_lapangan_kelir_jauh",
+      "camera": {"zoom0": 1.08, "zoom1": 1.16, "panX0": 0.0, "panX1": 0.0, "panY0": 0.03, "panY1": 0.01, "shake": 0.0},
+      "kelir_glow": {"x": 0.50, "y": 0.40, "radius": 0.36, "intensity": 0.38, "flicker": 0.06},
+      "mist": {"back": 0.38, "front": 0.28, "speed": 0.75},
+      "layers": [
+        {"asset": "crowd_warga_siluet", "depth": 1.02, "x0": 0.50, "x1": 0.50, "y0": 0.74, "y1": 0.74, "scale0": 0.88, "scale1": 0.90, "alpha0": 0.9, "alpha1": 0.9},
+        {"asset": "char_bagas_side", "depth": 1.30, "x0": 0.37, "x1": 0.39, "y0": 0.72, "y1": 0.72, "scale0": 0.58, "scale1": 0.60, "sway": {"ampDeg": 0.6, "freqHz": 0.25, "ampY": 0.003}},
+        {"asset": "char_bapak_side", "depth": 1.35, "x0": 0.65, "x1": 0.64, "y0": 0.75, "y1": 0.75, "scale0": 0.54, "scale1": 0.56}
+      ]
+    },
+    "b010": {
+      "bg": "bg_lapangan_kelir_jauh",
+      "camera": {"zoom0": 1.16, "zoom1": 1.24, "panX0": 0.0, "panX1": 0.02, "panY0": 0.02, "panY1": 0.01, "shake": 0.0},
+      "kelir_glow": {"x": 0.50, "y": 0.38, "radius": 0.36, "intensity": 0.36, "flicker": 0.05},
+      "mist": {"back": 0.32, "front": 0.24, "speed": 0.55},
+      "layers": [
+        {"asset": "char_bagas_side", "depth": 1.25, "x0": 0.36, "x1": 0.35, "y0": 0.72, "y1": 0.72, "scale0": 0.68, "scale1": 0.70},
+        {"asset": "char_bapak_side", "depth": 1.38, "x0": 0.66, "x1": 0.60, "y0": 0.74, "y1": 0.73, "scale0": 0.66, "scale1": 0.69, "rot0": 0.0, "rot1": -3.5}
+      ]
+    },
+    "b011": {
+      "bg": "bg_lapangan_kelir_jauh",
+      "camera": {"zoom0": 1.22, "zoom1": 1.30, "panX0": 0.02, "panX1": 0.04, "panY0": 0.0, "panY1": 0.0, "shake": 0.0},
+      "kelir_glow": {"x": 0.44, "y": 0.40, "radius": 0.38, "intensity": 0.35, "flicker": 0.04},
+      "mist": {"back": 0.28, "front": 0.22, "speed": 0.40},
+      "layers": [
+        {"asset": "char_bapak_side", "depth": 1.35, "x0": 0.53, "x1": 0.50, "y0": 0.66, "y1": 0.65, "scale0": 0.80, "scale1": 0.85, "rot0": -2.0, "rot1": -3.5}
+      ]
+    },
+    "b012": {
+      "bg": "bg_lapangan_kelir_jauh",
+      "camera": {"zoom0": 1.18, "zoom1": 1.26, "panX0": 0.0, "panX1": 0.03, "panY0": 0.01, "panY1": 0.0, "shake": 0.0},
+      "kelir_glow": {"x": 0.50, "y": 0.40, "radius": 0.38, "intensity": 0.38, "flicker": 0.03},
+      "mist": {"back": 0.26, "front": 0.18, "speed": 0.30},
+      "layers": [
+        {"asset": "char_bagas_shock", "depth": 1.28, "x0": 0.36, "x1": 0.35, "y0": 0.68, "y1": 0.68, "scale0": 0.72, "scale1": 0.74},
+        {"asset": "char_bapak_side", "depth": 1.36, "x0": 0.65, "x1": 0.65, "y0": 0.70, "y1": 0.70, "scale0": 0.70, "scale1": 0.73}
+      ]
+    },
+    "b013": {
+      "bg": "bg_lapangan_kelir_jauh",
+      "freeze": true,
+      "camera": {"zoom0": 1.18, "zoom1": 1.21, "panX0": 0.0, "panX1": 0.0, "panY0": 0.0, "panY1": 0.0, "shake": 0.0},
+      "kelir_glow": {"x": 0.50, "y": 0.48, "radius": 0.40, "intensity": 0.48, "flicker": 0.0},
+      "mist": {"back": 0.22, "front": 0.14, "speed": 0.05},
+      "layers": [
+        {"asset": "char_bapak_closeup", "depth": 1.15, "x0": 0.50, "x1": 0.50, "y0": 0.59, "y1": 0.59, "scale0": 0.70, "scale1": 0.73}
+      ]
+    },
+    "b014": {
+      "bg": "bg_lapangan_kelir_jauh",
+      "camera": {"zoom0": 1.06, "zoom1": 1.01, "panX0": 0.0, "panX1": 0.0, "panY0": -0.02, "panY1": 0.0, "shake": 0.004},
+      "kelir_glow": {"x": 0.50, "y": 0.42, "radius": 0.42, "intensity": 0.50, "flicker": 0.02},
+      "mist": {"back": 0.36, "front": 0.28, "speed": 0.35},
+      "layers": [
+        {"asset": "crowd_warga_siluet", "depth": 1.28, "x0": 0.50, "x1": 0.50, "y0": 0.80, "y1": 0.80, "scale0": 0.96, "scale1": 0.94},
+        {"asset": "fg_beringin_frame", "depth": 1.65, "x0": 0.50, "x1": 0.50, "y0": 0.50, "y1": 0.50, "scale0": 1.12, "scale1": 1.08}
+      ]
+    },
+    "b015": {
+      "bg": "bg_kelir_dekat",
+      "camera": {"zoom0": 1.00, "zoom1": 1.10, "panX0": 0.0, "panX1": 0.0, "panY0": 0.0, "panY1": 0.0, "shake": 0.0},
+      "kelir_glow": {"x": 0.50, "y": 0.48, "radius": 0.48, "intensity": 0.58, "flicker": 0.09},
+      "mist": {"back": 0.15, "front": 0.26, "speed": 0.70},
+      "layers": [
+        {"asset": "sil_wayang_bagas", "depth": 0.95, "x0": 0.50, "x1": 0.50, "y0": 0.55, "y1": 0.54, "scale0": 0.54, "scale1": 0.59, "alpha0": 0.65, "alpha1": 0.92, "blend": "multiply", "blurPx": 1.6, "sway": {"ampDeg": 0.9, "freqHz": 0.28, "ampY": 0.004}},
+        {"asset": "crowd_warga_siluet", "depth": 1.55, "x0": 0.50, "x1": 0.50, "y0": 0.92, "y1": 0.93, "scale0": 1.05, "scale1": 1.12}
+      ]
+    },
+    "b016": {
+      "bg": "bg_kelir_dekat",
+      "camera": {"zoom0": 1.08, "zoom1": 1.20, "panX0": 0.0, "panX1": 0.0, "panY0": 0.0, "panY1": -0.02, "shake": 0.0},
+      "kelir_glow": {"x": 0.50, "y": 0.48, "radius": 0.52, "intensity": 0.65, "flicker": 0.11},
+      "mist": {"back": 0.12, "front": 0.24, "speed": 0.65},
+      "layers": [
+        {"asset": "sil_wayang_bagas", "depth": 1.02, "x0": 0.50, "x1": 0.50, "y0": 0.54, "y1": 0.53, "scale0": 0.72, "scale1": 0.79, "alpha0": 0.94, "alpha1": 0.96, "blend": "multiply", "blurPx": 1.2, "sway": {"ampDeg": 1.1, "freqHz": 0.35, "ampY": 0.005}}
+      ]
+    },
+    "b017": {
+      "bg": "bg_kelir_dekat",
+      "camera": {"zoom0": 1.26, "zoom1": 1.44, "panX0": -0.02, "panX1": -0.05, "panY0": 0.02, "panY1": 0.03, "shake": 0.005},
+      "kelir_glow": {"x": 0.48, "y": 0.50, "radius": 0.56, "intensity": 0.72, "flicker": 0.14},
+      "mist": {"back": 0.10, "front": 0.28, "speed": 0.85},
+      "layers": [
+        {"asset": "sil_wayang_bagas", "depth": 1.08, "x0": 0.52, "x1": 0.55, "y0": 0.58, "y1": 0.58, "scale0": 0.96, "scale1": 1.12, "alpha0": 0.96, "alpha1": 0.98, "blend": "multiply", "blurPx": 0.8, "sway": {"ampDeg": 0.7, "freqHz": 0.40, "ampY": 0.003}}
+      ]
+    },
+    "b018": {
+      "bg": "bg_lapangan_kelir_jauh",
+      "camera": {"zoom0": 1.12, "zoom1": 1.24, "panX0": 0.0, "panX1": 0.0, "panY0": 0.0, "panY1": -0.02, "shake": 0.007},
+      "kelir_glow": {"x": 0.50, "y": 0.42, "radius": 0.42, "intensity": 0.34, "flicker": 0.12},
+      "mist": {"back": 0.45, "front": 0.35, "speed": 1.35},
+      "layers": [
+        {"asset": "sil_bayangan_dalang", "depth": 1.10, "x0": 0.58, "x1": 0.53, "y0": 0.42, "y1": 0.49, "scale0": 0.76, "scale1": 0.94, "rot0": 3.0, "rot1": -6.0, "alpha0": 0.35, "alpha1": 0.94, "sway": {"ampDeg": 1.2, "freqHz": 0.45, "ampY": 0.005}},
+        {"asset": "char_bagas_shock", "depth": 1.45, "x0": 0.46, "x1": 0.45, "y0": 0.70, "y1": 0.71, "scale0": 0.72, "scale1": 0.76}
+      ]
+    },
+    "b019": {
+      "bg": "bg_kelir_dekat",
+      "camera": {"zoom0": 1.06, "zoom1": 1.18, "panX0": 0.0, "panX1": 0.0, "panY0": 0.02, "panY1": -0.02, "shake": 0.003},
+      "kelir_glow": {"x": 0.50, "y": 0.48, "radius": 0.50, "intensity": 0.62, "flicker": 0.16},
+      "mist": {"back": 0.18, "front": 0.32, "speed": 1.05},
+      "layers": [
+        {"asset": "sil_bayangan_dalang", "depth": 0.82, "x0": 0.50, "x1": 0.50, "y0": 0.46, "y1": 0.45, "scale0": 0.70, "scale1": 0.86, "alpha0": 0.25, "alpha1": 0.62, "blend": "multiply", "blurPx": 5.5},
+        {"asset": "sil_wayang_bagas", "depth": 1.05, "x0": 0.50, "x1": 0.50, "y0": 0.56, "y1": 0.56, "scale0": 0.66, "scale1": 0.72, "alpha0": 0.92, "alpha1": 0.96, "blend": "multiply", "blurPx": 1.2, "flipX": true}
+      ]
+    },
+    "b020": {
+      "bg": "bg_kelir_dekat",
+      "camera": {"zoom0": 1.14, "zoom1": 1.32, "panX0": 0.0, "panX1": 0.0, "panY0": 0.0, "panY1": 0.0, "shake": 0.009},
+      "kelir_glow": {"x": 0.50, "y": 0.48, "radius": 0.58, "intensity": 0.70, "flicker": 0.22},
+      "mist": {"back": 0.22, "front": 0.44, "speed": 1.45},
+      "layers": [
+        {"asset": "sil_bayangan_dalang", "depth": 1.05, "x0": 0.50, "x1": 0.50, "y0": 0.52, "y1": 0.50, "scale0": 0.84, "scale1": 1.06, "alpha0": 0.78, "alpha1": 0.98, "blend": "multiply", "blurPx": 2.2, "sway": {"ampDeg": 1.6, "freqHz": 0.55, "ampY": 0.006}}
+      ]
+    },
+    "b021": {
+      "bg": "bg_makam_kabut",
+      "camera": {"zoom0": 1.04, "zoom1": 1.22, "panX0": -0.02, "panX1": 0.02, "panY0": 0.0, "panY1": 0.0, "shake": 0.011},
+      "mist": {"back": 0.55, "front": 0.48, "speed": 2.20},
+      "layers": [
+        {"asset": "char_bagas_back", "depth": 1.22, "x0": 0.50, "x1": 0.50, "y0": 0.68, "y1": 0.64, "scale0": 0.72, "scale1": 0.56, "sway": {"ampDeg": 2.4, "freqHz": 2.40, "ampY": 0.018}},
+        {"asset": "fg_beringin_frame", "depth": 1.85, "x0": 0.50, "x1": 0.50, "y0": 0.50, "y1": 0.50, "scale0": 1.05, "scale1": 1.32}
+      ]
+    },
+    "b022": {
+      "bg": "bg_pagi_kosong",
+      "camera": {"zoom0": 1.02, "zoom1": 1.09, "panX0": -0.05, "panX1": 0.05, "panY0": 0.0, "panY1": 0.0, "shake": 0.0},
+      "mist": {"back": 0.30, "front": 0.20, "speed": 0.65},
+      "layers": [
+        {"asset": "fg_beringin_frame", "depth": 1.60, "x0": 0.50, "x1": 0.50, "y0": 0.50, "y1": 0.50, "scale0": 1.06, "scale1": 1.14, "alpha0": 0.75, "alpha1": 0.75}
+      ]
+    },
+    "b023": {
+      "bg": "bg_pagi_kosong",
+      "camera": {"zoom0": 1.08, "zoom1": 1.16, "panX0": 0.0, "panX1": 0.0, "panY0": 0.04, "panY1": 0.06, "shake": 0.0},
+      "mist": {"back": 0.24, "front": 0.18, "speed": 0.55},
+      "smoke": {"x": 0.58, "y": 0.74, "intensity": 0.55},
+      "layers": [
+        {"asset": "char_bagas_crouch", "depth": 1.25, "x0": 0.44, "x1": 0.45, "y0": 0.70, "y1": 0.70, "scale0": 0.58, "scale1": 0.61, "sway": {"ampDeg": 0.4, "freqHz": 0.20, "ampY": 0.002}},
+        {"asset": "prop_dupa_tangan", "depth": 1.35, "x0": 0.60, "x1": 0.60, "y0": 0.78, "y1": 0.78, "scale0": 0.24, "scale1": 0.25}
+      ]
+    },
+    "b024": {
+      "bg": "bg_pagi_kosong",
+      "camera": {"zoom0": 1.20, "zoom1": 1.32, "panX0": 0.0, "panX1": 0.0, "panY0": 0.06, "panY1": 0.08, "shake": 0.0},
+      "mist": {"back": 0.22, "front": 0.16, "speed": 0.45},
+      "smoke": {"x": 0.50, "y": 0.62, "intensity": 0.95},
+      "layers": [
+        {"asset": "prop_dupa_tangan", "depth": 1.22, "x0": 0.50, "x1": 0.50, "y0": 0.62, "y1": 0.60, "scale0": 0.72, "scale1": 0.78, "sway": {"ampDeg": 0.5, "freqHz": 0.22, "ampY": 0.003}}
+      ]
+    }
+  }
+}
