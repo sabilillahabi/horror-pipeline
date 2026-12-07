@@ -209,6 +209,62 @@ class TestMeasuredCues(unittest.TestCase):
         self.assertEqual(rep["pct"], 0.0)
 
 
+class TestFirstWordAnchorSteal(unittest.TestCase):
+    """Audit finding 5 (A06 residual, ep04 P4 b201/b204): a beat's first
+    word must not steal the previous beat's identical/lookalike word
+    from the spill window. Synthetic cases built from the real P4
+    transcript times; no fixtures needed."""
+
+    def test_b201_edge_run_dp_drops_previous_beat_tail_word(self):
+        """b201 "Pak": Whisper merged "Pak Lurah" into one word
+        "Palura" (11.96-12.46); the leading edge-run DP paired "Pak"
+        with the previous beat's tail word "nyambung." (9.58-10.00),
+        2.48 s early. After the fix the DP re-runs without the tail
+        word and merges "Pak"+"Lurah" into "Palura"."""
+        from pipeline import whisper as W
+        script = "Pak Lurah berdiri di depan pintuku.".split()
+        bw = [(9.58, 10.00, "nyambung."), (11.96, 12.46, "Palura"),
+              (12.46, 12.84, "berdiri"), (12.84, 13.04, "di"),
+              (13.04, 13.20, "depan"), (13.20, 13.52, "pintuku.")]
+        wt = W.word_times_for_beat(script, bw, 10.57, 15.84)
+        self.assertIsNotNone(wt)
+        self.assertLessEqual(abs(wt[0][0] - 11.96), 0.15,
+                             f"'Pak' timed at {wt[0]}")
+        self.assertGreaterEqual(wt[0][0], 10.57)
+
+    def test_b204_first_word_anchor_not_stolen_from_previous_beat(self):
+        """b204 "Sejak": the exact-match anchor took the FIRST "sejak"
+        in the spill window — b203's tail word (60.34-60.66) — instead
+        of the beat's own "Sejak" at 61.94, 1.60 s early. After the fix
+        the anchor is reassigned to the later occurrence inside the
+        segment's core span."""
+        from pipeline import whisper as W
+        script = "Sejak Sumirah. Sejak dia menunggu di gerbang.".split()
+        bw = [(59.28, 60.34, "Kutanya..."), (60.34, 60.66, "sejak"),
+              (60.66, 60.92, "kapan"), (60.92, 61.16, "semua"),
+              (61.16, 61.42, "ini?"), (61.94, 62.66, "Sejak"),
+              (62.66, 63.74, "Sumiroh..."), (64.64, 65.66, "sejak"),
+              (65.66, 66.00, "dia"), (66.00, 66.84, "menunggu"),
+              (66.84, 67.10, "di"), (67.10, 68.38, "Kerbang...")]
+        wt = W.word_times_for_beat(script, bw, 62.03, 6.05)
+        self.assertIsNotNone(wt)
+        self.assertLessEqual(abs(wt[0][0] - 61.94), 0.15,
+                             f"'Sejak' timed at {wt[0]}")
+
+    def test_genuine_early_spillover_is_not_moved(self):
+        """Guard: a first word genuinely spoken before its slot (ep04
+        b177 "Kupanggil", 1.4 s early) has no later duplicate to steal
+        from, so the anchor repair must leave it exactly where Whisper
+        put it."""
+        from pipeline import whisper as W
+        script = "Kupanggil namamu Bayu".split()
+        bw = [(8.60, 9.00, "Kupanggil"), (9.50, 10.00, "namamu"),
+              (10.00, 10.40, "Bayu")]
+        wt = W.word_times_for_beat(script, bw, 10.0, 3.0)
+        self.assertIsNotNone(wt)
+        self.assertAlmostEqual(wt[0][0], 8.60, places=2)
+
+
 class TestTextCardExclusion(unittest.TestCase):
     """R-C04: text_card beats leave the main track; their narration is
     only on the accessibility track."""

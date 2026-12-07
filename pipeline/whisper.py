@@ -281,6 +281,30 @@ def word_times_for_beat(script_words, bw, start, audio_dur):
     # in the whisper list) would steal the anchor. Same order as the
     # ep04 retime script.
     anchors = anchor_indices(script_words, bw)
+    if anchors:
+        # Repair: an anchor stolen from the previous beat's tail. The
+        # spill window reaches 3 s before the segment, so when the
+        # previous beat ends with the same word the beat starts with
+        # (ep04 P4 b204 "Sejak" <- b203's "...sejak kapan semua ini."),
+        # the exact-match scan anchors the script word to the earlier
+        # occurrence. If that anchor's whisper word ends before the
+        # segment's core span (start - 0.5 s) while the same word
+        # occurs again inside the span, reassign to the first later
+        # occurrence, keeping anchors monotonic. A word spoken early
+        # as genuine spillover is untouched: it has no later duplicate
+        # to steal from (ep04 b177 "Kupanggil").
+        ordered = sorted(anchors)
+        for pos, j in enumerate(ordered):
+            i = anchors[j]
+            if bw[i][1] > start - 0.5:
+                continue
+            nxt = anchors[ordered[pos + 1]] if pos + 1 < len(ordered) else len(bw)
+            prv = anchors[ordered[pos - 1]] if pos > 0 else -1
+            for k in range(i + 1, nxt):
+                if (ww[k] == sw[j] and bw[k][0] >= start - 0.5
+                        and k > prv):
+                    anchors[j] = k
+                    break
     n = len(script_words)
     times = [None] * n
     if len(anchors) >= ANCHOR_MIN_FRAC * n and anchors:
@@ -328,6 +352,28 @@ def word_times_for_beat(script_words, bw, start, audio_dur):
                     if w_run:
                         pairs = _align_run(sw[a:b], w_run)
                         off = wi0
+                        # A06 residual (ep04 P4 b201): the DP can pair
+                        # the first script word with the previous beat's
+                        # tail word ("Pak" -> "nyambung.", 2.48 s early)
+                        # when a weak overlap outscores the correct
+                        # merge into the next word ("Palura"). If the
+                        # first pair uses a whisper word ending before
+                        # this segment starts while a later pair lands
+                        # inside it, that first word belongs to the
+                        # previous beat: drop it and re-run the DP so
+                        # the merge can win. Only the leading edge run
+                        # is affected.
+                        if (pairs and 0 in pairs[0][1]
+                                and bw[wi0][1] < start
+                                and any(bw[off + w][0] >= start
+                                        for _, w_idxs in pairs[1:]
+                                        for w in w_idxs)):
+                            w_run2 = w_run[1:]
+                            pairs2 = (_align_run(sw[a:b], w_run2)
+                                      if w_run2 else None)
+                            if (pairs2 is not None and _pairs_sim(
+                                    pairs2, sw[a:b], w_run2) >= 0.3 * m):
+                                pairs, w_run, off = pairs2, w_run2, wi0 + 1
                 else:
                     p = a - 1
                     pw = anchors[p]
