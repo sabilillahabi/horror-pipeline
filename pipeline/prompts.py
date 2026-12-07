@@ -182,7 +182,7 @@ def format_issues(ep: Episode) -> list[str]:
         out.append("script.yaml masih memakai `chapters:` — ganti jadi `parts:` (3–4 part, masing-masing ≤ 2:55)")
     n = len(ep.parts)
     if not PARTS_MIN <= n <= PARTS_MAX:
-        out.append(f"{n} part (harus {PARTS_MIN}–{PARTS_MAX})")
+        out.append(f"{n} part (sebaiknya {PARTS_MIN}–{PARTS_MAX})")
     words = sum(len(b.text.split()) for b in ep.beats if not b.long_only)
     if not WORDS_MIN <= words <= WORDS_MAX:
         out.append(f"{words} kata (target {WORDS_MIN}–{WORDS_MAX} per episode)")
@@ -210,18 +210,11 @@ def format_issues(ep: Episode) -> list[str]:
         if reuse_keys:
             out.append(f"Part {pi + 1}: {len(reuse_keys)} beat memakai `reuse` ({', '.join(reuse_keys[:5])}); "
                        "hindari pengulangan gambar zoom/pan, generate sudut baru (01, 02)")
-        prev_src = None
-        run_len = 0
-        for b in bs:
-            src = b.image_from or b.key
-            if src == prev_src:
-                run_len += 1
-                if run_len == 2:
-                    out.append(f"Part {pi + 1}: gambar `{src}` dipakai berurutan (mulai di {b.key}); "
-                               "rawan drop retensi di pertengahan video")
-            else:
-                prev_src = src
-                run_len = 1
+        # P1-2 (C07): consecutive same-source reuse is a FAIL in check, not a
+        # warning — see _continuity_findings (unrecorded reuse without
+        # reuse_reason is an error there). No run_len warning here: a recorded
+        # reason passes silently, and an intra-beat wide/medium split is one
+        # beat, one image, never consecutive reuse.
         if bs and bs[0].visual in ("black", "text_card"):
             out.append(f"Part {pi + 1} mulai dengan {bs[0].visual} ({bs[0].key}): di vertikal diganti gambar "
                        "terdekat; lebih baik mulai dengan hook bergambar")
