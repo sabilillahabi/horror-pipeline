@@ -7,6 +7,7 @@ in the review copy) are for a human/visual pass.
 from __future__ import annotations
 
 import datetime as dt
+import hashlib
 import json
 import re
 import shutil
@@ -17,7 +18,7 @@ from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 
 from .common import (PART_MAX_S, ROOT, WPM_HIGH, WPM_LOW, Episode, PipelineError, fmt_ts, info, ok,
-                     step)
+                     step, warn)
 
 LUFS_TARGET, LUFS_TOL, TP_MAX = -14.0, 1.0, -1.5   # V3 A08: final file, LUFS -14 ±1, TP <= -1.5 dBTP
 BED_MAX_GAP, BED_MIN_GAP = 26.0, 12.0     # bed (music+ambience) in pauses vs voice during speech
@@ -26,6 +27,317 @@ SILENCE_DB, SILENCE_MIN = -50.0, 3.0
 SHEET_EVERY, SHEET_COLS, SHEET_ROWS, THUMB_W = 4.0, 4, 4, 480
 SUB_STYLE = ("FontName=Arial,FontSize=17,PrimaryColour=&H00FFFFFF,OutlineColour=&H00000000,"
              "BorderStyle=1,Outline=1.6,Shadow=0.6,MarginV=22")  # same as the review copy
+
+
+# ------------------------------------------------------------------ Three-Layer QC (P0-5, V3 §6, schema §1)
+# Status dan severity TERKUNCI di references/15-shared-schema.md §1 — jangan inventarisasi
+# nilai baru di sini. Gate: Technical dan Creative wajib PASS sebelum publish; Market
+# NOT_EVALUATED tidak memblokir. Kegagalan teknis tidak punya override (audit correction 4).
+QC_STATUSES = ("PASS", "PENDING_REVIEW", "NEEDS_FIX", "NOT_EVALUATED")
+SEVERITIES = ("critical", "major", "minor")
+LAYER_TECHNICAL, LAYER_CREATIVE, LAYER_MARKET = "technical", "creative", "market"
+DECISIONS_FILE = "qc_decisions.json"   # di dir episode; keputusan Sabil per finding
+
+
+def make_finding(layer: str, timestamp: str, severity: str, evidence: str,
+                 reviewer: str = "pipeline") -> dict:
+    """Satu temuan QC (schema §1.3): timestamp, severity, evidence, decision, reviewer.
+    `id` stabil (sha1 8-hex dari layer|timestamp|evidence) supaya keputusan Sabil yang
+    tercatat di qc_decisions.json tetap menunjuk temuan yang sama di review berikutnya."""
+    if layer not in (LAYER_TECHNICAL, LAYER_CREATIVE, LAYER_MARKET):
+        raise ValueError(f"layer QC tidak dikenal: {layer!r}")
+    if severity not in SEVERITIES:
+        raise ValueError(f"severity QC tidak dikenal: {severity!r}")
+    fid = hashlib.sha1(f"{layer}|{timestamp}|{evidence}".encode("utf-8")).hexdigest()[:8]
+    return {"id": fid, "layer": layer, "timestamp": timestamp, "severity": severity,
+            "evidence": evidence, "decision": "", "decided_by": "", "reviewer": reviewer}
+
+
+def layer_status(layer: str, findings: list, ran: bool, decisions: dict | None = None) -> str:
+    """Status satu layer dari temuannya (schema §1.2). `ran=False` = section tidak dijalankan
+    (missing QC) -> PENDING_REVIEW, memblokir publish. Aturan keputusan: critical yang belum
+    diputuskan -> NEEDS_FIX; major yang belum diputuskan -> PENDING_REVIEW; minor hanya catatan.
+    Keputusan Sabil yang tercatat bisa menutup major (kedua layer) dan critical di Creative,
+    tapi TIDAK PERNAH menutup critical di Technical (audit correction 4: jangan override
+    kegagalan teknis — critical Technical hanya hilang bila diperbaiki)."""
+    if not ran:
+        return "PENDING_REVIEW"
+    decisions = decisions or {}
+    status = "PASS"
+    for f in findings:
+        sev = f.get("severity") if f.get("severity") in SEVERITIES else "major"
+        dec = decisions.get(f["id"]) or ({"decision": f.get("decision"), "by": f.get("decided_by")}
+                                         if f.get("decision") else None)
+        decided = bool(dec and dec.get("decision"))
+        if sev == "critical":
+            if layer == LAYER_TECHNICAL:
+                return "NEEDS_FIX"
+            if decided:
+                continue
+            return "NEEDS_FIX"
+        if sev == "major" and not decided:
+            status = "PENDING_REVIEW"
+    return status
+
+
+def gate_status(layers: dict) -> tuple[bool, list[str]]:
+    """(blocked, reasons) dari status per layer. Technical dan Creative wajib PASS.
+    Status hilang/invalid dan section yang tidak dijalankan memblokir publish.
+    Market NOT_EVALUATED tidak memblokir."""
+    reasons = []
+    for layer in (LAYER_TECHNICAL, LAYER_CREATIVE):
+        st = layers.get(layer)
+        if st not in QC_STATUSES:
+            reasons.append(f"{layer}: status invalid ({st!r}) — memblokir publish")
+        elif st != "PASS":
+            reasons.append(f"{layer}: {st} — memblokir publish")
+    return (bool(reasons), reasons)
+
+
+def decisions_path(ep: Episode) -> Path:
+    return ep.dir / DECISIONS_FILE
+
+
+def load_decisions(ep: Episode) -> dict:
+    """{finding_id: {decision, by, date}} dari qc_decisions.json episode ({} bila belum ada)."""
+    p = decisions_path(ep)
+    if not p.exists():
+        return {}
+    try:
+        return (json.loads(p.read_text(encoding="utf-8")) or {}).get("findings", {}) or {}
+    except (json.JSONDecodeError, OSError):
+        return {}
+
+
+def record_decision(ep: Episode, finding_id: str, decision: str, by: str = "Sabil") -> Path:
+    """Catat keputusan Sabil atas satu finding (dipakai gate berikutnya tanpa review ulang)."""
+    p = decisions_path(ep)
+    data = {}
+    if p.exists():
+        try:
+            data = json.loads(p.read_text(encoding="utf-8")) or {}
+        except (json.JSONDecodeError, OSError):
+            data = {}
+    data.setdefault("findings", {})[finding_id] = {
+        "decision": decision, "by": by, "date": dt.date.today().isoformat()}
+    p.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    return p
+
+
+def file_hash(path) -> str | None:
+    """SHA-256 file (streaming); None bila file tidak ada/tidak bisa dibaca."""
+    try:
+        h = hashlib.sha256()
+        with open(path, "rb") as fh:
+            for chunk in iter(lambda: fh.read(1 << 20), b""):
+                h.update(chunk)
+        return h.hexdigest()
+    except OSError:
+        return None
+
+
+def qc_binding(out: Path, srt: Path | None) -> dict:
+    """QC terikat pada versi/hash output final (audit AC 1): perubahan media, audio,
+    subtitle, atau visual setelah QC membatalkan QC terkait."""
+    return {"output": str(out), "output_sha256": file_hash(out),
+            "output_size": out.stat().st_size if out.exists() else None,
+            "srt": str(srt) if srt else None,
+            "srt_sha256": file_hash(srt) if srt is not None and Path(srt).exists() else None}
+
+
+def market_qc(ep: Episode) -> tuple[str, str]:
+    """Market QC (schema §1.1): hipotesis pre-publish / metrik post-publish dicatat di
+    qc_market.md episode atau section '## Market' di publish.md. Tanpa catatan ->
+    NOT_EVALUATED (tidak memblokir publish)."""
+    f = ep.dir / "qc_market.md"
+    if f.exists() and f.read_text(encoding="utf-8").strip():
+        return "PASS", f"catatan Market di {f.name}"
+    pub = ep.dir / "publish.md"
+    if pub.exists():
+        txt = pub.read_text(encoding="utf-8")
+        m = re.search(r"^## Market\b(.*?)(?=^## |\Z)", txt, re.M | re.S)
+        if m and m.group(1).strip():
+            return "PASS", "catatan Market di publish.md"
+    return "NOT_EVALUATED", "belum ada catatan Market (qc_market.md / publish.md)"
+
+
+def _seg_start(m: dict, key: str) -> float | None:
+    for s in m.get("segments", []):
+        if s.get("key") == key:
+            return s.get("start")
+    return None
+
+
+def _beat_ts(m: dict, key: str) -> str:
+    """Timestamp temuan untuk satu beat: 'mm:ss (key)' bila ada di manifest, key saja bila tidak."""
+    t = _seg_start(m, key)
+    return f"{fmt_ts(t)} ({key})" if t is not None else key
+
+
+def continuity_findings(ep: Episode, m: dict, reviewer: str = "pipeline") -> list[dict]:
+    """Temuan Creative QC dari Continuity Manifest (P0-4, audit AC 2): data kontinuitas
+    yang relevan tapi hilang TIDAK BOLEH dianggap PASS. Error kontinuitas -> major;
+    warning -> minor; beat bergambar tanpa intent (wajib per skema §2.9) -> satu temuan
+    major agregat."""
+    from .prompts import continuity_issues, continuity_warnings
+    out = []
+    for s in continuity_issues(ep):
+        key = s.split(":", 1)[0].strip()
+        out.append(make_finding(LAYER_CREATIVE, _beat_ts(m, key), "major", s, reviewer))
+    no_intent = [b.key for b in ep.beats if b.visual == "image" and not b.intent]
+    if no_intent:
+        out.append(make_finding(
+            LAYER_CREATIVE, "00:00 (seluruh file)", "major",
+            f"{len(no_intent)} beat bergambar tanpa intent (wajib per skema §2.9): "
+            + ", ".join(no_intent[:5]) + (f" (+{len(no_intent) - 5} lagi)" if len(no_intent) > 5 else ""),
+            reviewer))
+    for s in continuity_warnings(ep):
+        if "tanpa intent" in s:
+            continue  # sudah dihitung langsung di atas sebagai temuan major agregat
+        key = s.split(":", 1)[0].strip()
+        out.append(make_finding(LAYER_CREATIVE, _beat_ts(m, key), "minor", s, reviewer))
+    return out
+
+
+def visual_findings(ep: Episode, outdir: Path, base: str, reviewer: str = "pipeline") -> tuple[list[dict], str]:
+    """Cek visual Creative QC: catatan frame/playback manusia di review_visual_*.md wajib ada
+    (schema §1.1: contact sheet saja tidak cukup). Belum dicek -> major; sudah dicatat -> lolos."""
+    notes = Path(outdir) / f"review_visual_{base}.md"
+    if not notes.exists() or "belum dicek" in notes.read_text(encoding="utf-8"):
+        return ([make_finding(LAYER_CREATIVE, "00:00 (seluruh file)", "major",
+                              f"cek visual belum dilakukan — tulis temuan frame/playback di {notes.name} "
+                              "(contact sheet saja tidak cukup)", reviewer)],
+                f"cek visual belum dilakukan ({notes.name})")
+    return [], f"cek visual tercatat di {notes.name}"
+
+
+def parts_binding(outdir: Path, parts: list[dict]) -> dict:
+    """Binding QC untuk output multi-file (vertical parts): sha256 gabungan per part + SRT-nya.
+    Satu part berubah -> binding tidak cocok -> QC harus diulang."""
+    per, srt_hashes = {}, []
+    for p in parts or []:
+        f = Path(outdir) / p.get("file", "")
+        per[p.get("file", "")] = file_hash(f)
+        s = f.with_suffix(".srt")
+        if s.exists():
+            srt_hashes.append(file_hash(s))
+    joined = "|".join(f"{k}:{v}" for k, v in sorted(per.items()))
+    return {"output": str(outdir),
+            "output_sha256": hashlib.sha256(joined.encode("utf-8")).hexdigest(),
+            "output_size": None, "parts": per,
+            "srt": None,
+            "srt_sha256": hashlib.sha256("|".join(sorted(srt_hashes)).encode("utf-8")).hexdigest()
+                          if srt_hashes else None}
+
+
+class _QC:
+    """Kolektor temuan per layer + catatan lolos untuk satu review."""
+
+    def __init__(self, reviewer: str = "pipeline"):
+        self.reviewer = reviewer
+        self.findings: dict[str, list[dict]] = {LAYER_TECHNICAL: [], LAYER_CREATIVE: [],
+                                                LAYER_MARKET: []}
+        self.passes: list[str] = []
+
+    def add(self, layer: str, timestamp: str, severity: str, evidence: str) -> dict:
+        f = make_finding(layer, timestamp, severity, evidence, self.reviewer)
+        self.findings[layer].append(f)
+        return f
+
+    def ok(self, text: str) -> None:
+        self.passes.append(text)
+
+    def statuses(self, decisions: dict | None = None, market: tuple[str, str] | None = None) -> dict:
+        st = {layer: layer_status(layer, fs, True, decisions)
+              for layer, fs in self.findings.items()}
+        if market is not None:
+            st[LAYER_MARKET] = market[0]
+        return st
+
+
+def _rel(p: Path) -> str:
+    """Path untuk log: relatif terhadap repo bila di dalam repo, absolut bila di luar
+    (mis. review atas salinan fixture di temp dir)."""
+    try:
+        return str(p.relative_to(ROOT))
+    except ValueError:
+        return str(p)
+
+
+def _finding_lines(findings: list[dict]) -> list[str]:
+    """Satu baris markdown per temuan, dengan semua field wajib skema §1.3."""
+    rows = []
+    for f in findings:
+        line = (f"- [{f['id']}] `{f['timestamp']}` **{f['severity']}** — {f['evidence']} "
+                f"(reviewer: {f['reviewer']})")
+        if f.get("decision"):
+            line += f" — keputusan {f['decided_by']}: {f['decision']}"
+        rows.append(line)
+    return rows
+
+
+def _latest_manifest(ep: Episode) -> Path | None:
+    cands = sorted(ep.cache.glob("render*.json"), key=lambda p: p.stat().st_mtime)
+    return cands[-1] if cands else None
+
+
+def qc_gate(ep: Episode, manifest: Path | None = None) -> dict:
+    """Gate publish: baca review_report.json terbaru untuk render ini, verifikasi binding
+    hash output/SRT, terapkan keputusan Sabil yang tercatat sesudah review, lalu nilai gate.
+    Tidak me-raise; pemanggil yang menentukan exit code. Missing QC / status invalid /
+    hash tidak cocok -> blocked."""
+    if manifest is None:
+        manifest = _latest_manifest(ep)
+    if manifest is None:
+        return {"blocked": True, "missing_qc": True, "layers": {}, "binding_ok": False,
+                "reasons": ["tidak ada manifest render — QC belum pernah dijalankan"],
+                "report": None, "output": None}
+    m = json.loads(Path(manifest).read_text(encoding="utf-8"))
+    vertical_parts = m.get("kind") == "vertical_parts"
+    out = Path(m["outdir"]) if vertical_parts else Path(m["output"])
+    qpath = out / "review_report.json" if vertical_parts else out.parent / "review_report.json"
+    if not qpath.exists():
+        return {"blocked": True, "missing_qc": True, "layers": {}, "binding_ok": False,
+                "reasons": [f"tidak ada {qpath.name} — QC belum dijalankan (missing QC memblokir publish)"],
+                "report": str(qpath), "output": str(out)}
+    qc = json.loads(qpath.read_text(encoding="utf-8"))
+    reasons = []
+    b = qc.get("binding", {})
+    binding_ok = True
+    if vertical_parts:
+        cur = parts_binding(out, m.get("parts") or [])
+        if b.get("output_sha256") != cur["output_sha256"]:
+            reasons.append("salah satu part berubah sejak QC (hash tidak cocok) — QC harus diulang")
+            binding_ok = False
+        if b.get("srt_sha256") != cur["srt_sha256"]:
+            reasons.append("subtitle part berubah sejak QC (hash tidak cocok) — QC harus diulang")
+            binding_ok = False
+    else:
+        cur_out = file_hash(out)
+        if cur_out is None:
+            reasons.append(f"output tidak ada: {out}")
+            binding_ok = False
+        elif b.get("output_sha256") != cur_out:
+            reasons.append("output berubah sejak QC (hash tidak cocok) — QC harus diulang pada output baru")
+            binding_ok = False
+        srt = Path(m["srt"]) if m.get("srt") else None
+        if srt is not None and srt.exists() and b.get("srt_sha256") != file_hash(srt):
+            reasons.append("subtitle berubah sejak QC (hash tidak cocok) — QC harus diulang pada output baru")
+            binding_ok = False
+    decisions = load_decisions(ep)
+    layers = {}
+    for layer in (LAYER_TECHNICAL, LAYER_CREATIVE, LAYER_MARKET):
+        sec = (qc.get("layers") or {}).get(layer)
+        if sec is None:
+            layers[layer] = "PENDING_REVIEW" if layer != LAYER_MARKET else "NOT_EVALUATED"
+        elif layer == LAYER_MARKET:
+            layers[layer] = sec.get("status") if sec.get("status") in QC_STATUSES else "NOT_EVALUATED"
+        else:
+            layers[layer] = layer_status(layer, sec.get("findings", []), sec.get("ran", True), decisions)
+    blocked, greasons = gate_status(layers)
+    return {"blocked": blocked or not binding_ok, "missing_qc": False, "layers": layers,
+            "binding_ok": binding_ok, "reasons": reasons + greasons,
+            "report": str(qpath), "output": str(out)}
 
 
 def _ff(args: list, cwd=None) -> str:
@@ -147,7 +459,7 @@ def video_gaps(m: dict, out: Path) -> dict:
 def subtitles(m: dict) -> dict:
     srt = Path(m["srt"])
     if not srt.exists():
-        return {"cues": 0, "issues": ["SRT tidak ada"]}
+        return {"cues": 0, "times": [], "issues": ["SRT tidak ada"]}
     blocks = [b for b in re.split(r"\n\s*\n", srt.read_text(encoding="utf-8").strip()) if b.strip()]
     ts = lambda x: sum(float(p) * f for p, f in zip(x.replace(",", ".").split(":"), (3600, 60, 1)))  # noqa: E731
     cues, issues = [], []
@@ -166,7 +478,14 @@ def subtitles(m: dict) -> dict:
         tag = Channel(m["channel"]).tagline.split(".")[0]
         if any(tag in t for _, _, t in cues):
             issues.append("tagline channel masih ada di subtitle")
-    return {"cues": len(cues), "issues": issues}
+    return {"cues": len(cues), "times": [a for a, _, _ in cues], "issues": issues}
+
+
+def _subtitle_severity(issue: str) -> str:
+    """critical: cue tidak bisa dibaca / SRT hilang; major: bisa dibaca tapi di luar batas."""
+    if "tumpang tindih" in issue or "SRT tidak ada" in issue:
+        return "critical"
+    return "major"
 
 
 def narration(m: dict, ep: Episode) -> dict:
@@ -496,15 +815,18 @@ def pose_sheets(ep: Episode, outdir: Path) -> list[Path]:
     return out
 
 
-def review_parts(ep: Episode, m: dict) -> Path:
+def review_parts(ep: Episode, m: dict, reviewer: str = "pipeline") -> Path:
     outdir = Path(m["outdir"])
     step(f"Review part vertikal ({len(m['parts'])} part)")
-    passes, fixes, warns, rows = [], [], [], []
+    qc = _QC(reviewer)
+    T = LAYER_TECHNICAL
+    rows = []
     for p in m["parts"]:
         f = outdir / p["file"]
         if not f.is_file():
-            fixes.append(f"Part {p['n']}: file {p['file']} tidak ada")
+            qc.add(T, f"Part {p['n']}", "critical", f"Part {p['n']}: file {p['file']} tidak ada")
             continue
+        ts = f"Part {p['n']} ({p.get('first_beat', '')})"
         dur = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0",
                                     str(f)], stdout=subprocess.PIPE, text=True).stdout.strip() or 0)
         L = loudness(f)
@@ -515,29 +837,39 @@ def review_parts(ep: Episode, m: dict) -> Path:
         wpm = p["words"] / (dur / 60) if dur else 0
         iss = []
         if dur > PART_MAX_S + 0.05:
+            qc.add(T, ts, "critical", f"Part {p['n']}: durasi {fmt_ts(dur)} > 2:55 (batas YouTube Shorts)")
             iss.append(f"durasi {fmt_ts(dur)} > 2:55")
         if dark:
-            iss.append(f"3 detik pertama gelap (luma {min(y for _, y in dark):.0f} < {LUMA_MIN:.0f} "
-                       f"di {', '.join(f'{t:.2f}s' for t, _ in dark[:4])})")
+            qc.add(LAYER_CREATIVE, ts, "major",
+                   f"Part {p['n']}: 3 detik pertama gelap (luma {min(y for _, y in dark):.0f} < {LUMA_MIN:.0f} "
+                   f"di {', '.join(f'{t:.2f}s' for t, _ in dark[:4])})")
+            iss.append(f"3 detik pertama gelap (luma {min(y for _, y in dark):.0f} < {LUMA_MIN:.0f})")
         if cards:
+            qc.add(LAYER_CREATIVE, ts, "major",
+                   f"Part {p['n']}: 3 detik pertama berisi "
+                   + ", ".join(f"{x['kind']} ({x['key']})" for x in cards))
             iss.append("3 detik pertama berisi " + ", ".join(f"{x['kind']} ({x['key']})" for x in cards))
         if db1 < SILENCE_DB:
+            qc.add(LAYER_CREATIVE, ts, "major", f"Part {p['n']}: detik pertama hening ({db1:.0f} dB)")
             iss.append(f"detik pertama hening ({db1:.0f} dB)")
         if not (WPM_LOW <= wpm <= WPM_HIGH):
+            qc.add(T, ts, "major", f"Part {p['n']}: tempo {wpm:.0f} wpm (batas {WPM_LOW}–{WPM_HIGH})")
             iss.append(f"tempo {wpm:.0f} wpm (batas {WPM_LOW}–{WPM_HIGH})")
         if abs(L["I"] - LUFS_TARGET) > LUFS_TOL:
+            qc.add(T, ts, "critical", f"Part {p['n']}: loudness {L['I']:.1f} LUFS")
             iss.append(f"loudness {L['I']:.1f} LUFS")
         if L["TP"] is None or L["TP"] > TP_MAX:
+            qc.add(T, ts, "critical", f"Part {p['n']}: true peak {L['TP']} dBTP")
             iss.append(f"true peak {L['TP']} dBTP")
         size = f.stat().st_size / 1e6
         if size > 40:
-            warns.append(f"Part {p['n']}: {size:.0f} MB (target 20–40 MB)")
+            qc.add(T, ts, "minor", f"Part {p['n']}: {size:.0f} MB (target 20–40 MB)")
         cover = f.with_name(f.stem + "_cover.jpg").exists()
         rows.append({**p, "dur": dur, "wpm": wpm, "I": L["I"], "TP": L["TP"], "db1": db1, "size": size,
                      "luma_min": min((y for _, y in lum), default=0), "issues": iss, "cover": cover})
-        (fixes if iss else passes).append(f"Part {p['n']}: " + ("; ".join(iss) if iss else
-                                          f"{fmt_ts(dur)}, {wpm:.0f} wpm, 3 dtk pertama terang (luma ≥ "
-                                          f"{min((y for _, y in lum), default=0):.0f}), detik 1 {db1:.0f} dB"))
+        if not iss:
+            qc.ok(f"Part {p['n']}: {fmt_ts(dur)}, {wpm:.0f} wpm, 3 dtk pertama terang (luma ≥ "
+                  f"{min((y for _, y in lum), default=0):.0f}), detik 1 {db1:.0f} dB")
     sheet = first_frames_sheet([r for r in rows], outdir) if rows else None
     sheets = []
     for r in rows:
@@ -547,7 +879,26 @@ def review_parts(ep: Episode, m: dict) -> Path:
     crop_sheets = crop_maps({"output": str(outdir / "x.mp4"), "crops": [c for r in rows for c in r.get("crops", [])]})
     crop_sheets += pose_sheets(ep, outdir)
     TB = thumbs_check(ep)
-    (fixes if TB else passes).append("Thumbnail 16x9 + 9x16: " + ("ada" if not TB else "; ".join(TB)))
+    if TB:
+        for iss in TB:
+            qc.add(T, "00:00 (seluruh file)", "major", f"Thumbnail: {iss}")
+    else:
+        qc.ok("Thumbnail 16x9 + 9x16: ada")
+    qc.findings[LAYER_CREATIVE] += continuity_findings(ep, m, reviewer)
+    vf, vnote = visual_findings(ep, outdir, f"{m['base']}_parts", reviewer)
+    qc.findings[LAYER_CREATIVE] += vf
+    if not vf:
+        qc.ok(vnote)
+    market = market_qc(ep)
+    decisions = load_decisions(ep)
+    for layer, fs in qc.findings.items():
+        for f in fs:
+            if f["id"] in decisions and not f.get("decision"):
+                f["decision"] = decisions[f["id"]].get("decision", "")
+                f["decided_by"] = decisions[f["id"]].get("by", "")
+    statuses = qc.statuses(decisions, market)
+    blocked, greasons = gate_status(statuses)
+    binding = parts_binding(outdir, m.get("parts") or [])
 
     rep = [f"# Review — part vertikal {m['base']}", "",
            f"{dt.datetime.now():%Y-%m-%d %H:%M} · {len(rows)} part · first frames: first_frames.png", "",
@@ -568,17 +919,43 @@ def review_parts(ep: Episode, m: dict) -> Path:
     rep += ["", "### Cek visual", ""]
     rep += (notes.read_text(encoding="utf-8").strip().splitlines() if notes.exists()
             else [f"- (belum dicek — tulis temuan di {notes.name})"])
-    rep += ["", "## Hasil", "", "**PASS**", ""] + [f"- {x}" for x in passes]
-    rep += ["", "**PERINGATAN**", ""] + ([f"- {x}" for x in warns] or ["- tidak ada"])
-    rep += ["", "**NEEDS FIX**", ""] + ([f"- {x}" for x in fixes] or ["- tidak ada"])
+    rep += [""]
+    rep += ["## QC — Technical", "", f"Status: **{statuses[LAYER_TECHNICAL]}**", ""]
+    rep += _finding_lines(qc.findings[LAYER_TECHNICAL]) or ["- tidak ada temuan"]
+    rep += ["", "## QC — Creative", "", f"Status: **{statuses[LAYER_CREATIVE]}**", ""]
+    rep += _finding_lines(qc.findings[LAYER_CREATIVE]) or ["- tidak ada temuan"]
+    rep += ["", "## QC — Market", "", f"Status: **{statuses[LAYER_MARKET]}**", "",
+            f"- {market[1]}"]
+    rep += ["", "## Gate publish", "",
+            f"**{'DIBLOKIR — jangan publish' if blocked else 'LOLOS — boleh publish'}**"]
+    rep += [f"- {x}" for x in greasons] or ["- Technical PASS, Creative PASS"]
+    rep += ["", "## QC binding (audit AC 1)", "",
+            f"- output: `{binding['output']}`",
+            f"- sha256 gabungan part: `{binding['output_sha256']}`",
+            "- QC PASS hanya berlaku untuk hash di atas; satu part berubah membatalkan QC — "
+            "QC harus diulang."]
+    rep += ["", "## Hasil (lolos)", ""] + ([f"- {x}" for x in qc.passes] or ["- tidak ada"])
     path = outdir / "review_report.md"
     path.write_text("\n".join(rep) + "\n", encoding="utf-8")
-    ok(f"Review: {path.relative_to(ROOT)} · {sheet.name if sheet else '-'} · {len(fixes)} NEEDS FIX, "
-       f"{len(warns)} peringatan")
+    qj = outdir / "review_report.json"
+    qj.write_text(json.dumps({
+        "episode": f"{ep.slug} {ep.ep}", "output": str(outdir),
+        "reviewed_at": dt.datetime.now().isoformat(timespec="seconds"),
+        "reviewer": reviewer, "binding": binding,
+        "layers": {layer: {"status": statuses[layer], "ran": True,
+                           "findings": qc.findings[layer]}
+                   for layer in (LAYER_TECHNICAL, LAYER_CREATIVE)}
+                  | {LAYER_MARKET: {"status": statuses[LAYER_MARKET], "ran": True,
+                                   "findings": [], "note": market[1]}},
+        "gate": {"blocked": blocked, "reasons": greasons},
+    }, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    ok(f"Review: {_rel(path)} · {sheet.name if sheet else '-'} · "
+       f"Technical {statuses[LAYER_TECHNICAL]}, Creative {statuses[LAYER_CREATIVE]}, "
+       f"Market {statuses[LAYER_MARKET]} · gate {'DIBLOKIR' if blocked else 'LOLOS'}")
     return path
 
 
-def review(ep: Episode, manifest: Path | None = None) -> Path:
+def review(ep: Episode, manifest: Path | None = None, reviewer: str = "pipeline") -> Path:
     if manifest is None:
         cands = sorted(ep.cache.glob("render*.json"), key=lambda p: p.stat().st_mtime)
         if not cands:
@@ -586,73 +963,161 @@ def review(ep: Episode, manifest: Path | None = None) -> Path:
         manifest = cands[-1]
     m = json.loads(manifest.read_text(encoding="utf-8"))
     if m.get("kind") == "vertical_parts":
-        return review_parts(ep, m)
+        return review_parts(ep, m, reviewer=reviewer)
     out = Path(m["output"])
     if not out.exists():
         raise PipelineError(f"Video tidak ada: {out}")
     step(f"Review {out.name}")
-    passes, fixes, warns = [], [], []
+    qc = _QC(reviewer)
+    T = LAYER_TECHNICAL
+    ALL = "00:00 (seluruh file)"
+
+    def _at(t: float) -> str:
+        segs = _seg_at(m, t)
+        return f"{fmt_ts(t)} ({segs[0]['key']})" if segs else fmt_ts(t)
 
     L = loudness(out)
     l_ok = abs(L["I"] - LUFS_TARGET) <= LUFS_TOL
     tp_ok = L["TP"] is not None and L["TP"] <= TP_MAX
-    (passes if l_ok else fixes).append(f"Loudness {L['I']:.1f} LUFS (target {LUFS_TARGET:.0f} ±{LUFS_TOL:.0f})")
-    (passes if tp_ok else fixes).append(f"True peak {L['TP']:.1f} dBTP (maks {TP_MAX:.1f})")
+    if l_ok:
+        qc.ok(f"Loudness {L['I']:.1f} LUFS (target {LUFS_TARGET:.0f} ±{LUFS_TOL:.0f})")
+    else:
+        qc.add(T, ALL, "critical", f"Loudness {L['I']:.1f} LUFS (target {LUFS_TARGET:.0f} ±{LUFS_TOL:.0f})")
+    if tp_ok:
+        qc.ok(f"True peak {L['TP']:.1f} dBTP (maks {TP_MAX:.1f})")
+    else:
+        qc.add(T, ALL, "critical", f"True peak {L['TP']} dBTP (maks {TP_MAX:.1f})")
 
     B = bed_gap(m)
     if B:
         b_ok = BED_MIN_GAP <= B["gap"] <= BED_MAX_GAP
-        (passes if b_ok else fixes).append(f"Bed di jeda {B['gap']:.1f} dB di bawah suara (batas {BED_MIN_GAP:.0f}–{BED_MAX_GAP:.0f})")
+        if b_ok:
+            qc.ok(f"Bed di jeda {B['gap']:.1f} dB di bawah suara (batas {BED_MIN_GAP:.0f}–{BED_MAX_GAP:.0f})")
+        else:
+            qc.add(T, ALL, "major", f"Bed di jeda {B['gap']:.1f} dB di bawah suara "
+                                    f"(batas {BED_MIN_GAP:.0f}–{BED_MAX_GAP:.0f})")
 
     W_ = wpm_by_part(ep, m)
     for w in W_:
         ok_ = WPM_LOW <= w["wpm"] <= WPM_HIGH
-        (passes if ok_ else fixes).append(f"Tempo part {w['n']}: {w['wpm']:.0f} wpm ({w['words']} kata / "
-                                          f"{fmt_ts(w['dur'])}; batas {WPM_LOW}–{WPM_HIGH})")
+        if ok_:
+            qc.ok(f"Tempo part {w['n']}: {w['wpm']:.0f} wpm ({w['words']} kata / "
+                  f"{fmt_ts(w['dur'])}; batas {WPM_LOW}–{WPM_HIGH})")
+        else:
+            qc.add(T, f"{fmt_ts(w['a'])} (Part {w['n']})", "major",
+                   f"Tempo part {w['n']}: {w['wpm']:.0f} wpm ({w['words']} kata / "
+                   f"{fmt_ts(w['dur'])}; batas {WPM_LOW}–{WPM_HIGH})")
         if w["dur"] > PART_MAX_S + 0.05:
-            fixes.append(f"Part {w['n']} {fmt_ts(w['dur'])} > 2:55 (batas YouTube Shorts)")
+            qc.add(T, f"{fmt_ts(w['a'])} (Part {w['n']})", "critical",
+                   f"Part {w['n']} {fmt_ts(w['dur'])} > 2:55 (batas YouTube Shorts)")
 
     LS = long_shots(m)
     if LS:
-        warns.append(f"{len(LS)} shot gambar > {SHOT_WARN:.0f} s (peringatan saja)")
+        for s in LS:
+            qc.add(LAYER_CREATIVE, fmt_ts(s["start"]), "minor",
+                   f"shot gambar > {SHOT_WARN:.0f} s: {s['src']} · {s['slot']:.1f} s"
+                   + (f" (dibagi {s['n']} shot/crop)" if s["n"] > 1 else "")
+                   + " (coverage/pacing — audit AC 4: validasi shot coverage tetap wajib)")
     else:
-        passes.append(f"Tidak ada shot gambar > {SHOT_WARN:.0f} s")
+        qc.ok(f"Tidak ada shot gambar > {SHOT_WARN:.0f} s")
 
     S = silences(m, out)
     bad_sil = [x for x in S if not x["why"]]
-    (fixes if bad_sil else passes).append(f"Hening > {SILENCE_MIN:.0f} s tak disengaja: {len(bad_sil)}")
+    if bad_sil:
+        for x in bad_sil:
+            qc.add(T, _at(x["a"]), "critical",
+                   f"Hening tak disengaja {fmt_ts(x['a'])}–{fmt_ts(x['b'])} ({x['b'] - x['a']:.1f} s)")
+    else:
+        qc.ok(f"Hening > {SILENCE_MIN:.0f} s tak disengaja: 0")
 
     V = video_gaps(m, out)
     bad_black = [x for x in V["black"] if not x["why"]]
     bad_freeze = [x for x in V["freeze"] if not x["why"]]
-    (fixes if bad_black else passes).append(f"Layar hitam tak disengaja: {len(bad_black)}")
-    (fixes if bad_freeze else passes).append(f"Gambar beku tak disengaja: {len(bad_freeze)}")
+    if bad_black:
+        for x in bad_black:
+            qc.add(T, _at(x["a"]), "critical",
+                   f"Layar hitam tak disengaja {fmt_ts(x['a'])}–{fmt_ts(x['b'])} ({x['b'] - x['a']:.1f} s)")
+    else:
+        qc.ok("Layar hitam tak disengaja: 0")
+    if bad_freeze:
+        for x in bad_freeze:
+            qc.add(T, _at(x["a"]), "critical",
+                   f"Gambar beku tak disengaja {fmt_ts(x['a'])}–{fmt_ts(x['b'])} ({x['b'] - x['a']:.1f} s)")
+    else:
+        qc.ok("Gambar beku tak disengaja: 0")
 
-    T = subtitles(m)
-    (fixes if T["issues"] else passes).append(f"Subtitle: {T['cues']} cue, {len(T['issues'])} masalah")
+    T_ = subtitles(m)
+    if T_["issues"]:
+        for iss in T_["issues"]:
+            cm = re.search(r"cue (\d+)", iss)
+            ts = fmt_ts(T_["times"][int(cm.group(1)) - 1]) if cm and int(cm.group(1)) <= len(T_["times"]) else ALL
+            qc.add(T, ts, _subtitle_severity(iss), f"Subtitle: {iss}")
+    else:
+        qc.ok(f"Subtitle: {T_['cues']} cue, 0 masalah")
 
     N = narration(m, ep)
-    (fixes if N["issues"] else passes).append(
-        f"Narasi vs naskah (Whisper): {N['timed']}/{N['total']} beat Whisper-timed ({N['pct']:.0f}%)"
-        + (f"; fallback proporsional: {', '.join(N['fallback'])}" if N["fallback"] else "")
-        + (f"; {'; '.join(N['issues'])}" if N["issues"] else ""))
+    if N["issues"]:
+        for iss in N["issues"]:
+            qc.add(T, ALL, "critical", f"Narasi vs naskah (Whisper): {iss}")
+    else:
+        qc.ok(f"Narasi vs naskah (Whisper): {N['timed']}/{N['total']} beat Whisper-timed ({N['pct']:.0f}%)")
+    if N["fallback"]:
+        # Audit AC 3: fallback proporsional wajib diverifikasi sebelum publish, bukan hanya di-flag.
+        first = _seg_start(m, N["fallback"][0])
+        qc.add(T, fmt_ts(first) if first is not None else ALL, "major",
+               f"Subtitle fallback proporsional (belum terverifikasi RMS): {', '.join(N['fallback'])}")
     vertical = bool(m.get("vertical"))
     C = chapters(ep, m) if not vertical else {"file": None, "stamps": [], "issues": []}
     if not vertical:
-        (fixes if C["issues"] else passes).append(f"Chapter YouTube: {len(C['stamps'])} timestamp")
+        if C["issues"]:
+            for iss in C["issues"]:
+                qc.add(T, ALL, "major", f"Chapter YouTube: {iss}")
+        else:
+            qc.ok(f"Chapter YouTube: {len(C['stamps'])} timestamp")
     parts = m.get("parts") or []
     PC = parts_check(m) if vertical and parts else []
     if PC:
+        part_a = {p["n"]: p.get("a", 0.0) for p in parts}
         bad = [r for r in PC if r["issues"]]
-        (fixes if bad else passes).append(f"Part IG/FB: {len(PC) - len(bad)}/{len(PC)} lolos cek "
-                                          "(durasi ≤ 3 menit, loudness, true peak, hening, layar hitam)")
+        if bad:
+            for r in bad:
+                for iss in r["issues"]:
+                    qc.add(T, f"{fmt_ts(part_a.get(r['n'], 0.0))} (Part {r['n']})", "critical",
+                           f"Part IG/FB {r['n']} ({r['file']}): {iss}")
+        else:
+            qc.ok(f"Part IG/FB: {len(PC)}/{len(PC)} lolos cek "
+                  "(durasi ≤ 3 menit, loudness, true peak, hening, layar hitam)")
     TB = thumbs_check(ep)
-    (fixes if TB else passes).append("Thumbnail 16x9 (1280x720, < 2 MB) + 9x16 (1080x1920): "
-                                     + ("ada" if not TB else "; ".join(TB)))
+    if TB:
+        for iss in TB:
+            qc.add(T, ALL, "major", f"Thumbnail: {iss}")
+    else:
+        qc.ok("Thumbnail 16x9 (1280x720, < 2 MB) + 9x16 (1080x1920): ada")
 
     TH = threads_check(ep)
     if TH is not None:
-        (fixes if TH["issues"] else passes).append(f"Threads: {TH['n']} thread, {len(TH['issues'])} masalah")
+        if TH["issues"]:
+            for iss in TH["issues"]:
+                qc.add(T, ALL, "major", f"Threads: {iss}")
+        else:
+            qc.ok(f"Threads: {TH['n']} thread, 0 masalah")
+
+    # Creative: kontinuitas (P0-4) + cek visual manusia + long shots (di atas).
+    qc.findings[LAYER_CREATIVE] += continuity_findings(ep, m, reviewer)
+    vf, vnote = visual_findings(ep, out.parent, out.stem, reviewer)
+    qc.findings[LAYER_CREATIVE] += vf
+    if not vf:
+        qc.ok(vnote)
+    market = market_qc(ep)
+    decisions = load_decisions(ep)
+    for layer, fs in qc.findings.items():
+        for f in fs:
+            if f["id"] in decisions and not f.get("decision"):
+                f["decision"] = decisions[f["id"]].get("decision", "")
+                f["decided_by"] = decisions[f["id"]].get("by", "")
+    statuses = qc.statuses(decisions, market)
+    blocked, greasons = gate_status(statuses)
+    binding = qc_binding(out, Path(m["srt"]) if m.get("srt") else None)
 
     info("Membuat contact sheet (1 frame / 4 s, subtitle ikut dibakar)")
     sheets = contact_sheets(m, ep)
@@ -686,8 +1151,8 @@ def review(ep: Episode, manifest: Path | None = None) -> Path:
     rows = [("hitam", x) for x in V["black"]] + [("beku", x) for x in V["freeze"]]
     r += [f"- {k} {fmt_ts(x['a'])}–{fmt_ts(x['b'])} ({x['b'] - x['a']:.1f} s): "
           + (f"disengaja — {x['why']}" if x["why"] else "**TIDAK DISENGAJA**") for k, x in rows] or ["- tidak ada"]
-    r += ["", "## Subtitle", "", f"- {T['cues']} cue di {Path(m['srt']).name}"]
-    r += [f"- {i}" for i in T["issues"]] or ["- tidak ada tumpang tindih / cue terlalu cepat; tagline tidak ada di subtitle"]
+    r += ["", "## Subtitle", "", f"- {T_['cues']} cue di {Path(m['srt']).name}"]
+    r += [f"- {i}" for i in T_["issues"]] or ["- tidak ada tumpang tindih / cue terlalu cepat; tagline tidak ada di subtitle"]
     r += ["", "## Narasi vs naskah (Whisper)", "",
           f"- {N['timed']}/{N['total']} beat Whisper-timed ({N['pct']:.0f}%, batas >=95%)"]
     if N["fallback"]:
@@ -731,15 +1196,71 @@ def review(ep: Episode, manifest: Path | None = None) -> Path:
     r += (notes.read_text(encoding="utf-8").strip().splitlines() if notes.exists()
           else [f"- (belum dicek — tulis temuan di {notes.name})"])
     r += [""]
-    r += ["## Hasil", "", "**PASS**", ""] + [f"- {x}" for x in passes]
-    r += ["", "**PERINGATAN**", ""] + ([f"- {x}" for x in warns] or ["- tidak ada"])
-    r += ["", "**NEEDS FIX**", ""] + ([f"- {x}" for x in fixes] or ["- tidak ada"])
+    # Three-Layer QC (P0-5): status independen per layer + gate publish + binding output.
+    r += ["## QC — Technical", "", f"Status: **{statuses[LAYER_TECHNICAL]}**", ""]
+    r += _finding_lines(qc.findings[LAYER_TECHNICAL]) or ["- tidak ada temuan"]
+    r += ["", "## QC — Creative", "", f"Status: **{statuses[LAYER_CREATIVE]}**", ""]
+    r += _finding_lines(qc.findings[LAYER_CREATIVE]) or ["- tidak ada temuan"]
+    r += ["", "## QC — Market", "", f"Status: **{statuses[LAYER_MARKET]}**", "",
+          f"- {market[1]}"]
+    r += ["", "## Gate publish", "",
+          f"**{'DIBLOKIR — jangan publish' if blocked else 'LOLOS — boleh publish'}**"]
+    r += [f"- {x}" for x in greasons] or ["- Technical PASS, Creative PASS"]
+    r += ["", "## QC binding (audit AC 1)", "",
+          f"- output: `{binding['output']}`",
+          f"- sha256 output: `{binding['output_sha256']}`",
+          f"- ukuran output: {binding['output_size']} byte" if binding["output_size"] is not None else "- ukuran output: (tidak ada)",
+          f"- sha256 SRT: `{binding['srt_sha256']}`" if binding["srt_sha256"] else "- SRT: (tidak ada)",
+          "- QC PASS hanya berlaku untuk hash di atas; perubahan media/audio/subtitle/visual "
+          "membatalkan QC terkait — QC harus diulang pada output baru."]
+    r += ["", "## Hasil (lolos)", ""] + ([f"- {x}" for x in qc.passes] or ["- tidak ada"])
     path = out.parent / "review_report.md"
     path.write_text("\n".join(r) + "\n", encoding="utf-8")
-    ok(f"Review: {path.relative_to(ROOT)} · {len(sheets)} contact sheet · "
-       f"{len(fixes)} NEEDS FIX, {len(warns)} peringatan")
+    qj = out.parent / "review_report.json"
+    qj.write_text(json.dumps({
+        "episode": f"{ep.slug} {ep.ep}", "output": str(out),
+        "reviewed_at": dt.datetime.now().isoformat(timespec="seconds"),
+        "reviewer": reviewer, "binding": binding,
+        "layers": {layer: {"status": statuses[layer], "ran": True,
+                           "findings": qc.findings[layer]}
+                   for layer in (LAYER_TECHNICAL, LAYER_CREATIVE)}
+                  | {LAYER_MARKET: {"status": statuses[LAYER_MARKET], "ran": True,
+                                   "findings": [], "note": market[1]}},
+        "gate": {"blocked": blocked, "reasons": greasons},
+    }, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    ok(f"Review: {_rel(path)} · {len(sheets)} contact sheet · "
+       f"Technical {statuses[LAYER_TECHNICAL]}, Creative {statuses[LAYER_CREATIVE]}, "
+       f"Market {statuses[LAYER_MARKET]} · gate {'DIBLOKIR' if blocked else 'LOLOS'}")
     return path
 
 
 def cmd_review(ep: Episode, args) -> None:
-    review(ep)
+    path = review(ep, reviewer=getattr(args, "reviewer", None) or "pipeline")
+    res = qc_gate(ep)
+    info(f"Gate publish: Technical {res['layers'].get(LAYER_TECHNICAL)} · "
+         f"Creative {res['layers'].get(LAYER_CREATIVE)} · Market {res['layers'].get(LAYER_MARKET)} · "
+         f"{'DIBLOKIR' if res['blocked'] else 'LOLOS'}")
+    if res["blocked"]:
+        for r in res["reasons"]:
+            warn(f"gate: {r}")
+    _ = path
+
+
+def cmd_gate(ep: Episode, args) -> None:
+    """`horror.py qc-gate <story> <ep>`: gate publish dari review_report.json terbaru.
+    Exit non-zero (PipelineError) bila publish diblokir."""
+    res = qc_gate(ep)
+    info(f"QC {res['report']} · output {res['output']}")
+    info(f"Technical {res['layers'].get(LAYER_TECHNICAL)} · Creative {res['layers'].get(LAYER_CREATIVE)} · "
+         f"Market {res['layers'].get(LAYER_MARKET)} · binding {'OK' if res['binding_ok'] else 'TIDAK COCOK'}")
+    if res["blocked"]:
+        raise PipelineError("Publish DIBLOKIR:\n" + "\n".join(f"- {r}" for r in res["reasons"]))
+    ok("Gate publish LOLOS — boleh publish")
+
+
+def cmd_decide(ep: Episode, args) -> None:
+    """`horror.py qc-decide <story> <ep> <finding_id> --decision ... [--by Sabil]`:
+    catat keputusan Sabil atas satu finding (membuka blokir Creative/major, TIDAK PERNAH
+    membuka blokir critical Technical)."""
+    p = record_decision(ep, args.finding, args.decision, getattr(args, "by", None) or "Sabil")
+    ok(f"Keputusan tercatat di {p.relative_to(ROOT)} untuk finding {args.finding}")

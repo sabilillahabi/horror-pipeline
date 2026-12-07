@@ -41,12 +41,25 @@ def cmd_placeholders(ep: Episode, args) -> None:
 def cmd_all(ep: Episode, args) -> None:
     from pipeline.prompts import cmd_check
     from pipeline.render import cmd_build
+    from pipeline.review import LAYER_TECHNICAL, qc_gate, review
     from pipeline.tts import cmd_tts
 
     if cmd_check(ep, args):
         raise PipelineError("Lengkapi gambar dulu.")
     cmd_tts(ep, args)
     cmd_build(ep, args)
+    # P0-5 (plan §G): cmd_all exit non-zero pada Technical NEEDS_FIX. Review sudah jalan
+    # di dalam build (kecuali --no-review); bila belum ada QC, jalankan review sekarang.
+    res = qc_gate(ep)
+    if res.get("missing_qc"):
+        review(ep)
+        res = qc_gate(ep)
+    tech = res["layers"].get(LAYER_TECHNICAL)
+    if tech == "NEEDS_FIX":
+        raise PipelineError("Technical NEEDS_FIX — build tidak lolos QC, perbaiki dulu. "
+                            "Lihat review_report.md.")
+    ok(f"Gate publish: Technical {tech} · Creative {res['layers'].get('creative')} · "
+       f"Market {res['layers'].get('market')}")
 
 
 def main(argv=None) -> int:
@@ -101,7 +114,13 @@ def main(argv=None) -> int:
                     help="part vertikal 1080x1920 (satu file per part di script.yaml, <= 2:55) + cover + captions")
     build_args(sp)
 
-    add("review", "cek teknis render terakhir → output/review_report.md + contact sheet")
+    sp = add("review", "cek teknis render terakhir → output/review_report.md + contact sheet")
+    sp.add_argument("--reviewer", help="nama reviewer independen (default: pipeline/otomatis)")
+    sp = add("qc-gate", "gate publish dari review_report.json terbaru (P0-5: gagal bila diblokir)")
+    sp = add("qc-decide", "catat keputusan Sabil atas satu finding QC (P0-5)")
+    sp.add_argument("finding", help="id finding, mis. a1b2c3d4 (lihat review_report.md)")
+    sp.add_argument("--decision", required=True, help="keputusan, mis. 'diterima apa adanya'")
+    sp.add_argument("--by", default="Sabil", help="yang memutuskan (default: Sabil)")
     sp = add("verify-tts", "P0-1: verifikasi klip narasi vs naskah (Whisper) — gagal bila ada klip di-flag")
     sp.add_argument("--beats", help="hanya beat ini, mis. b008,b011")
     sp = add("repace", "percepat klip TTS yang sudah ada (atempo, pitch tetap) tanpa request TTS baru")
@@ -181,6 +200,12 @@ def main(argv=None) -> int:
         elif args.cmd == "review":
             from pipeline.review import cmd_review
             cmd_review(ep, args)
+        elif args.cmd == "qc-gate":
+            from pipeline.review import cmd_gate
+            cmd_gate(ep, args)
+        elif args.cmd == "qc-decide":
+            from pipeline.review import cmd_decide
+            cmd_decide(ep, args)
         elif args.cmd == "verify-tts":
             from pipeline.tts import cmd_verify_tts
             cmd_verify_tts(ep, args)
