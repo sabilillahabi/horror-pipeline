@@ -24,7 +24,7 @@ and Bil asked you to do it. Never sign in, enter passwords or change browser set
   lettering and layout, and compare side by side before importing (11). Never make part covers in Flow.
 - Download with "Download collection" (zip). 1K is enough for scenes; 2K upscaling is slow.
 - Flow AI credits reset monthly. If Flow shows a low-credits warning, tell Bil how many images are still
-  missing before continuing, and prefer `reuse` + `crop` in script.yaml over near-duplicate images.
+  missing before continuing, and prefer generating a new angle in Flow over near-duplicate images; `reuse` + `crop` only with a recorded narrative reason in the beat (`reuse_reason`), per SKILL.md and references/01.
 
 ## Pixabay sounds
 - Search pixabay.com/sound-effects with 1-3 English keywords; prefer clean recordings without voices/music.

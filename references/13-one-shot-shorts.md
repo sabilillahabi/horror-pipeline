@@ -26,6 +26,10 @@ kecuali disebut lain di bawah.
 - Judul channel "Kemenyan Malam" di atas memakai teks polos dengan drop shadow halus — tanpa kotak
   hitam transparan di belakangnya (kotak kelihatan kaku; drop shadow sudah terbukti terbaca jelas di
   atas jendela terang maupun langit fajar).
+- Aturan no-label (Bil, 5 Des 2026): one-shot TIDAK memakai label atas (judul episode / eps / part)
+  yang dibakar ke video - hanya watermark "Kemenyan Malam" di atas. Label "<Judul> · Eps N · Part N/M"
+  hanya untuk part episode bersambung, bukan one-shot. Label lama pada video yang sudah jadi dihapus
+  via `*_nolabel.ass`, tanpa re-render.
 
 ## 2b. Gaya visual: 1:1 sama dengan video Kemenyan Malam lain
 - Gaya visual one-shot HARUS 1:1 sama dengan video Kemenyan Malam lain (episode Juru Kunci) — bukan gaya

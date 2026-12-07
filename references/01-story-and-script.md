@@ -89,7 +89,7 @@ parts:                            # 3-4 part, masing-masing <= 2:55; baris perta
         # opsional:
         visual: image | black | text_card
         card_text: "TIGA MINGGU SEBELUMNYA"   # untuk text_card
-        reuse: b030                  # pakai ulang gambar beat lain …
+        reuse: b030                  # pakai ulang gambar beat lain - HANYA dengan alasan naratif tercatat (reuse_reason); tanpa alasan, generate gambar baru (SKILL.md: nol reuse zoom/pan)
         crop: closeup_face | detail | wide    # … dengan crop ini
         pause_after: 0.6             # maks 0.6; 1.0 hanya untuk beat terakhir part (default otomatis)
         long_only: true              # hanya di video panjang (mis. kartu "Bersambung" setelah cliffhanger)
@@ -103,8 +103,8 @@ Aturan:
   berdekatan) — crop 9:16 memusatkan ke situ. Adegan dua tokoh: tulis `center-left` + `center-right`, jangan
   `left` + `right` (lihat 02 bagian 1b). Salah tulis
   `center` padahal tokoh di kanan = tokoh terpotong di vertikal (kasus b071).
-- Beat `reuse` mewarisi tokoh dari beat sumber; tetap isi `characters_in_scene` kalau komposisinya beda.
-- Kalimat yang juga muncul sebagai `text_card` akan tampil dua kali (kartu + subtitle) — sengaja, untuk aksesibilitas.
+- Beat `reuse` mewarisi tokoh dari beat sumber; tetap isi `characters_in_scene` kalau komposisinya beda. Kebijakan: `reuse` hanya dengan alasan naratif tercatat di beat (`reuse_reason`); tanpa alasan, generate gambar baru (SKILL.md: nol `reuse` zoom/pan).
+- Kalimat yang juga muncul sebagai `text_card` TIDAK diberi subtitle duplikat di trek subtitle utama (keputusan V3, C04 klausul 2, menggantikan aturan lama). Aksesibilitas disediakan lewat trek subtitle terpisah.
 
 ## File lain per episode
 - `styles.yaml`: arahan delivery per beat untuk Gemini (`b008: "berbisik, suara bergetar"`). **Maks 3 baris
@@ -116,7 +116,7 @@ Aturan:
 
 `python horror.py prompts <slug> <ep>` menulis `output/flow_prompts.md` (prompt per beat) — periksa sebelum generate.
 `python horror.py check <slug> <ep>` memeriksa format: jumlah part (3–4), jumlah kata (1.100–1.300), baris
-pelan per part (≤ 3), `pause_after`, part yang mulai dengan hitam/kartu, jumlah gambar baru (≤ 30).
+pelan per part (≤ 3), `pause_after`, part yang mulai dengan hitam/kartu, jumlah gambar baru (target 60-80).
 
 ## Memilih batas part
 Hitung kata kumulatif; target ±280–320 kata per part. Potong tepat setelah kalimat menggantung (pertanyaan,

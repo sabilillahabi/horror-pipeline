@@ -8,9 +8,11 @@ Shorts / TikTok / IG Reels / FB Reels)** + **satu video panjang YouTube 1920×10
 prompts → (gambar di Flow) → import-flow → check → tts --plan → tts → build → build --vertical → review
 ```
 
-Panduan lengkap (format part, tempo, render, review, jadwal upload) ada di `SKILL.md` dan `references/`.
+Kontrak aktif: `SKILL.md` + `references/` adalah aturan produksi yang berlaku. README ini hanya panduan
+dasar perintah CLI. Bagian yang bertanda [LEGACY] sudah tidak berlaku dan dipertahankan hanya sebagai
+arsip perilaku lama - jangan ikuti untuk produksi baru. Kalau README bertentangan dengan `SKILL.md`
+atau `references/`, yang berlaku adalah `SKILL.md` / `references/`.
 Aset (gambar/audio/suara) tidak ada di `main`: `git fetch origin muse-assets && git checkout origin/muse-assets -- stories assets`.
-Bagian di bawah ini adalah panduan dasar versi awal (edge-tts, `chapters:`) yang masih berlaku untuk perintah dasarnya.
 
 ---
 
@@ -99,7 +101,7 @@ episode: 2
 title: "Kamar yang Terkunci"
 recap: >-                       # dibacakan narator di awal (15–30 detik)
   Sebelumnya, Dimas baru saja pindah ...
-recap_image: 3                  # opsional: gambar beat 3 saat recap (default kartu "SEBELUMNYA...")
+recap_image: 3                  # opsional: gambar beat 3 saat recap [LEGACY: kartu default "SEBELUMNYA..." sudah tidak dipakai, lihat references/01:22-26]
 
 chapters:
   - title: "Suara dari Balik Dinding"
@@ -115,7 +117,7 @@ chapters:
         speaker: Laras
         text: "Kenapa kamu buka pintunya?"
         effect: phone                                     # opsional, menimpa efek default speaker
-        reuse: 1                                          # pakai ulang gambar beat 1 (tanpa prompt baru)
+        reuse: 1                                          # pakai ulang gambar beat 1 - HANYA dengan alasan naratif tercatat (reuse_reason); tanpa alasan, generate gambar baru (SKILL.md)
         crop: closeup_face                                # wide | closeup_face | detail
         pause_after: 1.5                                  # opsional, jeda setelah beat (detik)
 
@@ -141,7 +143,7 @@ Kolom beat:
 | `text` | teks narasi/dialog (boleh kosong jika `min_duration` diisi → beat hening) |
 | `scene` | deskripsi gambar bahasa Inggris (tanpa karakter & style) |
 | `characters_in_scene` | daftar `{name, position, view}`. `position`: `left`, `right`, `center`, `foreground`, `background` (boleh digabung: `left foreground`). `view` opsional, mis. `from behind` → masuk ke prompt Flow ("seen from behind"). Format pendek juga bisa: `- "Dimas:left"` |
-| `reuse` + `crop` | pakai ulang gambar beat lain, tanpa prompt Flow baru. `crop`: `wide` (penuh), `closeup_face` (50% tengah-atas), `detail` (40% tengah). Bisa ditambah `focus: [0.4, 0.3]` untuk menggeser titik crop. (Bentuk lama `image: {beat: 3, crop: ...}` masih didukung) |
+| `reuse` + `crop` | Field tetap didukung kode, tapi kebijakan aktif: `reuse` hanya dengan alasan naratif tercatat di beat (`reuse_reason`); tanpa alasan, generate gambar baru (SKILL.md: nol `reuse` zoom/pan). `crop`: `wide` (penuh), `closeup_face` (50% tengah-atas), `detail` (40% tengah). Bisa ditambah `focus: [0.4, 0.3]` untuk menggeser titik crop. (Bentuk lama `image: {beat: 3, crop: ...}` masih didukung) |
 | `visual` | `image` (default), `black` (layar hitam murni selama audio), `text_card` (teks serif putih di tengah layar hitam, fade in/out; narasi tetap diputar). Teks kartu dari `card_text` (default: `text`) |
 | `min_duration`, `pause_after` | opsional, dalam detik |
 | `effect` | opsional, menimpa efek suara karakter untuk beat ini saja |
@@ -213,9 +215,10 @@ Yang dilakukan:
 - Tiap gambar tampil selama audio beat + jeda, dengan gerakan Ken Burns pelan (zoom in/out,
   pan kiri/kanan/atas/bawah bergantian).
 - Maksimal 12 detik per gambar; kalau beat lebih panjang, gambar dipotong menjadi beberapa shot
-  yang bergantian antara *wide* dan *crop* dari gambar yang sama.
+  yang bergantian antara *wide* dan *crop* dari gambar yang sama. (Split wide/crop dalam satu beat
+  ini bukan `reuse` - satu beat, satu gambar, by design; lihat C07.)
 - Crossfade pendek antar shot.
-- Kartu judul bab (latar hitam, teks putih, 3 detik) di setiap awal bab.
+- [LEGACY] Kartu judul bab (latar hitam, teks putih, 3 detik) di setiap awal bab sudah tidak dipakai (chapter_cards: false; lihat Langkah 6c dan references/05:41-42).
 - Musik latar dari `assets/bgm/` (file pertama, atau `bgm:` di story.yaml / `--bgm nama.mp3`),
   otomatis mengecil saat ada suara (ducking). `--no-bgm` = tanpa musik.
 - Film grain halus.
@@ -329,9 +332,9 @@ Pakai beat, gambar, audio dan mix yang sama dengan versi horizontal (tanpa gamba
 `output/vertical/`:
 
 - `<nama>.mp4` — video penuh 1080x1920 (TikTok), full-bleed (tanpa blur/letterbox).
-- `<nama>_partN.mp4` — part ≤ 3 menit untuk Instagram/Facebook, dipotong di batas beat (diutamakan setelah
-  kalimat menggantung atau SFX hit). Tiap part dibuka kartu 1 detik "Juru Kunci · Eps 1 · Part N" dan
-  ditutup kartu 1,5 detik "Lanjut ke Part N+1"; part terakhir ditutup outro biasa.
+- `<nama>_partN.mp4` - [LEGACY] part ≤ 3 menit dan kartu buka/tutup part sudah tidak berlaku: part
+  dibatasi ≤2:55 dan tidak ada kartu di dalam part (SKILL.md:47,55; references/05:18-23). Dipotong di
+  batas beat (diutamakan setelah kalimat menggantung atau SFX hit); part terakhir ditutup outro biasa.
 - `captions.txt` — caption siap tempel per part (hook + hashtag).
 - `covers/<nama>_partN_cover.jpg` (+ salinan `<nama>_partN_cover.jpg` di sebelah part, juga disematkan di
   videonya) — cover berbeda per part. Judulnya dipotong persis dari `thumbnail/thumbnail_9x16.jpg` sekali per
@@ -366,8 +369,9 @@ seperti `b018a`, `b018b`. Daftar juga bisa: `--beats b012,b015,b018a`.
 
 - Video vertikal 1080×1920, gambar di tengah dengan latar blur, subtitle besar tertanam,
   berakhir di beat terakhir (cliffhanger) dengan jeda dan fade out.
-- Harus di bawah 60 detik. Kalau lebih, perintah berhenti dan menampilkan durasi tiap beat;
-  persempit rentang atau pakai `--auto-trim` (membuang beat dari awal).
+- [LEGACY] Batas 60 detik sudah tidak berlaku: part memakai durasi 2:30-2:50 (wajib ≤2:55). Kalau
+  durasi melebihi batas, perintah berhenti dan menampilkan durasi tiap beat; persempit rentang
+  atau pakai `--auto-trim` (membuang beat dari awal).
 - Opsi: `--hold 1.2` (jeda akhir), `--fg-scale 1.15` (ukuran gambar), `--sub-size 68`,
   `--no-bgm`, `--bgm`.
 - Hasil: `output/short_ep02_b12-18.mp4`.
@@ -419,7 +423,7 @@ render:
   crossfade: 0.5        # durasi crossfade (detik), 0 = potong langsung
   pause_after: 0.35     # jeda default setelah tiap beat
   chapter_end_pause: 1.2
-  chapter_card: 3.0     # durasi kartu judul bab
+  chapter_card: 3.0     # [LEGACY] tidak dipakai lagi (chapter_cards: false); dipertahankan hanya agar config lama tetap terbaca
   zoom: 0.12            # kekuatan Ken Burns (0.12 = 12%)
   grain: 8              # film grain 0–20 (0 = mati, render ~3x lebih cepat)
   bgm_volume: 0.16      # volume musik
