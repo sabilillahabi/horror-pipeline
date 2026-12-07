@@ -300,11 +300,31 @@ def pose_issues(ep: Episode) -> list[str]:
 
 
 # Continuity manifest (A09 / references/15-shared-schema.md §2). Errors fail `check`;
-# findings are warnings. Known gaps (C02/P1-6): characters defined in story.yaml whose
-# reference image file is still missing - warga, penunggu (no file) and lurah
-# (reference: None) - warn instead of failing until P1-6 closes the gap; every other
-# character without a reference image file is an error.
-KNOWN_MISSING_REFERENCES = frozenset({"warga", "penunggu", "lurah"})
+# findings are warnings. Open reference gaps (C02/P1-6): characters defined in
+# story.yaml whose reference image file is still missing. Each entry is recorded
+# with the exact reason it is still open and where its Flow generation plan lives.
+# ONLY a gap recorded here warns; any other character without a reference image
+# file is an error. When a gap's image lands in stories/juru-kunci/characters/,
+# remove its entry here: the check stops warning automatically once the file
+# exists, but a stale entry would hide that the gap is closed.
+# Flow plans: ~/workspace/ai-circle/p0-progress/p1-6-flow-plan.md
+OPEN_REFERENCE_GAPS = {
+    "warga": {
+        "reason": "no reference image was ever generated; ep01/ep02 beats use "
+                  "the character_block text only",
+        "plan": "p1-6-flow-plan.md (warga)",
+    },
+    "penunggu": {
+        "reason": "no reference image was ever generated; declared in story.yaml "
+                  "but not yet used in any beat of ep01-ep04",
+        "plan": "p1-6-flow-plan.md (penunggu)",
+    },
+    "lurah": {
+        "reason": "new character in ep04 with no reference field in story.yaml; "
+                  "its 9 beats use the character_block text only",
+        "plan": "p1-6-flow-plan.md (lurah)",
+    },
+}
 
 
 def _continuity_findings(ep: Episode) -> tuple[list[str], list[str]]:
@@ -323,9 +343,10 @@ def _continuity_findings(ep: Episode) -> tuple[list[str], list[str]]:
                 continue
             rel, exists = _ref_label(ep, name)
             if not exists:
-                if name.lower() in KNOWN_MISSING_REFERENCES:
+                gap = OPEN_REFERENCE_GAPS.get(name.lower())
+                if gap is not None:
                     warns.append(f"{b.key}: karakter '{name}' belum punya reference image "
-                                 f"({rel}) - gap dikenal C02, ditutup P1-6")
+                                 f"({rel}) - gap terbuka C02: {gap['reason']}")
                 else:
                     errs.append(f"{b.key}: karakter '{name}' tidak punya reference image ({rel})")
         # wardrobe: {character: description} or "default"

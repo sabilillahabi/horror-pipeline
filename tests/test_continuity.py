@@ -70,13 +70,40 @@ class ContinuityTest(unittest.TestCase):
     def test_clean_ep01_passes(self):
         ep = Episode("juru-kunci", "ep01")
         self.assertEqual(continuity_issues(ep), [])
-        # known C02 gap (warga) is a warning, not an error
+        # recorded open C02 gap (warga) warns, with its reason, not an error
         self.assertTrue(any("warga" in w for w in continuity_warnings(ep)))
 
     def test_clean_ep04_passes(self):
         ep = Episode("juru-kunci", "ep04")
         self.assertEqual(continuity_issues(ep), [])
         self.assertTrue(any("lurah" in w for w in continuity_warnings(ep)))
+
+    def test_open_reference_gaps_are_recorded(self):
+        # P1-6: every open gap carries a non-empty reason and a Flow plan pointer,
+        # and names a character that exists in story.yaml (a stale/typo entry fails)
+        from pipeline.prompts import OPEN_REFERENCE_GAPS
+        ep = Episode("juru-kunci", "ep01")
+        self.assertTrue(OPEN_REFERENCE_GAPS)
+        for name, gap in OPEN_REFERENCE_GAPS.items():
+            self.assertIn(name, ep.characters, name)
+            self.assertTrue(str(gap.get("reason") or "").strip(), name)
+            self.assertTrue(str(gap.get("plan") or "").strip(), name)
+
+    def test_unrecorded_missing_reference_fails(self):
+        # P1-6: a missing reference that is NOT a recorded open gap is an error
+        story_path = self.story_dir / "story.yaml"
+        data = yaml.safe_load(story_path.read_text(encoding="utf-8"))
+        data["characters"].append({
+            "name": "hantu_baru", "display_name": "Hantu Baru",
+            "character_block": "A ghost",
+            "reference": "characters/hantu_baru.png",
+        })
+        story_path.write_text(yaml.safe_dump(data, allow_unicode=True, sort_keys=False),
+                              encoding="utf-8")
+        def mutate(d):
+            _beat(d, "b002")["characters_in_scene"] = [{"name": "hantu_baru", "position": "center"}]
+        errs = continuity_issues(self._temp_episode(mutate))
+        self.assertTrue([e for e in errs if "hantu_baru" in e and "reference image" in e], errs)
 
     def test_non_consecutive_reuse_needs_no_reason(self):
         # b007 reuses b002 but not consecutively: no error, no recorded reason needed
@@ -101,7 +128,7 @@ class ContinuityTest(unittest.TestCase):
         errs = continuity_issues(ep)
         bayu = [e for e in errs if "bayu" in e and "reference image" in e]
         self.assertTrue(bayu, errs)
-        # the grandfathered gap (warga) still only warns
+        # the recorded open gap (warga) still only warns
         self.assertFalse([e for e in errs if "warga" in e], errs)
 
     # -- broken copies: prop state changes ------------------------------------

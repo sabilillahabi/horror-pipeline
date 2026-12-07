@@ -104,3 +104,58 @@ mengklaim Flow Characters kosong) adalah kegagalan verifikasi manusia, bukan bug
 - Satu manifest kontinuitas per episode/shot: skema terkunci di `references/15-shared-schema.md`
   (character, wardrobe, props state/owner/location, posture, location_time,
   action/transition, shot_type, eyeline, intent, reveal_type/reveal_timing).
+
+## 6. Hero-frame sebagai metode referensi standar (C02)
+
+- **Character sheet mengunci ciri umum saja; hero-frame mengunci wajah spesifik.** Sheet
+  sebagai image input saja TIDAK cukup untuk konsistensi wajah. Bukti dari remake 3D-blocking
+  ep01 (references/14 §3): v1 sheet-only, b011 tampak 35-40 tahun dan b013 45-50 tahun; v2
+  hero-frame, keduanya ~25 tahun dan orang yang sama di semua frame cek.
+- **Hero-frame adalah input utama standar untuk karakter berulang** saat generate video/pose
+  dari satu frame spesifik (mode 3D blocking). Untuk still Flow serial, sheet tokoh tetap
+  referensi di ingredients picker (bagian 5). Hero-frame yang berlaku (di folder kerja
+  3D-blocking, bukan di repo):
+  - Bayu: `hero_bayu.png` (frame t=5 klip b010); close-up ketat: `hero_bayu_face.png`
+    (660x1180, crop wajah)
+  - Sekar: `hero_sekar.png` (frame t=5 klip b016); close-up ketat: `hero_sekar_face.png`
+    (320x560, crop wajah)
+  - Mbah Karto: `hero_mbahkarto.png` (frame t=5 klip b030)
+- **Batas hero-frame (sudah terbukti, jangan dilanggar):**
+  - Hero-frame menangis membawa emosinya: frame menangis sebagai input menghasilkan karakter
+    menangis meski prompt bilang tidak. Pilih hero-frame netral. Hindari kata pemicu emosi
+    ekstrem di prompt ("sad", "crying", "exhausted" tanpa penahan): "sad" di b008 memicu
+    tangisan, "exhausted" di b013 menua-kan Bayu ~10 tahun.
+  - Penahan umur dan rambut selalu dipakai. Bayu: "Same young face, 25 years old, thin
+    mustache, lean face, tired eyes". Sekar: "Same young face, 19 years old" + "long straight
+    black hair worn loose, not braided".
+  - Pakai hero-frame VERTIKAL untuk klip vertikal. Semua character sheet 1376x768 LANDSCAPE;
+    sheet sebagai image input menarik output jadi landscape.
+  - Close-up ketat SELALU pakai hero-frame versi crop-wajah. Latar hero-frame utuh bisa bocor
+    dan mendominasi awal klip (b026 v1: 3-4 detik pertama di kantor karena latar hero_bayu
+    bocor). Perbaikan: crop hero ke wajah saja + negasi latar eksplisit di prompt ("no office,
+    no interior, no meeting room, no bulletin board, no desk").
+  - Tangan generator default tua/keriput. Periksa tangan di frame cek; jangan terima tangan
+    keriput untuk karakter muda tanpa keputusan tercatat.
+  - Generator bisa mengarang teks di layar meski prompt bilang tanpa teks. Verifikasi tiap
+    frame cek; jangan percaya prompt saja.
+  - Hero-frame baru dibuat dari klip yang sudah disetujui: pilih frame yang wajahnya paling
+    jelas, kepala utuh, tanpa teks/HP di frame. Bila karakter belum punya hero-frame,
+    deskripsikan lewat teks character_block dulu, lalu ekstrak hero-frame dari klip pertamanya
+    yang lolos (praktik Mbah Karto: b030 teks saja, lalu hero_mbahkarto.png dari frame t=5 b030).
+- **Checklist verifikasi side-by-side (aturan Bil 2026-11-25, wajib sebelum lapor gambar
+  selesai):** bandingkan gambar hasil generate dengan referensi (sheet atau hero-frame)
+  berdampingan, dan cek: wajah (orang yang sama, umur yang sama), baju (sesuai
+  character_block), style (dark semi-realistic painting, warna muted, bukan fotorealistik),
+  tangan (tidak keriput untuk karakter muda), latar (tidak bocor dari hero-frame), teks
+  (tidak ada tulisan karangan). Gambar yang gagal satu poin = regenerate, bukan import.
+
+### Reference yang masih kosong (C02/P1-6)
+
+- `warga.png`, `penunggu.png`, `lurah.png` belum ada di `stories/juru-kunci/characters/`
+  (cek 8 Des 2026). Ketiganya tercatat sebagai gap terbuka di `pipeline/prompts.py`
+  (`OPEN_REFERENCE_GAPS`, lengkap dengan alasan + rencana Flow), jadi `check` memberi
+  warning, bukan error, untuk beat yang memakainya. Gap lain yang tidak tercatat = error.
+- Rencana generate Flow untuk ketiganya:
+  `~/workspace/ai-circle/p0-progress/p1-6-flow-plan.md`. Setelah file gambar mendarat di
+  `characters/`, hapus entrinya dari `OPEN_REFERENCE_GAPS` dalam perubahan yang sama (check
+  berhenti warning otomatis begitu file ada).
