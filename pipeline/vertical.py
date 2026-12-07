@@ -311,45 +311,57 @@ def _split2(words: list[str], fnt) -> tuple[list[str], float] | None:
     return best
 
 
-def cues(segs) -> list[tuple[float, float, str]]:
-    """≤ 2 balanced lines per cue (≤ SUB_MAX_WORDS words, ≤ SUB_MAX_W px each); sentences kept apart."""
+def _ass_chunker(script_words: list[str]):
+    """ASS chunker for the shared measured-cue builder: the same DP as
+    before (fewest balanced 2-line cues, sentences kept apart), returned
+    as word-index ranges + the "\\N"-joined layout per range."""
     fnt = _font()
-    out = []
-    for s in segs:
-        if not s.text or not s.audio_dur:
-            continue
-        groups = []
-        for sent in re.split(r"(?<=[.!?…])\s+", " ".join(s.text.split())):
-            words = sent.split(" ")
-            # fewest cues that fit, then the most even lengths; breaking after punctuation is cheaper
-            n = len(words)
-            best = [(0, 0.0, -1)] + [(10**6, 0.0, -1)] * n
-            for j in range(1, n + 1):
-                for i in range(j - 1, -1, -1):
-                    if _split2(words[i:j], fnt) is None:
-                        if j - i > 1:
-                            break
-                        continue
-                    L = len(" ".join(words[i:j]))
-                    c = best[i][1] + L * L - (400 if i and words[i - 1].endswith((",", ";", ":", "—", "...")) else 0)
-                    cand = (best[i][0] + 1, c, i)
-                    if cand[:2] < best[j][:2]:
-                        best[j] = cand
-            cuts, j = [], n
-            while j > 0:
-                i = best[j][2] if best[j][2] >= 0 else j - 1
-                cuts.append((i, j))
-                j = i
-            for i, j in reversed(cuts):
-                lay = _split2(words[i:j], fnt)
-                groups.append(lay[0] if lay else [" ".join(words[i:j])])
-        total = sum(len(" ".join(g)) for g in groups) or 1
-        t = s.start + s.lead
-        for g in groups:
-            d = s.audio_dur * len(" ".join(g)) / total
-            out.append((t, t + d, "\\N".join(g)))
-            t += d
-    return out
+    ranges, texts = [], []
+    idx = 0
+    for sent in re.split(r"(?<=[.!?…])\s+", " ".join(script_words)):
+        words = sent.split(" ")
+        # fewest cues that fit, then the most even lengths; breaking after punctuation is cheaper
+        n = len(words)
+        best = [(0, 0.0, -1)] + [(10**6, 0.0, -1)] * n
+        for j in range(1, n + 1):
+            for i in range(j - 1, -1, -1):
+                if _split2(words[i:j], fnt) is None:
+                    if j - i > 1:
+                        break
+                    continue
+                L = len(" ".join(words[i:j]))
+                c = best[i][1] + L * L - (400 if i and words[i - 1].endswith((",", ";", ":", "—", "...")) else 0)
+                cand = (best[i][0] + 1, c, i)
+                if cand[:2] < best[j][:2]:
+                    best[j] = cand
+        cuts, j = [], n
+        while j > 0:
+            i = best[j][2] if best[j][2] >= 0 else j - 1
+            cuts.append((i, j))
+            j = i
+        for i, j in reversed(cuts):
+            lay = _split2(words[i:j], fnt)
+            ranges.append((idx + i, idx + j))
+            texts.append("\\N".join(lay[0] if lay else [" ".join(words[i:j])]))
+        idx += n
+    return ranges, texts
+
+
+def cues_report(segs, ep=None):
+    """Vertical ASS cues + report. With `ep`, times come from measured
+    Whisper word times per beat (P0-2/A06); without one, every beat falls
+    back to proportional spread. `text_card` beats are excluded (R-C04);
+    their narration lives on the accessibility track (see _piece)."""
+    from .subtitles import measured_cues, words_for_segments
+    main = [s for s in segs
+            if not (s.beat is not None and s.beat.visual == "text_card")]
+    words = words_for_segments(ep, main) if ep is not None else None
+    return measured_cues(main, words, _ass_chunker)
+
+
+def cues(segs, ep=None) -> list[tuple[float, float, str]]:
+    """≤ 2 balanced lines per cue (≤ SUB_MAX_WORDS words, ≤ SUB_MAX_W px each); sentences kept apart."""
+    return cues_report(segs, ep)[0]
 
 
 def _ass_ts(t: float) -> str:
@@ -395,8 +407,12 @@ FIRST_SECONDS = 3.0                # a part's first 3 s are never black and neve
 
 
 def part_audio(mix: Path, a: float, b: float, out: Path) -> str:
-    """Slice [a, b] of the episode mix, fade the last TAIL_FADE s, normalise to PART_LUFS (static gain +
-    limiter; loudnorm's dynamic mode pumps). The episode mix is never recomputed for vertical."""
+    """Slice [a, b] of the episode mix, fade the last TAIL_FADE s, normalise to PART_LUFS with a true
+    two-pass loudnorm (linear, measured values applied). The old measure-only + static gain +
+    alimiter chain dragged loudness up to ~1.3 dB below target on peaky slices: the static gain
+    ignores the peak constraint, the limiter then eats the peaks' energy, and nothing accounts
+    for it. Two-pass loudnorm applies the measured offset and holds TP at PART_TP, so the AAC
+    stage gets predictable headroom. The episode mix is never recomputed for vertical."""
     import json as _json
     import subprocess
     dur = b - a
@@ -410,28 +426,38 @@ def part_audio(mix: Path, a: float, b: float, out: Path) -> str:
     if p.returncode or not mm:
         raise PipelineError(f"loudness part (ukur) gagal:\n{p.stderr[-600:]}")
     d = _json.loads(mm.group(0))
-    gain = PART_LUFS - float(d["input_i"]) if d["input_i"] not in ("-inf", "inf") else 0.0
-    af = f"{sl},volume={gain:.2f}dB,alimiter=limit={10 ** (PART_TP / 20):.4f}:attack=2:release=80:level=false"
+    if d["input_i"] in ("-inf", "inf"):
+        # (near-)silent slice: nothing to normalise; write the slice as-is.
+        tmp = atomic_out(out)
+        run(["ffmpeg", "-y", "-i", mix, "-af", sl, "-ar", "48000", "-c:a", "pcm_s16le", tmp],
+            f"audio {out.name}")
+        os.replace(tmp, out)
+        return f"{d['input_i']} → {PART_LUFS:.0f} LUFS (hening)"
+    af = (f"{sl},{ln}:measured_I={d['input_i']}:measured_TP={d['input_tp']}:measured_LRA={d['input_lra']}"
+          f":measured_thresh={d['input_thresh']}:offset={d['target_offset']}:linear=true")
     tmp = atomic_out(out)
     run(["ffmpeg", "-y", "-i", mix, "-af", af, "-ar", "48000", "-c:a", "pcm_s16le", tmp], f"audio {out.name}")
     os.replace(tmp, out)
     return f"{float(d['input_i']):.1f} → {PART_LUFS:.0f} LUFS"
 
 
-TP_MAX_FILE = -1.0   # what review accepts; AAC can overshoot the WAV limiter by ~2 dB
+TP_MAX_FILE = -1.5   # V3: what the final file must meet; AAC can overshoot the WAV limiter by ~1 dB
 
 
-def fix_true_peak(out: Path, video: Path, audio: Path, dur: float, tries: int = 3) -> None:
-    """Measure the muxed part; if AAC pushed the true peak above -1 dBTP, limit the WAV lower by the overshoot
-    and re-mux (video copied). Only peaks are touched, so loudness stays at -14 LUFS."""
+def fix_true_peak(out: Path, video: Path, audio: Path, dur: float, tries: int = 3) -> dict:
+    """Measure the muxed part; if AAC pushed the true peak above the V3 limit, limit the WAV lower by
+    the overshoot and re-mux (video copied). Only peaks are touched, so loudness stays near -14 LUFS —
+    but it is re-measured after every correction now (the old code never re-measured LUFS), and the
+    final measurement is returned. Warns if LUFS drifted out of band after the last attempt."""
     from .encode import AUDIO, FASTSTART
     from .review import loudness
     ceiling = PART_TP
+    final = loudness(out)
     for _ in range(tries):
-        tp = loudness(out)["TP"]
-        if tp is not None and tp <= TP_MAX_FILE - 0.2:     # accept <= -1.2 dBTP (margin for re-encodes)
-            return
-        ceiling -= (tp if tp is not None else 0.0) - (TP_MAX_FILE - 0.5)   # aim for about -1.5
+        tp = final["TP"]
+        if tp is not None and tp <= TP_MAX_FILE - 0.2:     # accept <= -1.7 dBTP (margin for re-encodes)
+            return final
+        ceiling -= (tp if tp is not None else 0.0) - (TP_MAX_FILE - 0.5)   # aim for about -2.0
         lim = audio.with_name(audio.stem + "_lim.wav")
         run(["ffmpeg", "-y", "-i", audio, "-af",
              f"alimiter=limit={10 ** (ceiling / 20):.4f}:attack=1:release=60:level=false",
@@ -441,8 +467,15 @@ def fix_true_peak(out: Path, video: Path, audio: Path, dur: float, tries: int = 
         run(["ffmpeg", "-y", "-i", video, "-i", audio, "-map", "0:v", "-map", "1:a", "-c:v", "copy", *AUDIO,
              "-t", f"{dur:.3f}", *FASTSTART, tmp], f"mux {out.name}")
         os.replace(tmp, out)
-        info(f"{out.name}: true peak {tp:.1f} dBTP → limiter {ceiling:.1f} dB, mux ulang")
-    warn(f"{out.name}: true peak masih di atas {TP_MAX_FILE} dBTP setelah {tries}x koreksi")
+        final = loudness(out)
+        info(f"{out.name}: true peak {tp:.1f} dBTP → limiter {ceiling:.1f} dB, mux ulang "
+             f"(LUFS {final['I']:.1f})")
+    warn(f"{out.name}: true peak masih di atas {TP_MAX_FILE} dBTP setelah {tries}x koreksi "
+         f"(LUFS {final['I']:.1f})")
+    if abs(final["I"] - PART_LUFS) > 1.0:
+        warn(f"{out.name}: loudness {final['I']:.1f} LUFS di luar pita {PART_LUFS:.0f} ±1 setelah "
+             f"koreksi true peak — cek di review")
+    return final
 
 
 def first_seconds_override(ep: Episode, psegs) -> dict:
@@ -504,7 +537,9 @@ def _piece(ep: Episode, args, name: str, label: str, psegs, mix: Path, outdir: P
     override = first_seconds_override(ep, rel) if first_rule else {}
     shots = plan(ep, rel, override)
     clips = render(ep, shots, args.force)
-    cue_list = cues(rel)
+    from .subtitles import log_report, write_report_sidecar
+    cue_list, report = cues_report(rel, ep)
+    log_report(report, f"{name}.ass")
     ass = ep.cache / f"v_{name}.ass"
     write_ass(ass, cue_list, label, dur)
     r = {**ep.render, "width": W, "height": H, "_size": (W, H)}
@@ -524,6 +559,14 @@ def _piece(ep: Episode, args, name: str, label: str, psegs, mix: Path, outdir: P
     os.replace(tmp, out)
     fix_true_peak(out, video, audio, dur)
     write_srt(outdir / f"{name}.srt", cue_list)
+    write_report_sidecar(outdir / f"{name}.srt", report)
+    from .timeline import accessibility_cues_report
+    acc_cues, acc_report = accessibility_cues_report(rel, ep)
+    if acc_cues:  # R-C04: text_card narration on a separate accessibility track
+        acc_srt = outdir / f"{name}.accessibility.srt"
+        write_srt(acc_srt, acc_cues)
+        log_report(acc_report, acc_srt.name)
+        write_report_sidecar(acc_srt, acc_report)
     t, first3 = 0.0, []
     for sh in shots:
         if t < FIRST_SECONDS:

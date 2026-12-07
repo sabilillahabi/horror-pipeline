@@ -248,7 +248,7 @@ def mix_audio(narration: Path, bgm: Path | None, out: Path, total: float, r: dic
 
 
 def _fix_peak(out: Path, video: Path, audio: Path, total: float) -> None:
-    """AAC can push the true peak over -1 dBTP: measure, limit the WAV lower, re-mux (video copied)."""
+    """AAC can push the true peak over -1.5 dBTP: measure, limit the WAV lower, re-mux (video copied)."""
     from .vertical import fix_true_peak
     fix_true_peak(out, video, audio, total)
 
@@ -539,7 +539,7 @@ def cmd_build(ep: Episode, args) -> None:
         srt = out.with_suffix(".srt")
         mux(video, mix, out, total)
         _fix_peak(out, video, mix, total)
-        write_srt(segs, srt)
+        write_srt(segs, srt, ep)
         write_description(ep, segs, ep.output / f"description_{out.stem}.txt")
         ok(f"Preview: {out.relative_to(ROOT)}  ({fmt_ts(total)}) + {srt.name}")
     else:
@@ -547,7 +547,7 @@ def cmd_build(ep: Episode, args) -> None:
         srt = ep.output / f"{ep.ep}.srt"
         mux(video, mix, out, total)
         _fix_peak(out, video, mix, total)
-        write_srt(segs, srt)
+        write_srt(segs, srt, ep)
         write_description(ep, segs, ep.output / "description.txt")
         ok(f"Selesai: {out.relative_to(ROOT)}  ({fmt_ts(total)}, {out.stat().st_size / 1e6:.0f} MB)")
         ok(f"Subtitle: {srt.relative_to(ROOT)} · deskripsi+chapter: output/description.txt")
