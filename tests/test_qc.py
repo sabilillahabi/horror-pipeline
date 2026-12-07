@@ -6,8 +6,12 @@ Covers plan §G P0-5, V3 §6, schema §1 and audit corrections 3-4 + AC 1-2:
 - findings carry timestamp, severity, evidence, decision, reviewer (schema §1.3);
 - gate blocks publish on Technical/Creative PENDING_REVIEW / NEEDS_FIX, missing QC,
   invalid status, or stale binding; Market NOT_EVALUATED never blocks;
-- a recorded Sabil decision clears Creative/major findings but NEVER a Technical
-  critical finding (audit correction 4);
+- a recorded Sabil decision clears Creative findings (major and critical) but NEVER a
+  Technical finding, major or critical (release audit ae989d2 temuan 2);
+- Visual QC closes only with recorded playback evidence (what/when/by whom) plus an
+  independent reviewer, never from file notes alone (temuan 3);
+- QC binding detects a deleted subtitle, a changed render manifest, and an invalid
+  stored report status, all fail-closed (temuan 4);
 - QC PASS is bound to the output version/hash (audit AC 1);
 - missing continuity data is a finding, never a silent PASS (audit AC 2).
 
@@ -34,11 +38,13 @@ def _finding(layer="technical", severity="major", evidence="x", ts="00:00 (selur
     return review.make_finding(layer, ts, severity, evidence)
 
 
-def _qc_json(tmp: Path, layers, binding_sha="a" * 64, srt_sha=None):
+def _qc_json(tmp: Path, layers, binding_sha="a" * 64, srt_sha=None,
+             manifest_sha=None, manifest="render.json"):
     q = {"episode": "test ep99", "output": str(tmp / "out.mp4"),
          "reviewed_at": "2026-12-07T00:00:00", "reviewer": "pipeline",
          "binding": {"output": str(tmp / "out.mp4"), "output_sha256": binding_sha,
-                     "output_size": 3, "srt": str(tmp / "out.srt"), "srt_sha256": srt_sha},
+                     "output_size": 3, "srt": str(tmp / "out.srt"), "srt_sha256": srt_sha,
+                     "manifest": str(tmp / manifest), "manifest_sha256": manifest_sha},
          "layers": layers, "gate": {"blocked": False, "reasons": []}}
     (tmp / "review_report.json").write_text(json.dumps(q), encoding="utf-8")
     return q
@@ -81,11 +87,20 @@ class TestLayerStatus(unittest.TestCase):
                          "PASS")
 
     def test_major_pending_and_decision_clears(self):
+        # Release audit ae989d2 temuan 2: keputusan TIDAK PERNAH menutup Technical
+        # (major maupun critical). Creative major tetap bisa ditutup keputusan.
         f = _finding(severity="major")
         self.assertEqual(review.layer_status("technical", [f], True), "PENDING_REVIEW")
         dec = {f["id"]: {"decision": "diterima", "by": "Sabil"}}
-        self.assertEqual(review.layer_status("technical", [f], True, dec), "PASS")
+        self.assertEqual(review.layer_status("technical", [f], True, dec), "PENDING_REVIEW")
         self.assertEqual(review.layer_status("creative", [f], True, dec), "PASS")
+
+    def test_technical_major_decision_never_passes(self):
+        # Temuan 2: Technical major yang sudah diputuskan tetap memblokir (PENDING_REVIEW,
+        # bukan PASS), kegagalan teknis hanya hilang bila diperbaiki.
+        f = _finding(severity="major")
+        dec = {f["id"]: {"decision": "diterima apa adanya", "by": "Sabil"}}
+        self.assertEqual(review.layer_status("technical", [f], True, dec), "PENDING_REVIEW")
 
     def test_critical_needs_fix(self):
         f = _finding(severity="critical")
@@ -190,8 +205,10 @@ class TestQcGateSynthetic(unittest.TestCase):
         (tmp / "out.srt").write_bytes(srt_bytes)
         sha = hashlib.sha256(out_bytes).hexdigest()
         ssha = hashlib.sha256(srt_bytes).hexdigest()
-        _qc_json(tmp, layers, binding_sha=sha, srt_sha=ssha)
-        return _manifest(tmp), sha
+        man = _manifest(tmp)
+        _qc_json(tmp, layers, binding_sha=sha, srt_sha=ssha,
+                 manifest_sha=review.file_hash(man))
+        return man, sha
 
     def test_all_pass_with_market_not_evaluated(self):
         with tempfile.TemporaryDirectory() as td:
@@ -267,6 +284,170 @@ class TestQcGateSynthetic(unittest.TestCase):
             res = review.qc_gate(ep, man)
             self.assertTrue(res["blocked"])
             self.assertEqual(res["layers"]["technical"], "NEEDS_FIX")
+
+    def test_technical_major_decision_still_blocks_gate(self):
+        # Release audit ae989d2 temuan 2: keputusan atas Technical major tidak membuka gate.
+        with tempfile.TemporaryDirectory() as td:
+            tmp = Path(td)
+            f = _finding(severity="major", evidence="tempo 96 wpm")
+            man, _ = self._setup(tmp, {
+                "technical": {"status": "PENDING_REVIEW", "ran": True, "findings": [f]},
+                "creative": {"status": "PASS", "ran": True, "findings": []},
+                "market": {"status": "NOT_EVALUATED", "ran": True, "findings": []}})
+            ep = _ep(tmp)
+            review.record_decision(ep, f["id"], "diterima apa adanya", "Sabil")
+            res = review.qc_gate(ep, man)
+            self.assertTrue(res["blocked"])
+            self.assertEqual(res["layers"]["technical"], "PENDING_REVIEW")
+
+    def test_deleted_srt_blocks_gate(self):
+        # Release audit ae989d2 temuan 4: SRT yang terikat QC dihapus -> gate memblokir
+        # (bukan lolos diam-diam seperti dulu).
+        with tempfile.TemporaryDirectory() as td:
+            tmp = Path(td)
+            man, _ = self._setup(tmp, {
+                "technical": {"status": "PASS", "ran": True, "findings": []},
+                "creative": {"status": "PASS", "ran": True, "findings": []},
+                "market": {"status": "NOT_EVALUATED", "ran": True, "findings": []}})
+            (tmp / "out.srt").unlink()
+            res = review.qc_gate(_ep(tmp), man)
+            self.assertTrue(res["blocked"])
+            self.assertFalse(res["binding_ok"])
+            self.assertTrue(any("tidak ada lagi" in r for r in res["reasons"]))
+
+    def test_changed_manifest_blocks_gate(self):
+        # Temuan 4: manifest render berubah setelah QC -> gate memblokir.
+        with tempfile.TemporaryDirectory() as td:
+            tmp = Path(td)
+            man, _ = self._setup(tmp, {
+                "technical": {"status": "PASS", "ran": True, "findings": []},
+                "creative": {"status": "PASS", "ran": True, "findings": []},
+                "market": {"status": "NOT_EVALUATED", "ran": True, "findings": []}})
+            m = json.loads(man.read_text(encoding="utf-8"))
+            m["notes"] = "edit setelah review"
+            man.write_text(json.dumps(m), encoding="utf-8")
+            res = review.qc_gate(_ep(tmp), man)
+            self.assertTrue(res["blocked"])
+            self.assertFalse(res["binding_ok"])
+            self.assertTrue(any("manifest render berubah" in r for r in res["reasons"]))
+
+    def test_legacy_report_without_manifest_binding_blocks(self):
+        # Temuan 4, fail closed: laporan lama yang tidak mencatat manifest tidak bisa
+        # dibuktikan manifestnya belum berubah -> gate memblokir, QC harus diulang.
+        with tempfile.TemporaryDirectory() as td:
+            tmp = Path(td)
+            (tmp / "out.mp4").write_bytes(b"vid")
+            (tmp / "out.srt").write_bytes(b"srt")
+            sha = hashlib.sha256(b"vid").hexdigest()
+            ssha = hashlib.sha256(b"srt").hexdigest()
+            _qc_json(tmp, {
+                "technical": {"status": "PASS", "ran": True, "findings": []},
+                "creative": {"status": "PASS", "ran": True, "findings": []},
+                "market": {"status": "NOT_EVALUATED", "ran": True, "findings": []}},
+                binding_sha=sha, srt_sha=ssha, manifest_sha=None)
+            man = _manifest(tmp)
+            res = review.qc_gate(_ep(tmp), man)
+            self.assertTrue(res["blocked"])
+            self.assertFalse(res["binding_ok"])
+            self.assertTrue(any("tidak mencatat manifest" in r for r in res["reasons"]))
+
+    def test_invalid_stored_status_blocks_gate(self):
+        # Temuan 4: status tersimpan di laporan yang invalid/tidak dikenal -> gate memblokir,
+        # meskipun temuan yang dihitung ulang lolos.
+        with tempfile.TemporaryDirectory() as td:
+            tmp = Path(td)
+            man, _ = self._setup(tmp, {
+                "technical": {"status": "LOLOS", "ran": True, "findings": []},
+                "creative": {"status": "PASS", "ran": True, "findings": []},
+                "market": {"status": "NOT_EVALUATED", "ran": True, "findings": []}})
+            res = review.qc_gate(_ep(tmp), man)
+            self.assertTrue(res["blocked"])
+            self.assertTrue(any("status technical" in r and "invalid" in r
+                                for r in res["reasons"]))
+
+    def test_corrupt_report_blocks_gate(self):
+        # Temuan 4: review_report.json bukan JSON valid -> gate memblokir (fail closed).
+        with tempfile.TemporaryDirectory() as td:
+            tmp = Path(td)
+            man, _ = self._setup(tmp, {
+                "technical": {"status": "PASS", "ran": True, "findings": []},
+                "creative": {"status": "PASS", "ran": True, "findings": []},
+                "market": {"status": "NOT_EVALUATED", "ran": True, "findings": []}})
+            (tmp / "review_report.json").write_text("{bukan json", encoding="utf-8")
+            res = review.qc_gate(_ep(tmp), man)
+            self.assertTrue(res["blocked"])
+            self.assertTrue(any("rusak" in r for r in res["reasons"]))
+
+
+class TestVisualFindings(unittest.TestCase):
+    """Release audit ae989d2 temuan 3: cek visual tidak boleh PASS hanya karena file
+    notes ada. Butuh bukti playback (apa/kapan/oleh siapa) + reviewer independen."""
+
+    def _notes(self, tmp: Path, base: str, text: str) -> Path:
+        p = tmp / f"review_visual_{base}.md"
+        p.write_text(text, encoding="utf-8")
+        return p
+
+    def test_no_notes_is_major(self):
+        with tempfile.TemporaryDirectory() as td:
+            fs, note = review.visual_findings(_ep(Path(td)), Path(td), "ep99")
+            self.assertEqual(len(fs), 1)
+            self.assertEqual(fs[0]["severity"], "major")
+            self.assertEqual(fs[0]["layer"], "creative")
+
+    def test_notes_without_playback_evidence_stay_open(self):
+        # File ada tapi isinya cuma "OK" tanpa apa/kapan/oleh siapa.
+        with tempfile.TemporaryDirectory() as td:
+            tmp = Path(td)
+            self._notes(tmp, "ep99", "# Cek visual\n\nSemua bagus, tidak ada defect.\n")
+            fs, _ = review.visual_findings(_ep(tmp), tmp, "ep99", reviewer="Aboy")
+            self.assertEqual(len(fs), 1)
+            self.assertIn("bukti playback", fs[0]["evidence"])
+
+    def test_notes_with_evidence_but_pipeline_reviewer_stay_open(self):
+        # Bukti lengkap di catatan, tapi review dijalankan pipeline (pembuat), bukan
+        # reviewer independen.
+        with tempfile.TemporaryDirectory() as td:
+            tmp = Path(td)
+            self._notes(tmp, "ep99",
+                        "# Cek visual: ep99.mp4\n\nDicek Aboy 2026-12-08, dari "
+                        "review_sheet_ep99_01.png (1 frame / 4 detik).\n\nSemua OK.\n")
+            fs, _ = review.visual_findings(_ep(tmp), tmp, "ep99", reviewer="pipeline")
+            self.assertEqual(len(fs), 1)
+            self.assertIn("reviewer independen", fs[0]["evidence"])
+
+    def test_notes_naming_pipeline_as_reviewer_stay_open(self):
+        with tempfile.TemporaryDirectory() as td:
+            tmp = Path(td)
+            self._notes(tmp, "ep99",
+                        "# Cek visual: ep99.mp4\n\nDicek pipeline 2026-12-08, dari "
+                        "review_sheet_ep99_01.png.\n")
+            fs, _ = review.visual_findings(_ep(tmp), tmp, "ep99", reviewer="Aboy")
+            self.assertEqual(len(fs), 1)
+
+    def test_full_playback_evidence_closes(self):
+        with tempfile.TemporaryDirectory() as td:
+            tmp = Path(td)
+            self._notes(tmp, "ep99",
+                        "# Cek visual: ep99.mp4\n\nDicek Aboy 2026-12-08, dari "
+                        "review_sheet_ep99_01.png (1 frame / 4 detik).\n\nSemua OK.\n")
+            fs, note = review.visual_findings(_ep(tmp), tmp, "ep99", reviewer="Aboy")
+            self.assertEqual(fs, [])
+            self.assertIn("Aboy", note)
+            self.assertIn("2026-12-08", note)
+
+    def test_real_ep03_parts_note_format_closes(self):
+        # Format catatan yang sudah dipakai di repo (ep03 parts): "Dicek Aboy <tanggal>,
+        # dari first_frames.png, ...", harus lolos aturan baru.
+        with tempfile.TemporaryDirectory() as td:
+            tmp = Path(td)
+            self._notes(tmp, "ep03_parts",
+                        "# Cek visual: part vertikal ep03\n\nDicek Aboy 2026-11-29 ~12:05 WIB, "
+                        "dari first_frames.png, review_poses.png, review_sheet_part1_01.png.\n\n"
+                        "## First frames: PASS\n- P1: Sekar di ambang pintu, sesuai b107.\n")
+            fs, note = review.visual_findings(_ep(tmp), tmp, "ep03_parts", reviewer="Aboy")
+            self.assertEqual(fs, [])
+            self.assertIn("Aboy", note)
 
 
 class TestContinuityFindings(unittest.TestCase):

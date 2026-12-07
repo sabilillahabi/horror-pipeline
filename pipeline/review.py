@@ -57,9 +57,11 @@ def layer_status(layer: str, findings: list, ran: bool, decisions: dict | None =
     """Status satu layer dari temuannya (schema §1.2). `ran=False` = section tidak dijalankan
     (missing QC) -> PENDING_REVIEW, memblokir publish. Aturan keputusan: critical yang belum
     diputuskan -> NEEDS_FIX; major yang belum diputuskan -> PENDING_REVIEW; minor hanya catatan.
-    Keputusan Sabil yang tercatat bisa menutup major (kedua layer) dan critical di Creative,
-    tapi TIDAK PERNAH menutup critical di Technical (audit correction 4: jangan override
-    kegagalan teknis — critical Technical hanya hilang bila diperbaiki)."""
+    Keputusan Sabil yang tercatat bisa menutup major dan critical di Creative, tapi TIDAK
+    PERNAH menutup temuan Technical (major maupun critical, release audit ae989d2
+    temuan 2: kegagalan teknis tidak punya override; keputusan yang tercatat atas temuan
+    Technical tidak mengubah status layer itu). Technical major yang sudah diputuskan
+    tetap PENDING_REVIEW (bukan PASS): kegagalannya belum diperbaiki, hanya dicatat."""
     if not ran:
         return "PENDING_REVIEW"
     decisions = decisions or {}
@@ -70,13 +72,14 @@ def layer_status(layer: str, findings: list, ran: bool, decisions: dict | None =
                                          if f.get("decision") else None)
         decided = bool(dec and dec.get("decision"))
         if sev == "critical":
-            if layer == LAYER_TECHNICAL:
+            if layer == LAYER_TECHNICAL or not decided:
                 return "NEEDS_FIX"
-            if decided:
-                continue
-            return "NEEDS_FIX"
-        if sev == "major" and not decided:
-            status = "PENDING_REVIEW"
+            continue  # Creative critical yang sudah diputuskan Sabil -> lolos (aturan V3)
+        if sev == "major":
+            if layer == LAYER_TECHNICAL:
+                status = "PENDING_REVIEW"  # keputusan tidak pernah menutup Technical
+            elif not decided:
+                status = "PENDING_REVIEW"
     return status
 
 
@@ -136,13 +139,19 @@ def file_hash(path) -> str | None:
         return None
 
 
-def qc_binding(out: Path, srt: Path | None) -> dict:
+def qc_binding(out: Path, srt: Path | None, manifest: Path | None = None) -> dict:
     """QC terikat pada versi/hash output final (audit AC 1): perubahan media, audio,
-    subtitle, atau visual setelah QC membatalkan QC terkait."""
-    return {"output": str(out), "output_sha256": file_hash(out),
-            "output_size": out.stat().st_size if out.exists() else None,
-            "srt": str(srt) if srt else None,
-            "srt_sha256": file_hash(srt) if srt is not None and Path(srt).exists() else None}
+    subtitle, atau visual setelah QC membatalkan QC terkait. Release audit ae989d2
+    temuan 4: binding juga mencatat manifest render yang dipakai review (path + hash).
+    Manifest berubah (atau laporan lama yang tidak mencatatnya) membatalkan QC."""
+    b = {"output": str(out), "output_sha256": file_hash(out),
+         "output_size": out.stat().st_size if out.exists() else None,
+         "srt": str(srt) if srt else None,
+         "srt_sha256": file_hash(srt) if srt is not None and Path(srt).exists() else None}
+    if manifest is not None:
+        b["manifest"] = str(manifest)
+        b["manifest_sha256"] = file_hash(manifest)
+    return b
 
 
 def market_qc(ep: Episode) -> tuple[str, str]:
@@ -230,21 +239,67 @@ def dialogue_findings(ep: Episode, m: dict, reviewer: str = "pipeline") -> list[
     return out
 
 
+_DATE_RE = re.compile(r"\b\d{4}-\d{2}-\d{2}\b")
+_REVIEWER_RE = re.compile(r"(?im)\b(?:dicek|diperiksa|reviewer|oleh)\s*:?\s+([A-Za-z][\w.-]*)")
+_WHAT_MARKERS = ("review_sheet", "first_frames", "frame", "playback", "diputar", "ditonton")
+
+
+def _playback_evidence(text: str, base: str) -> tuple[str | None, str | None]:
+    """(nama reviewer, tanggal) bila catatan merekam bukti playback: apa yang diputar
+    (nama output/base atau sumber frame/playback), kapan (tanggal YYYY-MM-DD), oleh siapa
+    (nama reviewer, "pipeline", identitas build otomatis, tidak dihitung sebagai reviewer).
+    (None, None) bila salah satu unsur hilang. Konvensi yang sudah dipakai catatan
+    ep02/ep03: "Dicek <nama> <tanggal>, dari <sumber frame>", aturan ini hanya
+    memformalkan konvensi itu, bukan format baru."""
+    low = text.lower()
+    if base.lower() not in low and not any(k in low for k in _WHAT_MARKERS):
+        return None, None
+    d = _DATE_RE.search(text)
+    if not d:
+        return None, None
+    m = _REVIEWER_RE.search(text)
+    if not m:
+        return None, None
+    name = m.group(1).strip(".,:;")
+    if not name or name.lower() == "pipeline":
+        return None, None
+    return name, d.group(0)
+
+
 def visual_findings(ep: Episode, outdir: Path, base: str, reviewer: str = "pipeline") -> tuple[list[dict], str]:
     """Cek visual Creative QC: catatan frame/playback manusia di review_visual_*.md wajib ada
-    (schema §1.1: contact sheet saja tidak cukup). Belum dicek -> major; sudah dicatat -> lolos."""
+    (schema §1.1: contact sheet saja tidak cukup) DAN merekam bukti playback, apa yang
+    diputar, kapan, oleh siapa, DAN reviewer-nya independen, bukan pembuat video
+    (schema §1.3; release audit ae989d2 temuan 3). Reviewer adalah nama yang menjalankan
+    review (`--reviewer`); "pipeline" adalah identitas build otomatis (pembuat), jadi
+    review yang dijalankan pipeline tidak pernah menutup cek visual. Belum dicek /
+    bukti tidak lengkap / reviewer bukan independen -> major; sudah lengkap -> lolos."""
     notes = Path(outdir) / f"review_visual_{base}.md"
     if not notes.exists() or "belum dicek" in notes.read_text(encoding="utf-8"):
         return ([make_finding(LAYER_CREATIVE, "00:00 (seluruh file)", "major",
                               f"cek visual belum dilakukan — tulis temuan frame/playback di {notes.name} "
                               "(contact sheet saja tidak cukup)", reviewer)],
                 f"cek visual belum dilakukan ({notes.name})")
-    return [], f"cek visual tercatat di {notes.name}"
+    text = notes.read_text(encoding="utf-8")
+    who, when = _playback_evidence(text, base)
+    if who is None or when is None:
+        return ([make_finding(LAYER_CREATIVE, "00:00 (seluruh file)", "major",
+                              f"cek visual belum bisa ditutup, catatan di {notes.name} harus merekam "
+                              "bukti playback: apa yang diputar, kapan (tanggal YYYY-MM-DD), oleh siapa "
+                              "(nama reviewer). Contact sheet saja tidak cukup", reviewer)],
+                f"cek visual belum lengkap, bukti playback tidak tercatat ({notes.name})")
+    if not reviewer or reviewer.lower() == "pipeline":
+        return ([make_finding(LAYER_CREATIVE, "00:00 (seluruh file)", "major",
+                              "cek visual butuh reviewer independen, jalankan review dengan "
+                              "--reviewer <nama> (bukan pipeline, pembuat video)", reviewer)],
+                "cek visual butuh reviewer independen (--reviewer <nama>)")
+    return [], f"cek visual tercatat di {notes.name} (diputar oleh {who}, {when})"
 
 
-def parts_binding(outdir: Path, parts: list[dict]) -> dict:
+def parts_binding(outdir: Path, parts: list[dict], manifest: Path | None = None) -> dict:
     """Binding QC untuk output multi-file (vertical parts): sha256 gabungan per part + SRT-nya.
-    Satu part berubah -> binding tidak cocok -> QC harus diulang."""
+    Satu part berubah -> binding tidak cocok -> QC harus diulang. Release audit ae989d2
+    temuan 4: manifest render yang dipakai review ikut dicatat (path + hash)."""
     per, srt_hashes = {}, []
     for p in parts or []:
         f = Path(outdir) / p.get("file", "")
@@ -253,12 +308,16 @@ def parts_binding(outdir: Path, parts: list[dict]) -> dict:
         if s.exists():
             srt_hashes.append(file_hash(s))
     joined = "|".join(f"{k}:{v}" for k, v in sorted(per.items()))
-    return {"output": str(outdir),
-            "output_sha256": hashlib.sha256(joined.encode("utf-8")).hexdigest(),
-            "output_size": None, "parts": per,
-            "srt": None,
-            "srt_sha256": hashlib.sha256("|".join(sorted(srt_hashes)).encode("utf-8")).hexdigest()
-                          if srt_hashes else None}
+    b = {"output": str(outdir),
+         "output_sha256": hashlib.sha256(joined.encode("utf-8")).hexdigest(),
+         "output_size": None, "parts": per,
+         "srt": None,
+         "srt_sha256": hashlib.sha256("|".join(sorted(srt_hashes)).encode("utf-8")).hexdigest()
+                       if srt_hashes else None}
+    if manifest is not None:
+        b["manifest"] = str(manifest)
+        b["manifest_sha256"] = file_hash(manifest)
+    return b
 
 
 class _QC:
@@ -331,10 +390,56 @@ def qc_gate(ep: Episode, manifest: Path | None = None) -> dict:
         return {"blocked": True, "missing_qc": True, "layers": {}, "binding_ok": False,
                 "reasons": [f"tidak ada {qpath.name} — QC belum dijalankan (missing QC memblokir publish)"],
                 "report": str(qpath), "output": str(out)}
-    qc = json.loads(qpath.read_text(encoding="utf-8"))
+    try:
+        qc = json.loads(qpath.read_text(encoding="utf-8"))
+    except (json.JSONDecodeError, OSError):
+        return {"blocked": True, "missing_qc": False, "layers": {}, "binding_ok": False,
+                "reasons": [f"{qpath.name} rusak (bukan JSON valid), QC harus diulang"],
+                "report": str(qpath), "output": str(out)}
     reasons = []
-    b = qc.get("binding", {})
+    b = qc.get("binding", {}) if isinstance(qc, dict) else {}
+    if not isinstance(qc, dict) or not isinstance(qc.get("layers"), dict):
+        return {"blocked": True, "missing_qc": False, "layers": {}, "binding_ok": False,
+                "reasons": [f"{qpath.name} rusak (struktur layers tidak valid), QC harus diulang"],
+                "report": str(qpath), "output": str(out)}
+    # Release audit ae989d2 temuan 4, fail closed: laporan dengan status tersimpan
+    # yang invalid/tidak dikenal, section bukan dict, atau findings bukan list
+    # memblokir publish (laporan rusak/tamper tidak boleh lolos diam-diam).
+    report_ok = True
+    for layer in (LAYER_TECHNICAL, LAYER_CREATIVE, LAYER_MARKET):
+        sec = qc["layers"].get(layer)
+        if sec is None:
+            continue  # section hilang -> PENDING_REVIEW di bawah, sudah memblokir
+        if not isinstance(sec, dict):
+            reasons.append(f"status {layer} di laporan invalid (section bukan object), QC harus diulang")
+            report_ok = False
+            continue
+        st = sec.get("status")
+        if st is not None and st not in QC_STATUSES:
+            reasons.append(f"status {layer} di laporan invalid ({st!r}), QC harus diulang")
+            report_ok = False
+        if "findings" in sec and not isinstance(sec["findings"], list):
+            reasons.append(f"temuan {layer} di laporan invalid (findings bukan list), QC harus diulang")
+            report_ok = False
     binding_ok = True
+    # Manifest render yang dipakai review ikut terikat (temuan 4): berubah, berganti
+    # file, atau tidak tercatat di binding -> QC batal (fail closed, laporan lama
+    # tanpa manifest_sha256 harus di-review ulang).
+    bound_man = b.get("manifest_sha256")
+    if bound_man is None:
+        reasons.append("binding QC tidak mencatat manifest render (laporan lama), QC harus diulang")
+        binding_ok = False
+    else:
+        if b.get("manifest") is not None and str(b["manifest"]) != str(manifest):
+            reasons.append("manifest render berganti sejak QC, QC harus diulang pada manifest baru")
+            binding_ok = False
+        cur_man = file_hash(manifest)
+        if cur_man is None:
+            reasons.append(f"manifest render tidak ada: {manifest}, tidak bisa verifikasi binding")
+            binding_ok = False
+        elif cur_man != bound_man:
+            reasons.append("manifest render berubah sejak QC (hash tidak cocok), QC harus diulang")
+            binding_ok = False
     if vertical_parts:
         cur = parts_binding(out, m.get("parts") or [])
         if b.get("output_sha256") != cur["output_sha256"]:
@@ -352,21 +457,33 @@ def qc_gate(ep: Episode, manifest: Path | None = None) -> dict:
             reasons.append("output berubah sejak QC (hash tidak cocok) — QC harus diulang pada output baru")
             binding_ok = False
         srt = Path(m["srt"]) if m.get("srt") else None
-        if srt is not None and srt.exists() and b.get("srt_sha256") != file_hash(srt):
-            reasons.append("subtitle berubah sejak QC (hash tidak cocok) — QC harus diulang pada output baru")
+        if b.get("srt_sha256") is not None:
+            # QC terikat pada sebuah SRT: SRT itu harus masih ada dan cocok. Dihapus
+            # (atau manifest tidak lagi menunjuknya) -> QC batal, bukan lolos diam-diam.
+            if srt is None or not srt.exists():
+                reasons.append("subtitle yang terikat QC tidak ada lagi (dihapus), QC harus diulang")
+                binding_ok = False
+            elif file_hash(srt) != b["srt_sha256"]:
+                reasons.append("subtitle berubah sejak QC (hash tidak cocok), QC harus diulang pada output baru")
+                binding_ok = False
+        elif srt is not None and srt.exists() and file_hash(srt) is not None:
+            reasons.append("subtitle muncul setelah QC (tidak terikat), QC harus diulang")
             binding_ok = False
     decisions = load_decisions(ep)
     layers = {}
     for layer in (LAYER_TECHNICAL, LAYER_CREATIVE, LAYER_MARKET):
         sec = (qc.get("layers") or {}).get(layer)
-        if sec is None:
+        if sec is None or not isinstance(sec, dict):
             layers[layer] = "PENDING_REVIEW" if layer != LAYER_MARKET else "NOT_EVALUATED"
         elif layer == LAYER_MARKET:
             layers[layer] = sec.get("status") if sec.get("status") in QC_STATUSES else "NOT_EVALUATED"
         else:
-            layers[layer] = layer_status(layer, sec.get("findings", []), sec.get("ran", True), decisions)
+            findings = sec.get("findings", [])
+            layers[layer] = layer_status(layer, findings if isinstance(findings, list) else [],
+                                         sec.get("ran", True), decisions)
     blocked, greasons = gate_status(layers)
-    return {"blocked": blocked or not binding_ok, "missing_qc": False, "layers": layers,
+    return {"blocked": blocked or not binding_ok or not report_ok, "missing_qc": False,
+            "layers": layers,
             "binding_ok": binding_ok, "reasons": reasons + greasons,
             "report": str(qpath), "output": str(out)}
 
@@ -846,7 +963,8 @@ def pose_sheets(ep: Episode, outdir: Path) -> list[Path]:
     return out
 
 
-def review_parts(ep: Episode, m: dict, reviewer: str = "pipeline") -> Path:
+def review_parts(ep: Episode, m: dict, reviewer: str = "pipeline",
+                 manifest: Path | None = None) -> Path:
     outdir = Path(m["outdir"])
     step(f"Review part vertikal ({len(m['parts'])} part)")
     qc = _QC(reviewer)
@@ -929,7 +1047,9 @@ def review_parts(ep: Episode, m: dict, reviewer: str = "pipeline") -> Path:
                 f["decided_by"] = decisions[f["id"]].get("by", "")
     statuses = qc.statuses(decisions, market)
     blocked, greasons = gate_status(statuses)
-    binding = parts_binding(outdir, m.get("parts") or [])
+    if manifest is None:
+        manifest = _latest_manifest(ep)  # best effort; tanpa manifest, binding tak lengkap
+    binding = parts_binding(outdir, m.get("parts") or [], manifest)
 
     rep = [f"# Review — part vertikal {m['base']}", "",
            f"{dt.datetime.now():%Y-%m-%d %H:%M} · {len(rows)} part · first frames: first_frames.png", "",
@@ -994,7 +1114,7 @@ def review(ep: Episode, manifest: Path | None = None, reviewer: str = "pipeline"
         manifest = cands[-1]
     m = json.loads(manifest.read_text(encoding="utf-8"))
     if m.get("kind") == "vertical_parts":
-        return review_parts(ep, m, reviewer=reviewer)
+        return review_parts(ep, m, reviewer=reviewer, manifest=manifest)
     out = Path(m["output"])
     if not out.exists():
         raise PipelineError(f"Video tidak ada: {out}")
@@ -1151,7 +1271,7 @@ def review(ep: Episode, manifest: Path | None = None, reviewer: str = "pipeline"
                 f["decided_by"] = decisions[f["id"]].get("by", "")
     statuses = qc.statuses(decisions, market)
     blocked, greasons = gate_status(statuses)
-    binding = qc_binding(out, Path(m["srt"]) if m.get("srt") else None)
+    binding = qc_binding(out, Path(m["srt"]) if m.get("srt") else None, manifest)
 
     info("Membuat contact sheet (1 frame / 4 s, subtitle ikut dibakar)")
     sheets = contact_sheets(m, ep)
@@ -1294,7 +1414,27 @@ def cmd_gate(ep: Episode, args) -> None:
 
 def cmd_decide(ep: Episode, args) -> None:
     """`horror.py qc-decide <story> <ep> <finding_id> --decision ... [--by Sabil]`:
-    catat keputusan Sabil atas satu finding (membuka blokir Creative/major, TIDAK PERNAH
-    membuka blokir critical Technical)."""
+    catat keputusan Sabil atas satu finding. Keputusan membuka blokir Creative (major
+    dan critical), TIDAK PERNAH membuka blokir Technical, major maupun critical
+    Technical hanya hilang bila diperbaiki (release audit ae989d2 temuan 2). Keputusan
+    atas temuan Technical tetap dicatat (sebagai catatan Sabil) tapi gate mengabaikannya,
+    dan command ini memperingatkan itu bila finding-nya ketemu di laporan terbaru."""
     p = record_decision(ep, args.finding, args.decision, getattr(args, "by", None) or "Sabil")
     ok(f"Keputusan tercatat di {p.relative_to(ROOT)} untuk finding {args.finding}")
+    try:
+        man = _latest_manifest(ep)
+        if man is not None:
+            m = json.loads(Path(man).read_text(encoding="utf-8"))
+            out = Path(m["outdir"]) if m.get("kind") == "vertical_parts" else Path(m["output"])
+            qpath = (out / "review_report.json" if m.get("kind") == "vertical_parts"
+                     else out.parent / "review_report.json")
+            if qpath.exists():
+                qc = json.loads(qpath.read_text(encoding="utf-8"))
+                for layer in (LAYER_TECHNICAL, LAYER_CREATIVE):
+                    for f in (qc.get("layers") or {}).get(layer, {}).get("findings", []):
+                        if f.get("id") == args.finding and layer == LAYER_TECHNICAL:
+                            warn("finding ini Technical, keputusan TIDAK membuka blokirnya; "
+                                 "perbaiki temuan itu dan jalankan review ulang")
+                            return
+    except (OSError, ValueError, KeyError):
+        pass
