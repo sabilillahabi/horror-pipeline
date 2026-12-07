@@ -246,7 +246,7 @@ def cmd_verify_tts(ep: Episode, args) -> None:
 def _finish(ep: Episode) -> None:
     segs = build_timeline(ep)
     srt = ep.output / f"{ep.ep}.srt"
-    write_srt(segs, srt)
+    write_srt(segs, srt, ep)
     write_description(ep, segs, ep.output / "description.txt")
     total = total_duration(segs)
     ok(f"Audio lengkap. Perkiraan durasi cerita: {int(total // 60)}m {int(total % 60)}s")

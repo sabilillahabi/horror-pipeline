@@ -182,26 +182,87 @@ def wrap_lines(text: str, width: int = 42) -> str:
     return best
 
 
-def subtitle_cues(segs: list[Segment], max_chars: int = 84) -> list[tuple[float, float, str]]:
-    cues = []
-    for s in segs:
-        if not s.text or not s.audio_dur:
-            continue
-        chunks = chunk_text(s.text, max_chars)
-        total = sum(len(c) for c in chunks) or 1
-        t = s.start + s.lead
-        for c in chunks:
-            d = s.audio_dur * len(c) / total
-            cues.append((t, t + d, c))
-            t += d
-    return cues
+def _is_text_card(s: Segment) -> bool:
+    return s.beat is not None and s.beat.visual == "text_card"
 
 
-def write_srt(segs: list[Segment], out: Path) -> None:
+def _srt_chunker(script_words: list[str], max_chars: int):
+    """Chunker for the shared measured-cue builder: SRT text grouping
+    (`chunk_text`) as word-index ranges + the chunk strings themselves."""
+    from .subtitles import ranges_for_chunks
+    chunks = chunk_text(" ".join(script_words), max_chars)
+    return ranges_for_chunks(script_words, chunks), chunks
+
+
+def _proportional(segs: list[Segment], max_chars: int = 84):
+    """The old proportional spread, kept only as the per-beat fallback when
+    no Whisper transcript is available (every beat is then a fallback).
+    Delegates to the shared builder with words=None."""
+    from .subtitles import measured_cues
+    chunker = lambda sw: _srt_chunker(sw, max_chars)
+    return measured_cues(segs, None, chunker)
+
+
+def subtitle_cues_report(segs: list[Segment], ep: Episode | None = None,
+                         max_chars: int = 84):
+    """Main-track cues + report. With `ep`, times come from measured
+    Whisper word times per beat (P0-2/A06); without one, every beat falls
+    back to proportional spread. `text_card` beats are excluded (R-C04);
+    see `accessibility_cues_report` for their track."""
+    from .subtitles import measured_cues, words_for_segments
+    main = [s for s in segs if not _is_text_card(s)]
+    if ep is None:
+        return _proportional(main, max_chars)
+    words = words_for_segments(ep, main)
+    chunker = lambda sw: _srt_chunker(sw, max_chars)
+    return measured_cues(main, words, chunker)
+
+
+def subtitle_cues(segs: list[Segment], ep: Episode | None = None,
+                  max_chars: int = 84) -> list[tuple[float, float, str]]:
+    return subtitle_cues_report(segs, ep, max_chars)[0]
+
+
+def accessibility_cues_report(segs: list[Segment], ep: Episode | None = None,
+                              max_chars: int = 84):
+    """Accessibility track (R-C04): narration of `text_card` beats only,
+    timed the same way as the main track. Empty when the episode has no
+    text cards."""
+    from .subtitles import measured_cues, words_for_segments
+    cards = [s for s in segs if _is_text_card(s)]
+    if not cards:
+        return [], {"timed": [], "fallback": [], "total": 0,
+                    "pct": 100.0, "corrections": {}}
+    if ep is None:
+        return _proportional(cards, max_chars)
+    words = words_for_segments(ep, cards)
+    chunker = lambda sw: _srt_chunker(sw, max_chars)
+    return measured_cues(cards, words, chunker)
+
+
+def accessibility_cues(segs: list[Segment], ep: Episode | None = None,
+                       max_chars: int = 84) -> list[tuple[float, float, str]]:
+    return accessibility_cues_report(segs, ep, max_chars)[0]
+
+
+def write_srt(segs: list[Segment], out: Path, ep: Episode | None = None) -> None:
+    from .subtitles import log_report, write_report_sidecar
+    cues, report = subtitle_cues_report(segs, ep)
     lines = []
-    for i, (a, b, text) in enumerate(subtitle_cues(segs), 1):
+    for i, (a, b, text) in enumerate(cues, 1):
         lines += [str(i), f"{fmt_ts(a, True)} --> {fmt_ts(b, True)}", wrap_lines(text), ""]
     out.write_text("\n".join(lines), encoding="utf-8")
+    log_report(report, out.name)
+    write_report_sidecar(out, report)
+    acc_cues, acc_report = accessibility_cues_report(segs, ep)
+    if acc_cues:
+        acc_out = out.with_name(out.stem + ".accessibility.srt")
+        lines = []
+        for i, (a, b, text) in enumerate(acc_cues, 1):
+            lines += [str(i), f"{fmt_ts(a, True)} --> {fmt_ts(b, True)}", wrap_lines(text), ""]
+        acc_out.write_text("\n".join(lines), encoding="utf-8")
+        log_report(acc_report, acc_out.name)
+        write_report_sidecar(acc_out, acc_report)
 
 
 def write_description(ep: Episode, segs: list[Segment], out: Path) -> None:

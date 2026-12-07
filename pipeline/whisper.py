@@ -118,33 +118,299 @@ def norm_word(w: str) -> str:
     return re.sub(r"[^\w']", "", w.lower().strip())
 
 
-def word_times_for_beat(script_words, bw, start, audio_dur):
-    """Per-script-word (start, end) times from Whisper words `bw` [(a, b, text)].
-    Returns a list parallel to script_words, or None for a full proportional fallback.
-    Ported from the ep01-remake assembly script (proven: 288 cues, 96/98 beats).
-    Method: (1) exact-normalised SequenceMatcher anchors; (2) if anchors cover
-    >=50%, interpolate unanchored words between neighbours; (3) else positional
-    pairing when the counts match (Whisper often mis-transcribes Indonesian
-    words but keeps order and count); (4) else None."""
+def _word_sim(a: str, b: str) -> float:
+    """String similarity 0..1 for one alignment step (retime method).
+    Exact match 1.0, substring 0.9 scaled by the length ratio (a short
+    script word that merely occurs inside a long merged whisper word,
+    e.g. "tiga" in "koputartiga", must not outscore the real 2-1 merge
+    of both script words against that whisper word), else
+    SequenceMatcher ratio."""
+    if not a or not b:
+        return 0.0
+    if a == b:
+        return 1.0
+    if a in b or b in a:
+        return 0.9 * min(len(a), len(b)) / max(len(a), len(b))
+    if min(len(a), len(b)) <= 2:
+        # A 1-2 letter word shares a letter with almost anything
+        # ("di" vs "ada" scores 0.4 on SequenceMatcher ratio), so a
+        # coincidental single-letter overlap must not outscore a real
+        # substring match elsewhere. Exact or substring only.
+        return 0.0
+    return difflib.SequenceMatcher(None, a, b).ratio()
+
+
+def _align_run(s_words, w_words):
+    """DP-align a run of script words to whisper words. Allows 1-1,
+    2-script-to-1-whisper (merge), 1-script-to-2-whisper (split) and
+    SKIPPING a whisper word (spillover from the previous beat, a false
+    start, a hallucinated extra word). A skip costs nothing: the DP
+    maximises total similarity, so it skips a word only when matching
+    it would block a better match. Returns a list of (script idxs,
+    whisper idxs) pairs covering every script word, or None when the
+    run cannot be covered (Whisper heard fewer words than the script
+    has, e.g. a dropped word). Ported from the ep04 retime script
+    (proven: all 279 cues aligned, max 0.05s offset), plus skips."""
+    m, n = len(s_words), len(w_words)
+    NEG = -1e9
+    dp = [[NEG] * (n + 1) for _ in range(m + 1)]
+    bt = [[None] * (n + 1) for _ in range(m + 1)]
+    dp[0][0] = 0.0
+    for i in range(m + 1):
+        for j in range(n + 1):
+            if dp[i][j] == NEG:
+                continue
+            if i < m and j < n:
+                sc = dp[i][j] + _word_sim(s_words[i], w_words[j])
+                if sc > dp[i + 1][j + 1]:
+                    dp[i + 1][j + 1] = sc
+                    bt[i + 1][j + 1] = ("11", i, j)
+            if i + 1 < m and j < n:
+                sc = dp[i][j] + _word_sim(s_words[i] + s_words[i + 1], w_words[j])
+                if sc > dp[i + 2][j + 1]:
+                    dp[i + 2][j + 1] = sc
+                    bt[i + 2][j + 1] = ("21", i, j)
+            if i < m and j + 1 < n:
+                sc = dp[i][j] + _word_sim(s_words[i], w_words[j] + w_words[j + 1])
+                if sc > dp[i + 1][j + 2]:
+                    dp[i + 1][j + 2] = sc
+                    bt[i + 1][j + 2] = ("12", i, j)
+            # skip one whisper word (spillover / false start / extra)
+            if j < n and dp[i][j] > dp[i][j + 1]:
+                dp[i][j + 1] = dp[i][j]
+                bt[i][j + 1] = ("SK", i, j)
+    if dp[m][n] == NEG:
+        return None
+    pairs = []
+    i, j = m, n
+    while (i, j) != (0, 0):
+        kind, pi, pj = bt[i][j]
+        if kind == "11":
+            pairs.append(((pi,), (pj,)))
+        elif kind == "21":
+            pairs.append(((pi, pi + 1), (pj,)))
+        elif kind == "12":
+            pairs.append(((pi,), (pj, pj + 1)))
+        # "SK" emits no pair: the whisper word is skipped
+        i, j = pi, pj
+    pairs.reverse()
+    return pairs
+
+
+def _pairs_sim(pairs, s_words, w_words):
+    """Total similarity of DP pairs (for the weak-match guard). A 1-1
+    pair scores _word_sim of the two words; a 1-2 pair scores the
+    script word against the two whisper words joined; a 2-1 pair scores
+    the two script words joined against the whisper word."""
+    total = 0.0
+    for s_idxs, w_idxs in pairs:
+        if len(s_idxs) == 1 and len(w_idxs) == 1:
+            total += _word_sim(s_words[s_idxs[0]], w_words[w_idxs[0]])
+        elif len(s_idxs) == 1 and len(w_idxs) == 2:
+            total += _word_sim(s_words[s_idxs[0]],
+                               w_words[w_idxs[0]] + w_words[w_idxs[1]])
+        else:
+            total += _word_sim(s_words[s_idxs[0]] + s_words[s_idxs[1]],
+                               w_words[w_idxs[0]])
+    return total
+
+
+def _assign_pairs(times, pairs, bw, script_words):
+    """Fill `times` from DP pairs. 1-1 takes the whisper word's span;
+    1-2 (split) spans both whisper words; 2-1 (merge) splits the one
+    whisper span proportionally by character length."""
+    for s_idxs, w_idxs in pairs:
+        if len(s_idxs) == 1 and len(w_idxs) == 1:
+            wi = w_idxs[0]
+            times[s_idxs[0]] = (bw[wi][0], bw[wi][1])
+        elif len(s_idxs) == 1 and len(w_idxs) == 2:
+            w0, w1 = w_idxs
+            times[s_idxs[0]] = (bw[w0][0], bw[w1][1])
+        else:  # 2 script -> 1 whisper: split by char length
+            wi = w_idxs[0]
+            ws, we = bw[wi][0], bw[wi][1]
+            l0 = max(1, len(script_words[s_idxs[0]]))
+            l1 = max(1, len(script_words[s_idxs[1]]))
+            mid = ws + (we - ws) * l0 / (l0 + l1)
+            times[s_idxs[0]] = (ws, mid)
+            times[s_idxs[1]] = (mid, we)
+
+
+def anchor_indices(script_words, bw):
+    """{script idx: whisper idx} exact-normalised SequenceMatcher anchors.
+    Same scan as `word_times_for_beat` (script first: a TTS WAV often
+    starts with a spillover of the previous beat's tail, and with
+    a=script the beat's own first word wins the tie). Factored out so
+    `align_segments` can claim the whisper words a segment's anchors
+    matched, keeping the next segment from reusing them."""
     sw = [norm_word(w) for w in script_words]
     ww = [norm_word(t) for _, _, t in bw]
-    sm = difflib.SequenceMatcher(None, ww, sw, autojunk=False)
-    anchors = {}  # script idx -> whisper idx
+    sm = difflib.SequenceMatcher(None, sw, ww, autojunk=False)
+    anchors = {}
     for tag, i1, i2, j1, j2 in sm.get_opcodes():
         if tag == "equal":
             for k in range(i2 - i1):
-                anchors[j1 + k] = i1 + k
+                anchors[i1 + k] = j1 + k
+    return anchors
+
+
+def word_times_for_beat(script_words, bw, start, audio_dur):
+    """Per-script-word (start, end) times from Whisper words `bw` [(a, b, text)].
+    Returns a list parallel to script_words, or None for a full proportional fallback.
+    Ported from the ep01-remake assembly script (proven: 288 cues, 96/98 beats),
+    extended with the ep04 retime DP (proven: 279 cues, max 0.05s offset).
+    Method: (1) exact-normalised SequenceMatcher anchors; (2) if anchors cover
+    >=50%, assign anchor times and DP-align each unanchored run between
+    neighbouring anchors (a run often spans a real pause, where plain
+    interpolation would land mid-silence); edge runs (before the first
+    anchor / after the last) are interpolated from the nearest anchor
+    by the beat's mean word duration, never DP-aligned, because the DP's
+    window is unbounded on the open side and reaches back to a distant
+    false start; (3) else positional pairing when the counts match
+    (Whisper often mis-transcribes Indonesian words but keeps order and
+    count); (4) else DP-align the whole beat, which handles Whisper
+    splitting compounds ("tujuh" -> "tu juh") and mangling Javanese
+    names; (5) else None."""
+    sw = [norm_word(w) for w in script_words]
+    ww = [norm_word(t) for _, _, t in bw]
+    # NOTE: argument order matters. SequenceMatcher scans `a` first when
+    # breaking ties between equal-length matches, and a TTS WAV often
+    # starts with a spillover of the previous beat's tail (e.g. b163/b168
+    # in ep04). With a=script, the beat's own first word wins the tie
+    # over the spillover word; with a=whisper the spillover word (earlier
+    # in the whisper list) would steal the anchor. Same order as the
+    # ep04 retime script.
+    anchors = anchor_indices(script_words, bw)
     n = len(script_words)
     times = [None] * n
     if len(anchors) >= ANCHOR_MIN_FRAC * n and anchors:
         for j, i in anchors.items():
             times[j] = (bw[i][0], bw[i][1])
+        # DP-align each unanchored run between neighbouring anchors.
+        known = sorted(anchors)
+        runs = []
+        prev = -1
+        for k in known + [n]:
+            if k > prev + 1:
+                runs.append((prev + 1, k))
+            prev = k
+        for a, b in runs:
+            if a == 0 or b == n:
+                # Edge run (before the first anchor / after the last):
+                # try a BOUNDED DP first, fall back to interpolation.
+                # The DP handles a script word Whisper split or merged
+                # ("Kutanya" = "Aku tanya", ep04 b172: interpolation
+                # alone misplaces it by 0.76 s). The window is (m+1)
+                # mean word durations + 1 s of pause around the nearest
+                # anchor: wide enough for a merged first word and for a
+                # word spoken just before its slot, narrow enough that
+                # the DP cannot reach a distant false start (ep01 b026b:
+                # the false-start "ada" 3 s back). A narrower window
+                # (m*step + 0.5) was tried and made things worse: it
+                # broke b172's "Kutanya" and b201's neighbour cues while
+                # not fixing b204's "Sejak" anchor steal.
+                # If the DP cannot align, or its match is weak (avg sim
+                # < 0.3, Whisper heard nothing like these words),
+                # interpolate from the nearest anchor by the beat's mean
+                # word duration (the assembly method).
+                step = audio_dur / max(1, n)
+                m = b - a
+                pairs = None
+                off = 0
+                if a == 0:
+                    q = b
+                    qw = anchors[q]
+                    lo = times[q][0] - (m + 1) * step - 1.0
+                    wi0 = qw
+                    while wi0 > 0 and bw[wi0 - 1][0] >= lo:
+                        wi0 -= 1
+                    w_run = ww[wi0:qw]
+                    if w_run:
+                        pairs = _align_run(sw[a:b], w_run)
+                        off = wi0
+                else:
+                    p = a - 1
+                    pw = anchors[p]
+                    hi = times[p][1] + (m + 1) * step + 1.0
+                    wj1 = pw + 1
+                    while wj1 < len(bw) and bw[wj1][0] <= hi:
+                        wj1 += 1
+                    w_run = ww[pw + 1:wj1]
+                    if w_run:
+                        pairs = _align_run(sw[a:b], w_run)
+                        off = pw + 1
+                if pairs is not None and _pairs_sim(
+                        pairs, sw[a:b], w_run) >= 0.3 * m:
+                    _assign_pairs(times,
+                                  [(tuple(s + a for s in s_idxs),
+                                    tuple(w + off for w in w_idxs))
+                                   for s_idxs, w_idxs in pairs],
+                                  bw, script_words)
+                    continue
+                if a == 0:
+                    q = b
+                    for k in range(a, b):
+                        end_b = times[q][1] - step * (q - k)
+                        start_b = max(end_b - step * 0.8, start)
+                        if start_b >= end_b:
+                            # the word was spoken before the segment
+                            # starts (spillover): keep a valid span
+                            start_b = end_b - 0.06
+                            if start_b < start:
+                                start_b = start
+                                end_b = start_b + 0.06
+                        times[k] = (start_b, end_b)
+                else:
+                    p = a - 1
+                    for k in range(a, b):
+                        start_a = times[p][0] + step * (k - p)
+                        end_a = min(start_a + step * 0.8,
+                                    start + audio_dur)
+                        if end_a <= start_a:
+                            end_a = start_a + 0.06
+                        times[k] = (start_a, end_a)
+                continue
+            prev_wi = anchors[a - 1] if a > 0 else -1
+            next_wi = anchors[b] if b < n else len(bw)
+            w_run = ww[prev_wi + 1:next_wi]
+            pairs = _align_run(sw[a:b], w_run)
+            if pairs is None:
+                # even split of the anchor gap (retime fallback)
+                gap_start = bw[prev_wi][1] if prev_wi >= 0 else start
+                gap_end = bw[next_wi][0] if next_wi < len(bw) else gap_start + 0.3 * (b - a)
+                step = (gap_end - gap_start) / max(1, b - a)
+                for k in range(a, b):
+                    times[k] = (gap_start + step * (k - a),
+                                gap_start + step * (k - a + 1))
+                continue
+            _assign_pairs(times, [(tuple(s + a for s in s_idxs),
+                                   tuple(w + prev_wi + 1 for w in w_idxs))
+                                  for s_idxs, w_idxs in pairs],
+                          bw, script_words)
     elif len(bw) == n and n:
         for j in range(n):
             times[j] = (bw[j][0], bw[j][1])
+    elif n and bw:
+        pairs = _align_run(sw, ww)
+        if pairs is None:
+            return None
+        _assign_pairs(times, pairs, bw, script_words)
+        if n > 1 and times[0] is not None and times[1] is not None:
+            # Repair: a first word matched to the previous beat's word.
+            # Whisper often merges the first word into the next one
+            # ("Hah? Nggak" heard as one "Gak", ep01 b055), so the DP
+            # reaches back to a weak match in the previous beat (2.15 s
+            # early) instead of sitting next to its neighbour. If the
+            # first word lands before the segment start while the second
+            # word is inside it, step the first word back from the
+            # second by the beat's mean word duration.
+            step_dur = audio_dur / max(1, n)
+            if times[0][0] < start - 0.5 and times[1][0] >= start:
+                end_b = times[1][1] - step_dur
+                times[0] = (max(end_b - step_dur * 0.8, start), end_b)
     else:
         return None
-    # interpolate unanchored words between nearest anchored neighbours
+    # any word still unassigned: interpolate between nearest neighbours
     known = [j for j in range(n) if times[j] is not None]
     if not known:
         return None

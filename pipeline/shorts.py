@@ -6,7 +6,7 @@ import random
 
 from .common import ROOT, Episode, PipelineError, atomic_out, info, ok, require_ffmpeg, run, sha, step, warn
 from .render import TEXT_CARD_FADE, mix_audio, pick_bgm, render_shots, xfade_join
-from .timeline import build_timeline, chunk_text, total_duration, write_narration
+from .timeline import build_timeline, total_duration, write_narration
 from . import visuals as V
 
 W, H = 1080, 1920
@@ -75,24 +75,24 @@ def cmd_shorts(ep: Episode, args) -> None:
     mix = ep.cache / "short_mix.wav"
     mix_audio(narration, pick_bgm(ep, args), mix, total, r, fade_out=1.5)
 
-    # subtitle overlays (PNG per cue)
+    # subtitle overlays (PNG per cue), timed from measured Whisper word times (P0-2/A06)
+    from .subtitles import (log_report, measured_cues, words_for_segments,
+                            write_report_sidecar)
+    from .timeline import _srt_chunker, accessibility_cues_report
     sub_dir = ep.cache / "short_subs"
     sub_dir.mkdir(exist_ok=True)
     overlays = []  # (png, start, end)
     size = int(args.sub_size)
-    for s in segs:
-        if not s.text or not s.audio_dur:
-            continue
-        chunks = chunk_text(s.text, 42)
-        tot = sum(len(c) for c in chunks) or 1
-        t = s.start
-        for c in chunks:
-            d = s.audio_dur * len(c) / tot
-            png = sub_dir / f"{sha([c, size, V.find_font(ep.story, 'subtitle_font')])}.png"
-            if not png.exists():
-                V.subtitle_png(ep.story, c, W, H, H * 0.75, size).save(png)
-            overlays.append((png, t, t + d))
-            t += d
+    main = [s for s in segs if not (s.beat is not None and s.beat.visual == "text_card")]
+    words = words_for_segments(ep, main)
+    cue_list, report = measured_cues(main, words, lambda sw: _srt_chunker(sw, 42))
+    log_report(report, "short")
+    for a, b, c in cue_list:
+        png = sub_dir / f"{sha([c, size, V.find_font(ep.story, 'subtitle_font')])}.png"
+        if not png.exists():
+            V.subtitle_png(ep.story, c, W, H, H * 0.75, size).save(png)
+        overlays.append((png, a, b))
+    acc_cues, acc_report = accessibility_cues_report(segs, ep, 42)
     if args.title:
         png = sub_dir / f"title_{sha([args.title])}.png"
         V.subtitle_png(ep.story, args.title.upper(), W, H, H * 0.14, 78, color=(255, 230, 0)).save(png)
@@ -116,4 +116,11 @@ def cmd_shorts(ep: Episode, args) -> None:
          "-c:a", "aac", "-b:a", "192k", "-t", f"{total:.3f}", "-movflags", "+faststart", tmp],
         "render short")
     os.replace(tmp, out)
+    write_report_sidecar(out, report)
+    if acc_cues:  # R-C04: text_card narration on a separate accessibility track
+        from .vertical import write_srt as write_srt_cues
+        acc_srt = out.with_name(out.stem + ".accessibility.srt")
+        write_srt_cues(acc_srt, acc_cues)
+        log_report(acc_report, acc_srt.name)
+        write_report_sidecar(acc_srt, acc_report)
     ok(f"Short selesai: {out.relative_to(ROOT)} ({total:.1f}s)")
