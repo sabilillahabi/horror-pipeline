@@ -52,6 +52,15 @@ class BlockingPlanTest(unittest.TestCase):
         self.assertNotIn("tpad=", src)
         self.assertNotIn("stop_mode=clone", src)
 
+    def test_no_hardcoded_subtitle_pct_in_verify_only(self):
+        # Regression control (release-audit finding 1): --verify-only used
+        # to pass {"pct": 100.0, ...} to verify_piece, so a piece with no
+        # subtitle evidence at all still PASSED the subtitle check. The
+        # pct must come from the real sidecar (see
+        # VerifyOnlySidecarTest); no hardcoded 100.0 may remain.
+        src = (REPO / "pipeline" / "blocking.py").read_text(encoding="utf-8")
+        self.assertNotIn('"pct": 100.0', src)
+
     def test_overflow_beat_gets_clip_plus_cover(self):
         # b015: slot 14.2 -> target = slot + 0.5 = clip (probed 10.0x s) + cover
         from pipeline.common import probe_duration
@@ -273,6 +282,54 @@ class FreezeReplayTest(unittest.TestCase):
         self.assertAlmostEqual(ver["duration"], 16.73, delta=0.1)
         self.assertEqual(ver["video_frames"], 502)
 
+    def test_check_replay_flags_different_source_identical_content(self):
+        # Release-audit finding 6, case (c): two beats from DIFFERENT
+        # clip files with identical rendered content are still a replay.
+        # The old check only paired beats sharing a source path, so this
+        # pair was never compared at all.
+        src = WORK / "clips" / "b001.mp4"
+        fa = self.dir / "src_a.mp4"
+        fb = self.dir / "src_b.mp4"
+        shutil.copy(src, fa)
+        shutil.copy(src, fb)
+        plan = {"k1": [B.Shot("clip", fa, 0.0, 3.0, beat_key="k1")],
+                "k2": [B.Shot("clip", fb, 0.0, 3.0, beat_key="k2")]}
+        res = B.check_replay({"k1": fa, "k2": fb}, plan)
+        self.assertFalse(res["ok"])
+        self.assertTrue(res["pairs"][0]["identical"])
+        self.assertEqual(res["pairs"][0]["beats"], ["k1", "k2"])
+
+    def test_check_replay_passes_same_source_different_crop(self):
+        # Release-audit finding 6, case (b): two beats sharing one source
+        # clip but with DIFFERENT rendered content (wide vs close-up crop)
+        # must PASS — the check is content-based, not path-based.
+        src = WORK / "clips" / "b001.mp4"
+        f1 = self.dir / "c1.mp4"
+        f2 = self.dir / "c2.mp4"
+        _run_ffmpeg(["-t", "3", "-i", str(src), "-c", "copy", str(f1)], "c1")
+        _run_ffmpeg(["-t", "3", "-i", str(src),
+                     "-vf", "crop=iw*0.5:ih*0.5:0:0,scale=320:568",
+                     "-c:v", "libx264", "-pix_fmt", "yuv420p", str(f2)], "c2")
+        plan = {"k1": [B.Shot("clip", src, 0.0, 3.0, crop="wide", beat_key="k1")],
+                "k2": [B.Shot("clip", src, 0.0, 3.0, crop="closeup_face",
+                              beat_key="k2")]}
+        res = B.check_replay({"k1": f1, "k2": f2}, plan)
+        self.assertTrue(res["ok"])
+
+    def test_check_replay_ignores_black_and_card_segments(self):
+        # Black beats and text cards are static BY DESIGN: two black
+        # screens (or two cards) would 'match' by content, so picture-less
+        # segments are excluded from the replay check entirely.
+        b1 = self._solid("black1.mp4", color="black")
+        b2 = self._solid("black2.mp4", color="black")
+        c1 = self._solid("card1.mp4", color="white")
+        plan = {"k1": [B.Shot("black", dur=3.0, beat_key="k1")],
+                "k2": [B.Shot("black", dur=3.0, beat_key="k2")],
+                "k3": [B.Shot("card", dur=3.0, beat_key="k3", note="satu")]}
+        res = B.check_replay({"k1": b1, "k2": b2, "k3": c1}, plan)
+        self.assertTrue(res["ok"])
+        self.assertEqual(res["pairs"], [])
+
     def test_check_replay_flags_long_identical_prefix_behind_different_tail(self):
         # Regression control (E2E run 2 hole): the run-2 b056/b058 segments
         # shared 10 s of verbatim clip (diff 0.0) then different Ken Burns
@@ -299,6 +356,71 @@ class FreezeReplayTest(unittest.TestCase):
         self.assertFalse(res["ok"])
         self.assertTrue(res["pairs"][0]["identical"])
         self.assertGreaterEqual(res["pairs"][0]["max_run"], 4)
+
+
+class VerifyOnlySidecarTest(unittest.TestCase):
+    """Release-audit finding 1: --verify-only must validate the ACTUAL
+    subtitle sidecar (<name>.subtitles.json); missing evidence must not
+    PASS. The old path hardcoded pct=100.0."""
+
+    OUT = WORK / "assembly" / "work" / "acceptance" / "out"
+    MP4 = OUT / "ep01_blocking_part1.mp4"
+
+    def setUp(self):
+        self.td = tempfile.TemporaryDirectory()
+        self.dir = Path(self.td.name)
+
+    def tearDown(self):
+        self.td.cleanup()
+
+    def _write(self, name, text):
+        p = self.dir / name
+        p.write_text(text, encoding="utf-8")
+        return p
+
+    def test_missing_sidecar_fails_closed(self):
+        with self.assertRaises(PipelineError) as cm:
+            B._read_subtitle_sidecar(self.dir, "nope")
+        self.assertIn("tidak ada", str(cm.exception))
+
+    def test_malformed_sidecar_fails_closed(self):
+        self._write("bad.subtitles.json", "{bukan json")
+        with self.assertRaises(PipelineError):
+            B._read_subtitle_sidecar(self.dir, "bad")
+
+    def test_sidecar_with_bad_fields_fails_closed(self):
+        for bad in ('{"pct": "100", "fallback": [], "total": 21}',
+                    '{"pct": 101.0, "fallback": [], "total": 21}',
+                    '{"pct": 100.0, "fallback": "b001", "total": 21}',
+                    '{"pct": 100.0, "fallback": [], "total": -1}',
+                    '{"pct": 100.0, "fallback": [], "total": 21, "timed": "b001"}',
+                    '{"fallback": [], "total": 21}',
+                    '["pct", 100.0]'):
+            self._write("x.subtitles.json", bad)
+            with self.assertRaises(PipelineError, msg=bad):
+                B._read_subtitle_sidecar(self.dir, "x")
+
+    def test_real_sidecar_is_read_and_passes(self):
+        # The real acceptance sidecar (pct 100.0, fallback [], total 21)
+        # must be read as-is and pass the subtitle check on the real file.
+        rep = B._read_subtitle_sidecar(self.OUT, "ep01_blocking_part1")
+        self.assertEqual(rep["pct"], 100.0)
+        self.assertEqual(rep["fallback"], [])
+        self.assertEqual(rep["total"], 21)
+        ver = B.verify_piece(self.MP4, 193.333, rep)
+        self.assertTrue(ver["checks"]["subtitle_timed_ge_95pct"])
+        self.assertTrue(ver["ok"])
+
+    def test_doctored_sidecar_pct_50_fails_subtitle_check(self):
+        # Same file, same evidence path — but a sidecar that says only
+        # 50% timed must FAIL the subtitle check (the old hardcoded
+        # pct=100 would have passed this).
+        rep = dict(B._read_subtitle_sidecar(self.OUT, "ep01_blocking_part1"))
+        rep["pct"] = 50.0
+        rep["fallback"] = ["b001", "b002"]
+        ver = B.verify_piece(self.MP4, 193.333, rep)
+        self.assertFalse(ver["checks"]["subtitle_timed_ge_95pct"])
+        self.assertFalse(ver["ok"])
 
 
 class BuildIntegrationTest(unittest.TestCase):

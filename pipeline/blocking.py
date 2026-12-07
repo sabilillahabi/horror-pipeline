@@ -521,45 +521,80 @@ def detect_freeze(video: Path, sample_fps: float = 2.0) -> dict:
 
 
 def check_replay(segfiles: dict[str, Path], plan: dict[str, list[Shot]]) -> dict:
-    """Rendered identical-replay check (audit AC 5). For every pair of
-    segments that share a source clip, compare frames at 1 fps. FAIL when
-    the whole shared span is near-identical (mean below REPLAY_DIFF and
-    every sampled frame near-identical, max < 5) OR when a run of >= 4
-    consecutive sampled frames is near-identical — the same pictures in
-    the same order for >= 4 s. The run rule closes the run-2 hole: b056 /
-    b058 shared 10 s of verbatim clip (diff 0.0) then different Ken Burns
-    covers, so the whole-span max (8.2) let it pass. Returns
-    {pairs: [...], ok}."""
-    by_src: dict[str, list[str]] = {}
-    for key, shots in plan.items():
-        for sh in shots:
-            if sh.kind == "clip" and sh.src is not None:
-                by_src.setdefault(str(sh.src), []).append(key)
+    """Rendered identical-replay check (audit AC 5, release-audit finding 6).
+    Compares RENDERED segment content (1 fps grey frames, mean abs diff),
+    never source paths: two beats from DIFFERENT clip files with identical
+    pictures are still a replay, and two beats sharing one source clip with
+    different windows/crops are not. Every pair of picture segments is
+    compared — each segment's frames are extracted once and reused across
+    pairs. Black/card-only segments are static BY DESIGN and excluded (two
+    black screens would otherwise 'match' by content). FAIL when the whole
+    shared span is near-identical (mean below REPLAY_DIFF and every sampled
+    frame near-identical, max < 5) OR when a run of >= 4 consecutive sampled
+    frames is near-identical — the same pictures in the same order for
+    >= 4 s. The run rule closes the run-2 hole: b056/b058 shared 10 s of
+    verbatim clip (diff 0.0) then different Ken Burns covers, so the
+    whole-span max (8.2) let it pass. Returns {pairs: [...], ok}."""
+    keys = [k for k, shots in plan.items()
+            if k in segfiles and needs_freeze_check(shots)]
+    frames = {k: _gray_frames(segfiles[k], 1.0, 64, 36) for k in keys}
     pairs: list[dict] = []
-    seen: set[tuple[str, str]] = set()
-    for keys in by_src.values():
-        for i in range(len(keys)):
-            for j in range(i + 1, len(keys)):
-                pair = tuple(sorted((keys[i], keys[j])))
-                if pair in seen or pair[0] not in segfiles or pair[1] not in segfiles:
-                    continue
-                seen.add(pair)
-                f1 = _gray_frames(segfiles[pair[0]], 1.0, 64, 36)
-                f2 = _gray_frames(segfiles[pair[1]], 1.0, 64, 36)
-                n = min(len(f1), len(f2))
-                ds = [_mean_abs_diff(f1[k], f2[k]) for k in range(n)]
-                mean = sum(ds) / len(ds) if ds else 999.0
-                mx = max(ds) if ds else 999.0
-                run = best = 0
-                for d in ds:
-                    run = run + 1 if d < REPLAY_DIFF else 0
-                    best = max(best, run)
-                pairs.append({"beats": list(pair), "frames": n,
-                              "mean_diff": round(mean, 2), "max_diff": round(mx, 2),
-                              "max_run": best,
-                              "identical": bool((mean < REPLAY_DIFF and mx < 5.0)
-                                                or best >= 4)})
+    for i in range(len(keys)):
+        for j in range(i + 1, len(keys)):
+            k1, k2 = keys[i], keys[j]
+            f1, f2 = frames[k1], frames[k2]
+            n = min(len(f1), len(f2))
+            ds = [_mean_abs_diff(f1[k], f2[k]) for k in range(n)]
+            mean = sum(ds) / len(ds) if ds else 999.0
+            mx = max(ds) if ds else 999.0
+            run = best = 0
+            for d in ds:
+                run = run + 1 if d < REPLAY_DIFF else 0
+                best = max(best, run)
+            pairs.append({"beats": [k1, k2], "frames": n,
+                          "mean_diff": round(mean, 2), "max_diff": round(mx, 2),
+                          "max_run": best,
+                          "identical": bool((mean < REPLAY_DIFF and mx < 5.0)
+                                            or best >= 4)})
     return {"pairs": pairs, "ok": not any(p["identical"] for p in pairs)}
+
+
+def _read_subtitle_sidecar(outdir: Path, name: str) -> dict:
+    """Read the REAL subtitle report sidecar for a built piece (release
+    audit finding 1: --verify-only used to hardcode pct=100.0, so a piece
+    with no subtitle evidence at all still PASSED the subtitle check).
+    The sidecar is written by build_piece next to the SRT
+    (`<name>.subtitles.json`, keys timed/fallback/total/pct/corrections).
+    Fail closed: a missing or malformed sidecar is a PipelineError, never
+    a PASS — missing evidence must not pass."""
+    sidecar = outdir / f"{name}.subtitles.json"
+    if not sidecar.exists():
+        raise PipelineError(
+            f"verify-only: sidecar subtitle tidak ada: {sidecar}\n"
+            "  Build dulu (sidecar ditulis saat build_piece); verifikasi "
+            "tanpa bukti subtitle tidak boleh PASS.")
+    try:
+        rep = json.loads(sidecar.read_text(encoding="utf-8"))
+    except (json.JSONDecodeError, UnicodeDecodeError) as e:
+        raise PipelineError(f"verify-only: sidecar subtitle rusak: {sidecar}: {e}")
+    if not isinstance(rep, dict):
+        raise PipelineError(f"verify-only: sidecar subtitle bukan objek JSON: {sidecar}")
+    pct = rep.get("pct")
+    if not isinstance(pct, (int, float)) or isinstance(pct, bool) \
+            or not 0.0 <= pct <= 100.0:
+        raise PipelineError(
+            f"verify-only: sidecar {sidecar} tidak punya pct 0-100: {pct!r}")
+    if not isinstance(rep.get("fallback"), list):
+        raise PipelineError(
+            f"verify-only: sidecar {sidecar} tidak punya fallback (list)")
+    total = rep.get("total")
+    if not isinstance(total, int) or isinstance(total, bool) or total < 0:
+        raise PipelineError(
+            f"verify-only: sidecar {sidecar} tidak punya total (int >= 0)")
+    if "timed" in rep and not isinstance(rep["timed"], list):
+        raise PipelineError(
+            f"verify-only: sidecar {sidecar} tidak punya timed (list)")
+    return rep
 
 
 def verify_piece(out: Path, expected_dur: float, cue_report: dict,
@@ -663,7 +698,7 @@ def cmd_blocking(ep: Episode, args) -> None:
             if not out.exists():
                 raise PipelineError(f"verify-only: {out} tidak ada — build dulu")
             res = verify_piece(out, sum(s.slot for s in psegs),
-                               {"pct": 100.0, "fallback": [], "total": 0})
+                               _read_subtitle_sidecar(outdir, name))
             report["pieces"].append(res)
             report["ok"] = report["ok"] and res["ok"]
         (workdir / "acceptance_report.json").write_text(
