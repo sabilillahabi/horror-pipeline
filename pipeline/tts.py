@@ -129,6 +129,7 @@ def cmd_tts(ep: Episode, args) -> None:
             raise PipelineError(f"Modul belum terpasang ({e.name}): pip install -r requirements.txt")
         if only is None and not getattr(args, "plan", False):
             _finish(ep)
+            verify_tts(ep, args)
         return
     step(f"TTS {ep.slug} {ep.ep}" + ("  [MODE DUMMY — bukan suara asli]" if args.dummy else ""))
     raw_dir = ep.audio / "raw"
@@ -181,6 +182,65 @@ def cmd_tts(ep: Episode, args) -> None:
             raise PipelineError("Modul edge-tts belum terpasang: pip install -r requirements.txt")
     if only is None:
         _finish(ep)
+        verify_tts(ep, args)
+
+
+def verify_tts(ep: Episode, args=None) -> dict:
+    """P0-1 (V3 §A A07): verify every narration WAV against the approved script
+    and FAIL the build (non-zero exit) on any flagged WAV. Skipped for dummy
+    audio (tones, not speech) and when Whisper is unavailable (loud warning;
+    the standalone `verify-tts` command fails hard instead - see cmd_verify_tts).
+    Returns the verification report dict; the report is written to
+    `audio/narration_check.json`."""
+    from . import whisper as W
+
+    if getattr(args, "dummy", False):
+        return {}
+    try:
+        W.whisper_bin()
+    except PipelineError as e:
+        warn(f"Verifikasi narasi dilewati: {e}")
+        return {}
+    step(f"Verifikasi narasi (Whisper {W.MODEL_WAV} vs naskah)")
+    only = _beat_filter(ep, getattr(args, "beats", None))
+    rep = W.verify_episode(ep, only=only)
+    path = W.write_report(ep, rep)
+    for r in rep["results"]:
+        if r["status"] == "PASS" and not r["findings"]:
+            continue
+        kinds = ", ".join(f["kind"] for f in r["findings"])
+        line = f"{r['key']}: {r['status']} ({kinds})"
+        if r["status"] == "PASS":
+            info("  " + line)
+        else:
+            warn("  " + line)
+    ok(f"Narasi: {rep['passed']}/{rep['checked']} lolos, {len(rep['failed'])} FAIL, "
+       f"{len(rep['needs_review'])} perlu review · {path.relative_to(ROOT)}")
+    bad = [r for r in rep["results"] if r["status"] in ("FAIL", "NEEDS_REVIEW")]
+    if bad:
+        detail = "\n".join(
+            f"  - {r['key']}: {r['status']} — " +
+            "; ".join(f["detail"] for f in r["findings"]) for r in bad)
+        raise PipelineError(
+            f"Verifikasi narasi gagal: {len(bad)} klip di-flag (bukan warning).\n{detail}\n"
+            "Perbaiki klipnya (regenerasi teks/suara yang sama akan mengulang cacat yang "
+            "sama bila deterministik - rekam ulang atau perbaiki teks), atau tandai beat "
+            "yang sudah di-review manusia dengan `narration_ok: true` di script.yaml.")
+    return rep
+
+
+def cmd_verify_tts(ep: Episode, args) -> None:
+    """`horror.py verify-tts <story> <ep>`: P0-1 check on existing clips only.
+    Exits non-zero on any flagged WAV (and when Whisper is missing)."""
+    from . import whisper as W
+
+    W.whisper_bin()  # fail hard here: this command IS the verification gate
+    rep = verify_tts(ep, args)
+    if not rep:
+        raise PipelineError("Verifikasi narasi tidak jalan (Whisper tidak tersedia).")
+    if rep["missing_audio"]:
+        warn(f"Audio belum ada untuk: {', '.join(rep['missing_audio'][:8])}" +
+             (" ..." if len(rep["missing_audio"]) > 8 else ""))
 
 
 def _finish(ep: Episode) -> None:

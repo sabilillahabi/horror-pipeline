@@ -423,6 +423,11 @@ def _run(ep: Episode, jobs: list[dict], args, apply_effect, fx_version: int, rin
 
     manifest_path = out_dir / "manifest.json"
     manifest = json.loads(manifest_path.read_text(encoding="utf-8")) if manifest_path.exists() else {}
+    # P0-1 (V3 §A A07): a WAV flagged by the last narration verification must
+    # never be skipped by tts.locked - it has to be regenerated (or the build
+    # fails at verification). The flag only sticks to the exact file checked.
+    from .whisper import flagged_keys
+    flagged = flagged_keys(ep)
     todo = []
     for j in jobs:
         cfg = speaker_cfg(ep, j["speaker"])
@@ -431,8 +436,10 @@ def _run(ep: Episode, jobs: list[dict], args, apply_effect, fx_version: int, rin
         j["params"], j["raw_hash"] = p, sha(p)
         j["hash"] = sha({**p, "effect": j["effect"], "fx": fx_version})
         wav = ep.audio_path(j["key"])
-        if ep.tts_locked and wav.exists() and not args.force:
+        if ep.tts_locked and wav.exists() and not args.force and j["key"] not in flagged:
             continue  # tts.locked: existing (e.g. re-paced) clips are final
+        if j["key"] in flagged:
+            info(f"{j['key']}: tts.locked dilewati - klip di-flag verifikasi narasi, dibuat ulang")
         if not args.force and wav.exists() and manifest.get(j["key"]) == j["hash"]:
             continue
         todo.append(j)

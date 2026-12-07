@@ -102,6 +102,8 @@ def main(argv=None) -> int:
     build_args(sp)
 
     add("review", "cek teknis render terakhir → output/review_report.md + contact sheet")
+    sp = add("verify-tts", "P0-1: verifikasi klip narasi vs naskah (Whisper) — gagal bila ada klip di-flag")
+    sp.add_argument("--beats", help="hanya beat ini, mis. b008,b011")
     sp = add("repace", "percepat klip TTS yang sudah ada (atempo, pitch tetap) tanpa request TTS baru")
     sp.add_argument("--tempo", type=float, default=1.2, help="faktor kecepatan (setelan ep01 final: 1.2)")
     sp.add_argument("--max-gap", type=float, default=0.8,
@@ -179,6 +181,9 @@ def main(argv=None) -> int:
         elif args.cmd == "review":
             from pipeline.review import cmd_review
             cmd_review(ep, args)
+        elif args.cmd == "verify-tts":
+            from pipeline.tts import cmd_verify_tts
+            cmd_verify_tts(ep, args)
         elif args.cmd == "covers":
             from pipeline.covers import cmd_covers
             cmd_covers(ep, args)

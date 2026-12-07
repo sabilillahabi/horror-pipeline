@@ -164,6 +164,36 @@ def subtitles(m: dict) -> dict:
     return {"cues": len(cues), "issues": issues}
 
 
+def narration(m: dict, ep: Episode) -> dict:
+    """P0-1 (V3 §A A07): compare the mix/narration transcript against the script.
+    Transcribes the narration stem once (cached), aligns it per beat with the
+    proven anchor/interpolate/positional logic (`whisper.word_times_for_beat`),
+    and counts beats Whisper-timed vs proportional fallback. Acceptance (§G):
+    >=95% of beats Whisper-timed; every fallback beat is listed in the review.
+    A mix whose transcript cannot be aligned is a NEEDS FIX, not a silent pass."""
+    from . import whisper as W
+
+    narr = Path(m.get("narration", ""))
+    if not narr.exists():
+        return {"timed": 0, "fallback": [], "total": 0, "pct": 0.0,
+                "issues": ["trek narasi tidak ada - transkrip mix tidak bisa dicek"]}
+    try:
+        W.whisper_bin()
+    except PipelineError:
+        return {"timed": 0, "fallback": [], "total": 0, "pct": 0.0,
+                "issues": ["Whisper tidak tersedia - transkrip mix tidak terverifikasi"]}
+    # Model "tiny" here (not "small"): the check only needs word order/count
+    # for alignment, and the transcript is cached - the first review after a
+    # narration change pays the transcription cost once, later reviews reuse it.
+    words = W.transcribe_mix(ep, narr, model=W.MODEL_WAV)
+    res = W.mix_alignment(ep, m["segments"], words)
+    issues = []
+    if res["total"] and res["pct"] < 95.0:
+        issues.append(f"hanya {res['timed']}/{res['total']} beat ({res['pct']:.0f}%) "
+                      "Whisper-timed (batas >=95%)")
+    return {**res, "issues": issues}
+
+
 def chapters(ep: Episode, m: dict) -> dict:
     out = Path(m["output"])
     desc = ep.output / ("description.txt" if not out.stem.startswith("preview_") else f"description_{out.stem}.txt")
@@ -595,6 +625,12 @@ def review(ep: Episode, manifest: Path | None = None) -> Path:
 
     T = subtitles(m)
     (fixes if T["issues"] else passes).append(f"Subtitle: {T['cues']} cue, {len(T['issues'])} masalah")
+
+    N = narration(m, ep)
+    (fixes if N["issues"] else passes).append(
+        f"Narasi vs naskah (Whisper): {N['timed']}/{N['total']} beat Whisper-timed ({N['pct']:.0f}%)"
+        + (f"; fallback proporsional: {', '.join(N['fallback'])}" if N["fallback"] else "")
+        + (f"; {'; '.join(N['issues'])}" if N["issues"] else ""))
     vertical = bool(m.get("vertical"))
     C = chapters(ep, m) if not vertical else {"file": None, "stamps": [], "issues": []}
     if not vertical:
@@ -647,6 +683,11 @@ def review(ep: Episode, manifest: Path | None = None) -> Path:
           + (f"disengaja — {x['why']}" if x["why"] else "**TIDAK DISENGAJA**") for k, x in rows] or ["- tidak ada"]
     r += ["", "## Subtitle", "", f"- {T['cues']} cue di {Path(m['srt']).name}"]
     r += [f"- {i}" for i in T["issues"]] or ["- tidak ada tumpang tindih / cue terlalu cepat; tagline tidak ada di subtitle"]
+    r += ["", "## Narasi vs naskah (Whisper)", "",
+          f"- {N['timed']}/{N['total']} beat Whisper-timed ({N['pct']:.0f}%, batas >=95%)"]
+    if N["fallback"]:
+        r += [f"- fallback proporsional (terdaftar, bukan disembunyikan): {', '.join(N['fallback'])}"]
+    r += [f"- {i}" for i in N["issues"]] or ["- tidak ada masalah"]
     if not vertical:
         r += ["", "## Chapter YouTube", "", f"- dari {C['file']}:" if C["file"] else "- (tidak ada deskripsi)"]
         r += [f"  - {a} {b}" for a, b in C["stamps"]] + [f"- {i}" for i in C["issues"]]
