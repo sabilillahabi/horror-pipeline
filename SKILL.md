@@ -41,9 +41,9 @@ lessons ada di `references/14-3d-blocking.md`.
   hero-frame versi crop-wajah + negasi latar eksplisit.
 - Shot list: `intent` wajib per shot; `reveal_type`/`reveal_timing` wajib
   bila ada reveal (C03, contoh kerja Sumirah menoleh dan senyum).
-- Rakitannya masih script eksternal `assembly/assemble_ep01_remake.py`
-  (klip tetap 10 detik + freeze `tpad`, reuse memutar ulang klip penuh) -
-  integrasi ke repo adalah P0-8, bukan pekerjaan dokumen ini.
+- Rakitannya sudah di repo: `pipeline/blocking.py` + `horror.py blocking`
+  (P0-8, DONE); script eksternal `assembly/assemble_ep01_remake.py` SUPERSEDED
+  (klip 10 detik + freeze `tpad` dan replay klip penuh sudah diperbaiki di repo).
 - File `.blend`, still, hero-frame, dan klip tinggal di folder kerja
   (`~/workspace/juru-kunci-ep01-3d-blocking/`) dan Drive, direferensikan
   lewat path, JANGAN diimpor ke repo.
@@ -51,8 +51,8 @@ lessons ada di `references/14-3d-blocking.md`.
 ## Format (diperbarui 3 Des 2026) — patuhi tanpa diminta
 - Panjang cerita: 1 jilid = 4 episode (1 bulan; Juru Kunci jilid 1 = 6), nomor episode mulai lagi dari 1 tiap jilid (jilid baru = folder `stories/<slug>-jilid2/`), penonton tidak pernah diberi
   tahu posisi dalam jilid (hanya "Eps N" dan "Part N/M"); outline wajib di `stories/<slug>/outline.yaml` (10).
-- Episode = **3-4 part** di `script.yaml` (`parts:`), tiap part 2:30-2:50, **wajib <= 2:55**; 1.100-1.300 kata per
-  episode. Wajib penuhi 4 kunci retensi (01): **Hook 0-3 detik mandiri** (langsung konflik/anomali, tanpa eksposisi
+- Episode = **3-4 part** di `script.yaml` (`parts:`), tiap part 2:30-2:50 (guidance A01), **batas teknis <= 2:55**; 1.100-1.300 kata per
+  episode (guidance A01). Wajib penuhi 4 kunci retensi (01): **Hook 0-3 detik mandiri** (langsung konflik/anomali, tanpa eksposisi
   pasif/backstory di 30 detik awal), **Midpoint Re-hook di menit 1:00-1:20** + perubahan aksi tiap 30-40 detik,
   **ending Shorts potong ketat 0,5-0,8 detik**, dan **Engagement Trigger organik** (detail ganjil + pinned comment
   pilihan teori spesifik).
@@ -74,6 +74,21 @@ lessons ada di `references/14-3d-blocking.md`.
   (`long_only: true`), dan **thumbnail 16:9 berbasis konflik visual + 2-4 kata hook** (01, 07, 11).
 - **Cadence upload (batas keras):** maksimal **1 Shorts per hari (jeda minimal 24 jam)** di jam 19:00 WIB: Sen-Kam
   part 1-4 (berturut-turut), Jum & Sab cerita sekali tamat, Min video panjang YouTube (07). Jangan pernah 2 Shorts sehari.
+
+## Profil produksi (A01, V3)
+Profil dibedakan supaya batas teknis tidak tertukar dengan preferensi kreatif:
+- **Serial** (Juru Kunci): gambar Flow 16:9, mode Flow-stills + Ken Burns; satu episode = 3-4 part vertikal 1080x1920 + 1 video panjang 1920x1080 dari gambar yang sama.
+- **One-shot**: satu cerita lengkap dalam SATU Short 9:16; gambar scene 9:16 langsung, full ComfyUI, tanpa video panjang, tanpa label atas (13).
+- **Long-form**: video panjang 16:9, bukan kompilasi 100% ulang Shorts; wajib cold open baru + adegan/epilog eksklusif (01).
+- **Orientasi**: vertikal 1080x1920 (Shorts/TikTok/IG/FB) vs horizontal 1920x1080 (YouTube panjang). Gambar serial dibuat 16:9 lalu dipotong vertikal otomatis; one-shot dibuat 9:16 langsung.
+- **Mode produksi**: serial (Flow stills + Ken Burns) vs 3D blocking (Blender blocking + video generate, 14).
+
+| Kelompok | Isi | Sifat |
+|---|---|---|
+| Batas teknis (keras) | part vertikal ≤ 2:55 (batas YouTube Shorts); 1 Short per hari, jeda min 24 jam; format 1080x1920 / 1920x1080 | Wajib dipenuhi, bukan target naratif |
+| Standar yang diputuskan Bil | tempo 105-135 wpm (target 110-130, patokan ep01 ±115); 4 kunci retensi (01); culture lock pedesaan Jawa | Diputuskan, dievaluasi di review; bukan preferensi bebas |
+| Preferensi kreatif (guidance) | target 2:30-2:50 per part; ±280-320 kata per part; 1.100-1.300 kata per episode; target 60-80 gambar baru per episode; pacing 3-4 detik; pilihan struktur cerita | Mengikuti kebutuhan cerita (A01/A03/A04) |
+
 - `output/vertical/epXX_partN.mp4` — 3-4 part, masing-masing <= 2:55, 105-135 wpm, −14 LUFS / <= −1.5 dBTP,
   ±20-40 MB, 3 detik pertama gambar (bukan hitam/kartu), tanpa kartu penutup; sama untuk Shorts/TikTok/IG/FB
 - `output/vertical/covers/epXX_partN_cover.jpg` + `covers_sheet.png`; `first_frames.png`; `captions.txt`

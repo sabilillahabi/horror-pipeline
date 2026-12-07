@@ -18,8 +18,8 @@ Satu **jilid** = satu season. Panjang cerita diputuskan SEBELUM menulis episode 
   Threads hanya memakai "Eps N" dan "Part N/M" — tidak pernah "1/9", "Jilid 1", atau jumlah total episode.
 
 ## Isi satu episode
-- 3–4 part vertikal (masing-masing <= 2:55; pada ±115 wpm praktis selalu 4 part) + 1 video panjang horizontal.
-- Script 1.100–1.300 kata per episode (±4,5–5 ribu kata untuk jilid 4 episode). Detail format: 01.
+- 3–4 part vertikal (masing-masing batas teknis <= 2:55; jumlah part mengikuti cerita, pada ±115 wpm praktis selalu 4 part) + 1 video panjang horizontal.
+- Script 1.100–1.300 kata per episode (guidance A01, bukan kewajiban; ±4,5–5 ribu kata untuk jilid 4 episode). Detail format: 01.
 - Setiap episode berakhir dengan **cliffhanger**. Setiap akhir arc berakhir dengan **reveal** yang lebih besar.
 - Episode terakhir jilid menutup semua benang cerita jilid itu. Kalau ada kelanjutan (jilid berikutnya), pancingannya
   sudah direncanakan di outline sejak awal.

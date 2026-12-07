@@ -15,7 +15,7 @@ yang jelas, bukan hitam/kartu. Contact sheet per part: `review_sheet_partN_XX.pn
 
 ## Video panjang — pemeriksaan otomatis (review_report.md)
 tempo per part (105–135 wpm) dan durasi part (≤ 2:55) · loudness (−14 ±1 LUFS, TP ≤ −1, LRA) · jarak musik+ambience di jeda vs suara (12–26 dB) · gambar > 12 s
-(peringatan saja, jangan diubah otomatis) · hening > 3 s / layar hitam / gambar beku yang tidak disengaja ·
+(peringatan saja, jangan diubah otomatis; ini bukan aturan ganti shot 3-4 detik, tidak ada aturan itu, A04) · hening > 3 s / layar hitam / gambar beku yang tidak disengaja ·
 subtitle tumpang tindih/terlalu cepat/tagline masuk subtitle · chapter YouTube (satu per part, mulai 00:00) ·
 thumbnail (ukuran, < 2 MB) · Threads (post > 500, thread > 15 post).
 

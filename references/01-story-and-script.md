@@ -4,11 +4,11 @@ Kunci script dulu, baru generate apa pun. Mengubah teks/beat setelah TTS & gamba
 Episode harus tercantum di `stories/<slug>/outline.yaml` dan mengikutinya — lihat `10-story-length.md`.
 
 ## Format episode (sejak 23 Nov 2026)
-- **1 episode = 3–4 part.** Tiap part target **2:30–2:50**, wajib **≤ 2:55** (batas YouTube Shorts). Part
+- **1 episode = 3–4 part.** Tiap part target **2:30–2:50** (guidance A01, bukan kewajiban), batas teknis **≤ 2:55** (keras, batas YouTube Shorts). Part
   menggantikan bab: ditulis di `script.yaml` sebagai `parts:` (judul + beats). Chapter YouTube video panjang =
   awal tiap part.
-- **Panjang script tetap 1.100–1.300 kata per episode**: padat, detail, banyak dialog, semua suara tokoh tetap
-  dipakai, narator "aku". Pada ±115 wpm (patokan ep01) itu ±10–11 menit = **4 part** (3 part hanya kalau ≤ ±950 kata).
+- **Panjang script 1.100–1.300 kata per episode (guidance A01, bukan kewajiban)**: padat, detail, banyak dialog, semua suara tokoh tetap
+  dipakai, narator "aku". Pada ±115 wpm (patokan ep01) itu ±10–11 menit = **4 part** (3 part kalau cerita selesai di ≤ ±950 kata).
 - **Tiap part adalah unit sendiri:** baris pertama = hook (langsung masuk ke kejadian/pertanyaan, bukan
   pembukaan), baris terakhir = cliffhanger (kalimat menggantung/ancaman/temuan). Penonton Shorts bisa mulai dari
   part mana pun.
@@ -55,10 +55,16 @@ Episode harus tercantum di `stories/<slug>/outline.yaml` dan mengikutinya — li
   generate sudut kamera berbeda (over-the-shoulder, close-up wajah tokoh A, close-up wajah tokoh B, close-up benda
   di meja). `prompts` dan `check` mencetak jumlah gambar baru dan memperingatkan jika masih ada `reuse`.
 
+## Guidance, bukan kewajiban (A01/A03/A04, V3)
+- **Durasi dan jumlah kata adalah guidance.** Target 2:30-2:50 per part, ±280-320 kata per part, dan 1.100-1.300 kata per episode membantu perencanaan, bukan syarat lulus. Yang keras hanya batas teknis format: part vertikal ≤ 2:55 (batas YouTube Shorts). Kalau cerita butuh lebih panjang, pilih format yang sesuai (mis. long-form), bukan memaksa narasi atau visual. Profil produksi (serial / one-shot / long-form / orientasi / mode produksi) dibedakan di SKILL.md.
+- **Tidak ada formula naratif wajib (A03).** Tidak ada pola cerita yang harus dipakai semua naskah (mis. anomali-penyangkalan-eskalasi-double-twist hanya satu referensi). Pilih struktur sesuai cerita (slow-burn, mystery, psychological, folklore, tragedy, supernatural encounter, non-linear, open-ended, dll.). Struktur 5 bagian di 13 §6 adalah satu referensi di antara yang lain. 4 kunci retensi di atas (hook, midpoint re-hook, ending potong ketat, engagement trigger) adalah cek kerajinan berbasis data retensi, bukan formula cerita.
+- **Tidak ada aturan ganti shot 3-4 detik (A04).** Target 3-4 detik adalah panduan pacing, bukan kewajiban. Yang dinilai adalah perubahan bermakna di dalam shot (aksi, ekspresi, informasi, framing). Shot yang diam lama bukan otomatis pelanggaran.
+- **Intentional hold diizinkan di mana saja (A04, digeneralisasi).** Hold yang disengaja (hening, shot tertahan, momen pelan) boleh dipakai di beat mana pun, bukan hanya hold suspense dan bukan hanya 1-2 detik hening sebelum scare. Syaratnya dicatat lewat `intent` beat itu (mis. `suspense-hold` untuk hold tegang; hold lain dicatat lewat intent yang sesuai). Review membedakan hold yang dicatat (bukan temuan) dari freeze/hening yang tidak disengaja (temuan, lihat 06).
+
 ## One-shot Short (sekali tamat): durasi mengikuti part biasa
 One-shot Short adalah satu cerita lengkap dalam SATU Short vertikal: durasinya mengikuti aturan part biasa di
-atas, bukan format Short Noir and Waffle (35-50 dtk). Target **2:30-2:50, wajib <= 2:55** (batas YouTube Shorts),
-**±280-320 kata** pada ±115 wpm. Baris pertama = hook mandiri 0-3 detik, menit 1:00-1:20 = midpoint re-hook, baris
+atas, bukan format Short Noir and Waffle (35-50 dtk). Target **2:30-2:50** (guidance A01), batas teknis **<= 2:55**
+(keras, batas YouTube Shorts), **±280-320 kata** (guidance A01) pada ±115 wpm. Baris pertama = hook mandiri 0-3 detik, menit 1:00-1:20 = midpoint re-hook, baris
 terakhir = twist/akhir tajam tanpa over-explain, potong ketat 0,5-0,8 detik. Gambar scene 9:16 langsung (02, 1c).
 Aturan lengkap one-shot: 13.
 
@@ -116,11 +122,12 @@ Aturan:
 - `threads.yaml`: override hook/gambar Threads (biasanya kosong)
 
 `python horror.py prompts <slug> <ep>` menulis `output/flow_prompts.md` (prompt per beat) — periksa sebelum generate.
-`python horror.py check <slug> <ep>` memeriksa format: jumlah part (3–4), jumlah kata (1.100–1.300), baris
-pelan per part (≤ 3), `pause_after`, part yang mulai dengan hitam/kartu, jumlah gambar baru (target 60-80).
+`python horror.py check <slug> <ep>` memeriksa format dan memberi peringatan (bukan memblokir) kalau jumlah part
+di luar 3–4, jumlah kata di luar 1.100–1.300 (guidance A01), baris pelan per part > 3, `pause_after` melebihi batas,
+part yang mulai dengan hitam/kartu, atau jumlah gambar baru di bawah target 60-80.
 
 ## Memilih batas part
-Hitung kata kumulatif; target ±280–320 kata per part. Potong tepat setelah kalimat menggantung (pertanyaan,
+Hitung kata kumulatif; target ±280–320 kata per part (guidance A01). Potong tepat setelah kalimat menggantung (pertanyaan,
 ancaman, temuan, SFX hit) dan pastikan beat berikutnya bisa jadi hook. Contoh ep01 (1.197 kata):
 Gerbang b001–b018d (305) · Juru Kunci b018e–b038b (306) · Tiga Aturan b038c–b061 (301) · Tusuk Konde b061a–b077
 (284, + kartu "Bersambung" b078 `long_only`).

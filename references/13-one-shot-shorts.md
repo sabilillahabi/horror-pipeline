@@ -6,10 +6,10 @@ kecuali disebut lain di bawah.
 
 ## 1. Bentuk
 - Satu cerita lengkap dalam SATU Short vertikal 9:16 — tidak ada part 2, tidak ada video panjang.
-- Durasi mengikuti part biasa (01): target 2:30–2:50, wajib ≤ 2:55 (batas YouTube Shorts), ±280–320 kata
-  pada ±115 wpm. Bukan format Short Noir and Waffle (35–50 dtk).
+- Durasi mengikuti part biasa (01): target 2:30–2:50 (guidance A01), batas teknis ≤ 2:55 (keras, batas YouTube Shorts), ±280–320 kata
+  (guidance A01) pada ±115 wpm. Bukan format Short Noir and Waffle (35–50 dtk).
 - Tayang Jumat–Sabtu 19:00 WIB (07). Satu file per slot; file yang sama ke YouTube Shorts + TikTok + IG Reels
-  + FB Reels.
+  + FB Reels. Profil one-shot vs serial vs long-form dibedakan di SKILL.md (Profil produksi).
 - Baris pertama = hook (2–3 detik pertama), baris terakhir = akhir yang tajam (temuan/cliffhanger). Tidak ada
   "Bersambung", tidak ada kartu penutup/outro (outro channel hanya di video panjang, 03).
 - Pinned comment dan Related video sama-sama mengarah ke Juru Kunci Part 1 — one-shot adalah pintu masuk
@@ -90,7 +90,9 @@ kecuali disebut lain di bawah.
 - Culture lock tetap berlaku: pedesaan Jawa, tanpa elemen Eropa, tanpa teks di gambar.
 
 ## 6. Naskah/narasi: struktur 5 bagian (durasi) + twist yang bikin rewatch
-Struktur naskah (durasi dipilih supaya total mendarat di target 2:30-2:50, ±280-320 kata):
+Struktur naskah (durasi dipilih supaya total mendarat di target 2:30-2:50, ±280-320 kata; keduanya guidance A01).
+Struktur 5 bagian ini SATU referensi, bukan formula wajib (A03): cerita boleh memakai struktur lain selama hook,
+payoff, dan kausalitas terjaga.
 1. **Hook 0-3 detik (wajib mandiri):** kalimat pertama dan visual pertama langsung konflik/anomali konkret POV "aku"
    yang bikin penonton berhenti swipe. Dilarang eksposisi pasif atau backstory di 30 detik pertama, dan jangan
    membocorkan twist atau jawabannya di judul/kalimat awal.
@@ -128,9 +130,10 @@ Struktur naskah (durasi dipilih supaya total mendarat di target 2:30-2:50, ±280
 - SFX + ambience + music mengikuti 04 (music + ambience + ≥8 SFX; build menolak tanpa sound.yaml).
 
 ## 9. Scare / audio craft (menakutkan, bukan cuma sedih)
-- Sisipkan **1–2 momen hening total 1–2 detik (BGM/drone dimatikan)** tepat sebelum beat scare —
-  kontras hening → suara keras bikin kagetnya jauh lebih keras daripada scare di atas musik terus-menerus.
-  Tandai momen ini di `sound.yaml` (misal `mute_on_beats` + jeda hening sebelum SFX scare).
+- Sisipkan **1–2 momen hening total 1–2 detik (BGM/drone dimatikan)** tepat sebelum beat scare:
+  kontras hening ke suara keras bikin kagetnya jauh lebih keras daripada scare di atas musik terus-menerus.
+  Tandai momen ini di `sound.yaml` (misal `mute_on_beats` + jeda hening sebelum SFX scare). Ini satu contoh
+  intentional hold; hold yang disengaja diizinkan di beat mana pun selama dicatat lewat `intent` (aturan umum: 01, Guidance A01/A03/A04).
 - Kalau hantu/tokoh berbicara atau membisikkan nama/kalimat, pakai **voice karakter yang berbeda dan
   jelas dari narator** (misal narator Aoede/id-id-assistant-1 + satu voice bisik/serak untuk entitas) —
   jangan narator yang membacakan dialog hantu dengan suara yang sama. Daftarkan voice itu sebagai tokoh

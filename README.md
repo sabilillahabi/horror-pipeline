@@ -369,7 +369,7 @@ seperti `b018a`, `b018b`. Daftar juga bisa: `--beats b012,b015,b018a`.
 
 - Video vertikal 1080×1920, gambar di tengah dengan latar blur, subtitle besar tertanam,
   berakhir di beat terakhir (cliffhanger) dengan jeda dan fade out.
-- [LEGACY] Batas 60 detik sudah tidak berlaku: part memakai durasi 2:30-2:50 (wajib ≤2:55). Kalau
+- [LEGACY] Batas 60 detik sudah tidak berlaku: part memakai durasi 2:30-2:50 (guidance A01; batas teknis ≤2:55). Kalau
   durasi melebihi batas, perintah berhenti dan menampilkan durasi tiap beat; persempit rentang
   atau pakai `--auto-trim` (membuang beat dari awal).
 - Opsi: `--hold 1.2` (jeda akhir), `--fg-scale 1.15` (ukuran gambar), `--sub-size 68`,
