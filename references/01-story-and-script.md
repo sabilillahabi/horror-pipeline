@@ -102,6 +102,7 @@ parts:                            # 3-4 part, masing-masing <= 2:55; baris perta
         effect: phone | echo | whisper
         vertical_crop_x: 0.6         # 0 = jendela 9:16 di kiri, 1 = kanan (override crop vertikal)
         vertical_pan: left_to_right | right_to_left | none
+        dialogue_mode: vo | direct | reaction   # cara dialog diliput (C05): vo = voice-over/monolog, tanpa gerak bibir; direct = dialog langsung, lip-sync hanya kalau meyakinkan; reaction = mulut diam, diliput OTS / reaction shot / insert
         threads_dialogue: true       # paksa baris narator jadi dialog di Threads
 ```
 Aturan:
@@ -112,6 +113,7 @@ Aturan:
 - Beat `reuse` mewarisi tokoh dari beat sumber; tetap isi `characters_in_scene` kalau komposisinya beda. Kebijakan: `reuse` hanya dengan alasan naratif tercatat di beat (`reuse_reason`); tanpa alasan, generate gambar baru (SKILL.md: nol `reuse` zoom/pan).
 - **C04 klausul 1, beat card membenarkan kenapa adegannya tidak bisa dimainkan (keputusan V3).** Di script review, setiap beat `text_card` ditanya: kenapa adegan ini tidak bisa dimainkan sebagai gambar atau aksi? Kartu tanpa jawaban itu ditolak. Yang lolos: (a) penanda waktu, mis. lompat waktu, bukan adegan sehingga tidak ada yang bisa dimainkan; (b) teks yang isinya memang tulisan, mis. kalimat dari buku atau surat, kartu itu sendiri adalah isi tulisannya; (c) info meta, mis. kartu Bersambung + jadwal tayang. Kartu tidak boleh menggantikan adegan yang bisa dimainkan, adegan itu divisualisasikan. Pengecualian sempit: teks aturan atau kontrak yang harus dibaca penonton kata per kata boleh tampil sebagai kartu selama adegan penjelasannya tetap dimainkan di beat sekitarnya (tiga larangan ep01 b041/b042/b045, Mbah Karto menjelaskan di b040/b043/b044/b046).
 - Kalimat yang juga muncul sebagai `text_card` TIDAK diberi subtitle duplikat di trek subtitle utama (keputusan V3, C04 klausul 2, menggantikan aturan lama). Aksesibilitas disediakan lewat trek subtitle terpisah.
+- **C05, dialog dan lip-sync (keputusan V3).** Voice-over dan monolog internal TIDAK butuh bibir bergerak. Dialog langsung lip-sync hanya jika meyakinkan; kalau tidak, pilih mulut diam dengan OTS / reaction shot / insert framing yang masuk akal, bukan gerak bibir acak. Sinkronkan speaker, awal/akhir dialog, dan acting. Setiap beat dialog (speaker tokoh, bukan narator) wajib mencatat `dialogue_mode` di shot list: `vo` (voice-over/monolog), `direct` (dialog langsung, lip-sync), atau `reaction` (mulut diam, diliput OTS/reaction/insert). `horror.py check` memberi warning untuk beat dialog bergambar tanpa `dialogue_mode`; review Creative QC memeriksa cakupannya. Tidak ada kode lip-sync otomatis.
 
 ## File lain per episode
 - `styles.yaml`: arahan delivery per beat untuk Gemini (`b008: "berbisik, suara bergetar"`). **Maks 3 baris

@@ -199,6 +199,37 @@ def continuity_findings(ep: Episode, m: dict, reviewer: str = "pipeline") -> lis
     return out
 
 
+def dialogue_findings(ep: Episode, m: dict, reviewer: str = "pipeline") -> list[dict]:
+    """Satu temuan Creative QC agregat untuk dialog tanpa coverage (P1-3, C05):
+    beat dialog bergambar tanpa `dialogue_mode` tercatat. Mirrors the no-intent
+    aggregate above: one major finding, not one per beat. A dialogue beat is
+    spoken by a character (not the narrator) with text on an image shot.
+    P1-3 only adds this finding; the audit wave reworks review.py gating later."""
+    from .common import DIALOGUE_MODES
+    no_mode, bad_mode = [], []
+    for b in ep.beats:
+        if b.speaker.lower() == "narrator" or not b.text or b.visual != "image":
+            continue
+        if not b.dialogue_mode:
+            no_mode.append(b.key)
+        elif b.dialogue_mode not in DIALOGUE_MODES:
+            bad_mode.append(b.key)
+    out = []
+    if no_mode:
+        out.append(make_finding(
+            LAYER_CREATIVE, "00:00 (seluruh file)", "major",
+            f"{len(no_mode)} beat dialog tanpa dialogue_mode (vo|direct|reaction, C05): "
+            + ", ".join(no_mode[:5]) + (f" (+{len(no_mode) - 5} lagi)" if len(no_mode) > 5 else ""),
+            reviewer))
+    if bad_mode:
+        out.append(make_finding(
+            LAYER_CREATIVE, "00:00 (seluruh file)", "major",
+            f"{len(bad_mode)} beat dialog dengan dialogue_mode tidak dikenal: "
+            + ", ".join(bad_mode[:5]) + (f" (+{len(bad_mode) - 5} lagi)" if len(bad_mode) > 5 else ""),
+            reviewer))
+    return out
+
+
 def visual_findings(ep: Episode, outdir: Path, base: str, reviewer: str = "pipeline") -> tuple[list[dict], str]:
     """Cek visual Creative QC: catatan frame/playback manusia di review_visual_*.md wajib ada
     (schema §1.1: contact sheet saja tidak cukup). Belum dicek -> major; sudah dicatat -> lolos."""
@@ -1104,6 +1135,9 @@ def review(ep: Episode, manifest: Path | None = None, reviewer: str = "pipeline"
 
     # Creative: kontinuitas (P0-4) + cek visual manusia + long shots (di atas).
     qc.findings[LAYER_CREATIVE] += continuity_findings(ep, m, reviewer)
+    # P1-3 (C05): dialog tanpa coverage tercatat. Small and clearly marked; the
+    # audit wave reworks review.py gating later, this only adds findings.
+    qc.findings[LAYER_CREATIVE] += dialogue_findings(ep, m, reviewer)
     vf, vnote = visual_findings(ep, out.parent, out.stem, reviewer)
     qc.findings[LAYER_CREATIVE] += vf
     if not vf:

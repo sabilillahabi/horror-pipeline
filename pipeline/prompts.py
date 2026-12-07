@@ -175,7 +175,8 @@ IMG_MIN, IMG_MAX = 60, 80   # new unique Flow images per episode (15-20 per part
 
 def format_issues(ep: Episode) -> list[str]:
     """Episode-format rules (parts, length, pace) — warnings, the build clamps what it can."""
-    from .common import (MAX_SLOW_PER_PART, PARTS_MAX, PARTS_MIN, WORDS_MAX, WORDS_MIN, is_slow_style)
+    from .common import (DIALOGUE_MODES, MAX_SLOW_PER_PART, PARTS_MAX, PARTS_MIN,
+                         WORDS_MAX, WORDS_MIN, is_slow_style)
     from .timeline import cliffhanger
     out = []
     if not getattr(ep, "uses_parts", False):
@@ -215,6 +216,26 @@ def format_issues(ep: Episode) -> list[str]:
         # reuse_reason is an error there). No run_len warning here: a recorded
         # reason passes silently, and an intra-beat wide/medium split is one
         # beat, one image, never consecutive reuse.
+        # P1-3 (C05): direct dialogue without a recorded coverage decision warns.
+        # A dialogue beat is spoken by a character (not the narrator) with text on
+        # an image shot; `dialogue_mode` records how it is covered: vo (no lip
+        # movement needed), direct (lip-sync, only if convincing), reaction (mouth
+        # still, OTS / reaction shot / insert). Narrator beats, black and text_card
+        # beats never need one. Aggregated like the missing-intent warning.
+        no_mode, bad_mode = [], []
+        for b in bs:
+            if b.speaker.lower() == "narrator" or not b.text or b.visual != "image":
+                continue
+            if not b.dialogue_mode:
+                no_mode.append(b.key)
+            elif b.dialogue_mode not in DIALOGUE_MODES:
+                bad_mode.append((b.key, b.dialogue_mode))
+        if no_mode:
+            shown = ", ".join(no_mode[:5]) + (f" (+{len(no_mode) - 5} lagi)" if len(no_mode) > 5 else "")
+            out.append(f"Part {pi + 1}: {len(no_mode)} beat dialog tanpa dialogue_mode "
+                       f"(vo|direct|reaction, C05): {shown}")
+        for k, v in bad_mode:
+            out.append(f"{k}: dialogue_mode '{v}' tidak dikenal {DIALOGUE_MODES}")
         if bs and bs[0].visual in ("black", "text_card"):
             out.append(f"Part {pi + 1} mulai dengan {bs[0].visual} ({bs[0].key}): di vertikal diganti gambar "
                        "terdekat; lebih baik mulai dengan hook bergambar")

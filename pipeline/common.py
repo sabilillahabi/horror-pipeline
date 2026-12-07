@@ -37,6 +37,9 @@ INTENTS = ("establish", "reveal", "reaction", "transition", "suspense-hold", "ex
            "scare", "callback")
 REVEAL_TYPES = ("none", "turn-and-smile", "entrance", "object-reveal", "identity-reveal",
                 "name-reveal")
+DIALOGUE_MODES = ("vo", "direct", "reaction")  # C05/P1-3: vo = voice-over/monolog,
+# direct = dialog langsung (lip-sync hanya kalau meyakinkan), reaction = mulut diam,
+# diliput OTS / reaction shot / insert.
 SAMPLE_RATE = 48000
 
 DEFAULT_RENDER = {
@@ -409,6 +412,14 @@ class Beat:
     def reuse_reason(self) -> str:
         """`reuse_reason`: why this beat intentionally reuses an identical image."""
         return str(self.raw.get("reuse_reason") or "").strip()
+
+    @property
+    def dialogue_mode(self) -> str:
+        """`dialogue_mode`: vo | direct | reaction (C05/P1-3). Empty = not declared.
+        vo = voice-over / internal monologue, no lip movement needed; direct = direct
+        dialogue, lip-sync only if convincing; reaction = mouth still, covered by
+        OTS / reaction shot / insert framing."""
+        return str(self.raw.get("dialogue_mode") or "").strip().lower()
 
 
 def id_number(bid) -> int | None:
