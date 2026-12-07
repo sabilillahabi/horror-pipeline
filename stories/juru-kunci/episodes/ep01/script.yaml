@@ -5,6 +5,11 @@
 #   visual: image (default) | black | text_card
 #   card_text: teks yang tampil di layar untuk visual text_card
 #   reuse + crop: pakai ulang gambar beat lain (crop: wide | closeup_face | detail)
+#   reuse_reason: alasan tercatat kalau beat memakai ulang gambar yang sama berurutan
+#     atau lintas location_time (wajib untuk reuse semacam itu; mis. same-shot-continuation) - A09/C07
+#   continuity (A09, references/15-shared-schema.md §2): wardrobe, props (name/state/
+#     owner/location), posture, location_time {location, time}, action, transition,
+#     shot_type, eyeline, intent (wajib per shot), reveal_type + reveal_timing
 #   characters_in_scene: tokoh yang ada di gambar + posisinya (untuk prompt Flow)
 
 episode: 1
@@ -137,6 +142,7 @@ parts:   # 3-4 parts; each <= 2:55 (YouTube Shorts), first line = hook, last lin
         text: "Mas Bayu... akhirnya Mas pulang."
         reuse: b016
         crop: closeup_face
+        reuse_reason: same-shot-continuation
 
       - id: b018
         speaker: narrator
@@ -233,6 +239,7 @@ parts:   # 3-4 parts; each <= 2:55 (YouTube Shorts), first line = hook, last lin
         text: "Sugeng rawuh, Mas Juru Kunci."
         reuse: b024
         crop: closeup_face
+        reuse_reason: same-shot-continuation
 
       - id: b026
         speaker: narrator
@@ -284,6 +291,7 @@ parts:   # 3-4 parts; each <= 2:55 (YouTube Shorts), first line = hook, last lin
         text: "Badannya kurus, kulitnya keriput, tapi tatapannya tajam. Dia masuk tanpa menunggu dipersilakan."
         reuse: b030
         crop: closeup_face
+        reuse_reason: same-shot-continuation
 
       - id: b032
         speaker: mbah_karto
@@ -356,6 +364,7 @@ parts:   # 3-4 parts; each <= 2:55 (YouTube Shorts), first line = hook, last lin
         text: "Menjaga dari apa? Itu yang mau aku tanyakan. Tapi Mbah Karto sudah lebih dulu bicara lagi, seolah pertanyaan itu memang nggak boleh ditanyakan."
         reuse: b034
         crop: detail
+        reuse_reason: same-shot-continuation
 
       - id: b039
         speaker: narrator
@@ -424,6 +433,7 @@ parts:   # 3-4 parts; each <= 2:55 (YouTube Shorts), first line = hook, last lin
         text: "Tapi lentera itu nggak belok ke arah rumahnya."
         reuse: b048
         crop: detail
+        reuse_reason: same-shot-continuation
         pause_after: 0.6
 
       - id: b050
@@ -457,6 +467,7 @@ parts:   # 3-4 parts; each <= 2:55 (YouTube Shorts), first line = hook, last lin
         text: "Dek, lihatin apa?"
         reuse: b053
         crop: wide
+        reuse_reason: same-shot-continuation
 
       - id: b055
         speaker: sekar
@@ -487,12 +498,14 @@ parts:   # 3-4 parts; each <= 2:55 (YouTube Shorts), first line = hook, last lin
         text: "Kagem Mas Juru Kunci. Mugi desa tetep slamet."
         reuse: b056
         crop: closeup_face
+        reuse_reason: same-shot-continuation
 
       - id: b058
         speaker: narrator
         text: "Artinya, buat Mas Juru Kunci, semoga desa tetap selamat. Semuanya mengucapkan kalimat yang sama. Aku mulai merasa seperti sedang disogok, untuk sesuatu yang aku sendiri nggak tahu apa."
         reuse: b056
         crop: wide
+        reuse_reason: same-shot-continuation
 
       - id: b059
         speaker: narrator
@@ -549,6 +562,7 @@ parts:   # 3-4 parts; each <= 2:55 (YouTube Shorts), first line = hook, last lin
         text: "Malam itu malam Jumat Kliwon. Aturan pertama. Jangan tidur sebelum ayam berkokok."
         reuse: b062
         crop: detail
+        reuse_reason: same-shot-continuation
 
       - id: b064
         speaker: narrator
@@ -585,6 +599,7 @@ parts:   # 3-4 parts; each <= 2:55 (YouTube Shorts), first line = hook, last lin
         text: "Sesaji. Masih baru. Dupanya bahkan masih menyala. Padahal di desa ini, katanya, cuma juru kunci yang boleh ke makam malam-malam."
         reuse: b067a
         crop: detail
+        reuse_reason: same-shot-continuation
 
       - id: b067c
         speaker: narrator
@@ -622,6 +637,7 @@ parts:   # 3-4 parts; each <= 2:55 (YouTube Shorts), first line = hook, last lin
         text: "Dek? Kok belum tidur?"
         reuse: b071
         crop: wide
+        reuse_reason: same-shot-continuation
 
       - id: b073
         speaker: sekar

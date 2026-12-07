@@ -161,7 +161,7 @@ def cmd_prompts(ep: Episode, args) -> None:
     out.write_text("\n".join(head + body + tail), encoding="utf-8")
     ok(f"{n} prompt ditulis ke {out.relative_to(ROOT)}")
     total_new = sum(1 for b in ep.beats if ep.needs_own_image(b))
-    total_reuse = sum(1 for b in ep.beats if b.reuse)
+    total_reuse = sum(1 for b in ep.beats if b.image_from)
     info(f"Gambar baru (Flow) episode ini: {total_new} · target {IMG_MIN}–{IMG_MAX} (sudut unik per beat, hindari reuse)")
     if total_reuse > 0:
         warn(f"{total_reuse} beat masih memakai `reuse`: ganti dengan sudut gambar baru agar tidak terasa slideshow")
@@ -206,14 +206,14 @@ def format_issues(ep: Episode) -> list[str]:
             if b.visual in ("black", "text_card") and not b.long_only and b is not bs[0]:
                 out.append(f"Part {pi + 1}: {b.key} = {b.visual} di tengah part (bikin swipe di Shorts/TikTok); "
                            "beri gambar baru, atau jadikan long_only kalau cuma untuk video panjang")
-        reuse_keys = [b.key for b in bs if b.reuse]
+        reuse_keys = [b.key for b in bs if b.image_from]
         if reuse_keys:
             out.append(f"Part {pi + 1}: {len(reuse_keys)} beat memakai `reuse` ({', '.join(reuse_keys[:5])}); "
                        "hindari pengulangan gambar zoom/pan, generate sudut baru (01, 02)")
         prev_src = None
         run_len = 0
         for b in bs:
-            src = b.reuse or b.key
+            src = b.image_from or b.key
             if src == prev_src:
                 run_len += 1
                 if run_len == 2:
@@ -285,6 +285,137 @@ def pose_issues(ep: Episode) -> list[str]:
     return errs
 
 
+# Continuity manifest (A09 / references/15-shared-schema.md §2). Errors fail `check`;
+# findings are warnings. Known gaps (C02/P1-6): characters defined in story.yaml whose
+# reference image file is still missing - warga, penunggu (no file) and lurah
+# (reference: None) - warn instead of failing until P1-6 closes the gap; every other
+# character without a reference image file is an error.
+KNOWN_MISSING_REFERENCES = frozenset({"warga", "penunggu", "lurah"})
+
+
+def _continuity_findings(ep: Episode) -> tuple[list[str], list[str]]:
+    """(errors, warnings) for the continuity manifest. See references/15-shared-schema.md §2."""
+    from .common import (DAY_TIMES, EYELINES, INTENTS, POSTURES, PROP_STATES, REVEAL_TYPES,
+                         SHOT_TYPES, TRANSITIONS)
+    errs, warns = [], []
+    prop_state: dict[str, str] = {}     # prop name -> last declared state
+    posture_state: dict[str, str] = {}  # character -> last declared posture
+    no_intent: list[str] = []
+    for b in ep.beats:
+        # (a) characters in scene: defined in story.yaml and have a reference image file
+        for name, _, _ in b.chars:
+            if name.lower() not in ep.characters:
+                errs.append(f"{b.key}: karakter '{name}' tidak ada di story.yaml")
+                continue
+            rel, exists = _ref_label(ep, name)
+            if not exists:
+                if name.lower() in KNOWN_MISSING_REFERENCES:
+                    warns.append(f"{b.key}: karakter '{name}' belum punya reference image "
+                                 f"({rel}) - gap dikenal C02, ditutup P1-6")
+                else:
+                    errs.append(f"{b.key}: karakter '{name}' tidak punya reference image ({rel})")
+        # wardrobe: {character: description} or "default"
+        w = b.wardrobe
+        if isinstance(w, dict):
+            for cname in w:
+                if str(cname).lower() not in ep.characters:
+                    errs.append(f"{b.key}: wardrobe untuk karakter '{cname}' yang tidak ada di story.yaml")
+        elif w is not None and str(w).strip().lower() != "default":
+            errs.append(f"{b.key}: wardrobe harus dict per karakter atau 'default', dapat: {w!r}")
+        # props: state transitions need an action or `transition: implied`
+        for p in b.props:
+            pname = str(p.get("name") or "").strip()
+            if not pname:
+                errs.append(f"{b.key}: props tanpa 'name'")
+                continue
+            state = str(p.get("state") or "").strip().lower()
+            if state and state not in PROP_STATES:
+                errs.append(f"{b.key}: prop '{pname}' state '{state}' tidak dikenal {PROP_STATES}")
+            owner = str(p.get("owner") or "").strip()
+            if owner and owner.lower() not in ("none", "unknown") and owner.lower() not in ep.characters:
+                errs.append(f"{b.key}: prop '{pname}' owner '{owner}' tidak ada di story.yaml")
+            if state:
+                prev = prop_state.get(pname)
+                if prev is not None and prev != state and not b.action and b.transition != "implied":
+                    errs.append(f"{b.key}: prop '{pname}' berubah state {prev} -> {state} tanpa action "
+                                "atau transition: implied")
+                prop_state[pname] = state
+        # posture: value in enum; a change without action/transition: implied is a finding
+        post = b.posture
+        if isinstance(post, dict):
+            items = list(post.items())
+        elif isinstance(post, str) and post.strip():
+            items = [(b.speaker, post)]
+        else:
+            items = []
+        for cname, val in items:
+            v = str(val or "").strip().lower()
+            if str(cname).lower() not in ep.characters:
+                errs.append(f"{b.key}: posture untuk karakter '{cname}' yang tidak ada di story.yaml")
+                continue
+            if v and v not in POSTURES:
+                errs.append(f"{b.key}: posture '{v}' untuk '{cname}' tidak dikenal {POSTURES}")
+                continue
+            if v:
+                prev = posture_state.get(str(cname).lower())
+                if prev is not None and prev != v and not b.action and b.transition != "implied":
+                    warns.append(f"{b.key}: posture '{cname}' berubah {prev} -> {v} tanpa action "
+                                 "atau transition: implied")
+                posture_state[str(cname).lower()] = v
+        # location_time: time must be a known value
+        lt = b.location_time
+        if lt.get("time") and str(lt["time"]).strip().lower() not in DAY_TIMES:
+            errs.append(f"{b.key}: location_time time '{lt['time']}' tidak dikenal {DAY_TIMES}")
+        # transition / shot_type / eyeline / intent: enum check; intent is mandatory per shot
+        if b.transition and b.transition not in TRANSITIONS:
+            errs.append(f"{b.key}: transition '{b.transition}' tidak dikenal {TRANSITIONS}")
+        if b.shot_type and b.shot_type not in SHOT_TYPES:
+            errs.append(f"{b.key}: shot_type '{b.shot_type}' tidak dikenal {SHOT_TYPES}")
+        if b.eyeline and b.eyeline not in EYELINES:
+            errs.append(f"{b.key}: eyeline '{b.eyeline}' tidak dikenal {EYELINES}")
+        if b.intent and b.intent not in INTENTS:
+            errs.append(f"{b.key}: intent '{b.intent}' tidak dikenal {INTENTS}")
+        if b.visual == "image" and not b.intent:
+            no_intent.append(b.key)
+        # reveal: a reveal_type other than none needs reveal_timing
+        if b.reveal_type and b.reveal_type not in REVEAL_TYPES:
+            errs.append(f"{b.key}: reveal_type '{b.reveal_type}' tidak dikenal {REVEAL_TYPES}")
+        elif b.reveal_type and b.reveal_type != "none" and not b.reveal_timing:
+            errs.append(f"{b.key}: reveal_type '{b.reveal_type}' tanpa reveal_timing")
+    if no_intent:
+        shown = ", ".join(no_intent[:5]) + (f" (+{len(no_intent) - 5} lagi)" if len(no_intent) > 5 else "")
+        warns.append(f"{len(no_intent)} beat bergambar tanpa intent (wajib per skema §2.9): {shown}")
+    # reuse: consecutive reuse and cross-location_time reuse need a recorded reason
+    for pi, part in enumerate(ep.parts):
+        prev_src = None
+        for b in ep.part_beats(pi):
+            src = b.image_from or b.key
+            if b.image_from and src == prev_src and not b.reuse_reason:
+                errs.append(f"{b.key}: reuse berurutan dari `{src}` tanpa reuse_reason tercatat")
+            if b.image_from:
+                src_beat = ep.by_key.get(src)
+                if src_beat is not None:
+                    lt_b, lt_s = b.location_time, src_beat.location_time
+                    diff = ((lt_b.get("time") and lt_s.get("time")
+                             and str(lt_b["time"]).lower() != str(lt_s["time"]).lower())
+                            or (lt_b.get("location") and lt_s.get("location")
+                                and str(lt_b["location"]).strip() != str(lt_s["location"]).strip()))
+                    if diff and not b.reuse_reason:
+                        errs.append(f"{b.key}: reuse `{src}` lintas location_time tanpa reuse_reason tercatat")
+            prev_src = src
+    return errs, warns
+
+
+def continuity_issues(ep: Episode) -> list[str]:
+    """Continuity-manifest errors: `check` fails on these (A09, plan §G P0-4)."""
+    return _continuity_findings(ep)[0]
+
+
+def continuity_warnings(ep: Episode) -> list[str]:
+    """Continuity-manifest findings that do not fail `check` (known gaps, missing intent)."""
+    return _continuity_findings(ep)[1]
+
+
 def cmd_check(ep: Episode, args) -> int:
     step(f"Cek aset {ep.slug} {ep.ep}")
     need = [b for b in ep.beats if ep.needs_own_image(b)]
@@ -322,7 +453,11 @@ def cmd_check(ep: Episode, args) -> int:
     if len(need) > IMG_MAX:
         warn(f"{len(need)} gambar baru > {IMG_MAX} (target {IMG_MIN}–{IMG_MAX}); pakai reuse + crop")
     pose_err = pose_issues(ep) + sound_issues(ep)
+    cont_err, cont_warn = _continuity_findings(ep)
+    print(f"  Kontinuitas: {len(cont_err)} error · {len(cont_warn)} temuan")
     for x in format_issues(ep):
+        warn(x)
+    for x in cont_warn:
         warn(x)
     o_err, o_warn = outline_issues(ep.slug, ep.number)
     for x in o_warn:
@@ -331,7 +466,9 @@ def cmd_check(ep: Episode, args) -> int:
         print(f"  ✗ {x}")
     for x in pose_err:
         print(f"  ✗ {x}")
-    if o_err or pose_err:
+    for x in cont_err:
+        print(f"  ✗ {x}")
+    if o_err or pose_err or cont_err:
         return 1
     if missing:
         print(f"\n  {len(missing)} gambar belum ada.")

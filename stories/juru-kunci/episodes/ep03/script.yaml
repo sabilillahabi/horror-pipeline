@@ -55,6 +55,7 @@ parts:
     speaker: narrator
     text: Semalaman aku duduk di depan kamarnya, berjaga. Lampu minyak di sampingku, kunci kuningan di tanganku. Aku nggak tidur. Nggak berani tidur. Setiap suara kecil membuatku menoleh.
     reuse: b107
+    reuse_reason: same-shot-continuation
     crop: wide
   - id: b109
     speaker: narrator
@@ -93,6 +94,7 @@ parts:
     speaker: narrator
     text: Dia berjalan melewati ruang tengah, membuka pintu depan, dan melangkah ke malam. Di tangannya, ada bungkusan kecil dari daun pisang. Aku nggak tahu kapan dia mengambilnya.
     reuse: b112
+    reuse_reason: same-shot-continuation
     crop: wide
   - id: b114
     speaker: narrator
@@ -122,6 +124,7 @@ parts:
     speaker: narrator
     text: Bayangan pohon itu menutupi jalan. Akar-akarnya menjalar ke mana-mana, seperti tangan yang memegang seluruh bukit.
     reuse: b117
+    reuse_reason: same-shot-continuation
     crop: wide
   - id: b119
     speaker: narrator
@@ -173,6 +176,7 @@ parts:
     speaker: narrator
     text: Lekukan itu panjangnya pas sebesar tusuk konde. Lebarnya pas sebesar telapak tanganku. Seperti lubang itu memang disiapkan untuk benda ini. Sudah lama. Menunggu.
     reuse: b123
+    reuse_reason: same-shot-continuation
     crop: detail
   - id: b125
     speaker: narrator
@@ -186,6 +190,7 @@ parts:
     speaker: narrator
     text: Tanahnya dingin. Dingin seperti tusuk konde itu. Waktu tanganku menyentuh tanah, aku merasa seperti ada yang memperhatikan dari atas pohon. Aku nggak berani mendongak.
     reuse: b125
+    reuse_reason: same-shot-continuation
     crop: closeup_face
     focus: [0.5, 0.5]
   - id: b127
@@ -213,11 +218,13 @@ parts:
     speaker: narrator
     text: Aku ingat perempuan berkebaya hijau itu. Dia selalu duduk di undakan gerbang, menunggu. Malam ini, undakan itu kosong. Dan justru itu yang paling menakutkan.
     reuse: b129
+    reuse_reason: same-shot-continuation
     crop: wide
   - id: b131
     speaker: narrator
     text: Jalan menurun itu licin oleh embun. Aku hampir terpeleset dua kali. Sekar berjalan seperti biasa saja, seolah tanah itu rata dan kering.
     reuse: b129
+    reuse_reason: same-shot-continuation
     crop: wide
   - id: b132
     speaker: narrator
@@ -256,6 +263,7 @@ parts:
     speaker: narrator
     text: Dia meletakkannya dengan gerakan yang sama persis. Lipatan daun yang sama. Ikatan yang sama. Susunan bunga yang sama dengan sesaji yang kutemukan malam pertama. Jemarinya nggak gemetar sama sekali.
     reuse: b134
+    reuse_reason: same-shot-continuation
     crop: wide
     vertical_crop_x: 0.68
   - id: b136
@@ -305,12 +313,14 @@ parts:
     speaker: sekar
     text: Mas... kok kita di sini? Aku... aku nggak ingat apa-apa.
     reuse: b142
+    reuse_reason: same-shot-continuation
     crop: closeup_face
     vertical_crop_x: 0.85
   - id: b144
     speaker: narrator
     text: Matanya terbuka, bingung, seperti baru bangun dari tidur panjang. Dia menatapku, menatap makam itu, lalu menatap tangannya sendiri yang masih memegang sisa bunga melati.
     reuse: b142
+    reuse_reason: same-shot-continuation
     crop: wide
   - id: b145
     speaker: narrator
@@ -364,6 +374,7 @@ parts:
     speaker: narrator
     text: Satu kalimat. Cuma satu. 'Yang memakai namanya bukan dia.'
     reuse: b149
+    reuse_reason: same-shot-continuation
     crop: detail
   - id: b151
     speaker: narrator
@@ -379,12 +390,14 @@ parts:
     speaker: mbah_karto
     text: Kakekmu menulis itu setelah dia sadar. Sumirah nggak pernah meminta apa-apa. Dia cuma menunggu.
     reuse: b151
+    reuse_reason: same-shot-continuation
     crop: closeup_face
     focus: [0.43, 0.48]
   - id: b153
     speaker: mbah_karto
     text: Yang bicara lewat adikmu bukan Sumirah. Ada sesuatu yang memakai namanya.
     reuse: b151
+    reuse_reason: same-shot-continuation
     crop: closeup_face
     focus: [0.43, 0.48]
   - id: b154
@@ -415,6 +428,7 @@ parts:
     speaker: narrator
     text: Waktu kusentuh, dia masih hangat. Seperti baru saja diletakkan. Seperti ada yang baru saja pergi dari situ.
     reuse: b157
+    reuse_reason: same-shot-continuation
     crop: detail
     pause_after: 1.0
   - id: b159

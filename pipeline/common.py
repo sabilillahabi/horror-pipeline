@@ -21,6 +21,22 @@ AUDIO_EXTS = (".mp3", ".wav", ".m4a", ".ogg", ".flac", ".aac")
 CROPS = ("wide", "closeup_face", "detail")
 VISUALS = ("image", "black", "text_card")
 EFFECTS = ("none", "phone", "echo", "whisper")
+
+# Continuity manifest (A09 / references/15-shared-schema.md §2): allowed values are LOCKED
+# cross-repo. A value outside these lists is an error in `check`.
+PROP_STATES = ("in-hand", "on-ground", "on-table", "worn", "missing", "hidden", "offered",
+               "open", "closed", "lit", "unlit", "damaged", "intact")
+POSTURES = ("standing", "sitting", "walking", "lying", "crouching", "kneeling", "leaning",
+            "running", "bowing", "reaching", "hugging")
+DAY_TIMES = ("day", "dusk", "night", "dawn")
+TRANSITIONS = ("cut", "fade", "dissolve", "match-cut", "implied", "none")
+SHOT_TYPES = ("establishing", "wide", "medium", "close-up", "extreme-close-up", "insert",
+              "over-the-shoulder")
+EYELINES = ("camera", "off-camera-left", "off-camera-right", "down", "up", "at-subject", "away")
+INTENTS = ("establish", "reveal", "reaction", "transition", "suspense-hold", "exposition",
+           "scare", "callback")
+REVEAL_TYPES = ("none", "turn-and-smile", "entrance", "object-reveal", "identity-reveal",
+                "name-reveal")
 SAMPLE_RATE = 48000
 
 DEFAULT_RENDER = {
@@ -306,6 +322,93 @@ class Beat:
         if isinstance(raw, (str, int)):
             raw = [raw]
         return [beat_key(x) for x in raw if str(x).strip()]
+
+    # -- continuity fields (A09 / references/15-shared-schema.md §2) -----------------
+    # All read from the raw beat dict; absent means "not declared" (defaults apply:
+    # wardrobe from story.yaml, prop state carried from the previous beat).
+    @property
+    def wardrobe(self):
+        """`wardrobe: {sekar: "mukena putih polos"}` or `"default"` (= story.yaml)."""
+        return self.raw.get("wardrobe")
+
+    @property
+    def props(self) -> list[dict]:
+        """`props: [{name, state, owner, location}]` (each entry a dict)."""
+        raw = self.raw.get("props") if self.raw else None
+        if not raw:
+            return []
+        if isinstance(raw, dict):
+            raw = [raw]
+        return [p for p in raw if isinstance(p, dict)]
+
+    @property
+    def location_time(self) -> dict:
+        """`location_time: {location, time}` (time: day | dusk | night | dawn)."""
+        raw = self.raw.get("location_time") if self.raw else None
+        if isinstance(raw, dict):
+            return raw
+        if isinstance(raw, str) and raw.strip():
+            return {"location": raw.strip()}
+        return {}
+
+    @property
+    def action(self) -> str:
+        """`action`: short verb phrase describing what happens in this beat."""
+        return str(self.raw.get("action") or "").strip()
+
+    @property
+    def transition(self) -> str:
+        """`transition`: cut | fade | dissolve | match-cut | implied | none."""
+        return str(self.raw.get("transition") or "").strip().lower()
+
+    @property
+    def shot_type(self) -> str:
+        return str(self.raw.get("shot_type") or "").strip().lower()
+
+    @property
+    def eyeline(self) -> str:
+        return str(self.raw.get("eyeline") or "").strip().lower()
+
+    @property
+    def intent(self) -> str:
+        """`intent`: mandatory per shot (schema §2.9); a missing intent is a check finding."""
+        return str(self.raw.get("intent") or "").strip().lower()
+
+    @property
+    def reveal_type(self) -> str:
+        """`reveal_type` (new) or legacy `reveal:` value (dict {type, timing} or plain string)."""
+        raw = self.raw.get("reveal_type")
+        if raw:
+            return str(raw).strip().lower()
+        rev = self.raw.get("reveal")
+        if isinstance(rev, dict):
+            return str(rev.get("type") or "").strip().lower()
+        if isinstance(rev, str):
+            return rev.split("@")[0].strip().lower()
+        return ""
+
+    @property
+    def reveal_timing(self) -> str:
+        """`reveal_timing` (new) or legacy `reveal:` timing (dict or `@ ...` suffix)."""
+        raw = self.raw.get("reveal_timing")
+        if raw:
+            return str(raw).strip()
+        rev = self.raw.get("reveal")
+        if isinstance(rev, dict):
+            return str(rev.get("timing") or "").strip()
+        if isinstance(rev, str) and "@" in rev:
+            return rev.split("@", 1)[1].strip()
+        return ""
+
+    @property
+    def posture(self):
+        """`posture`: {character: posture} or a plain posture string."""
+        return self.raw.get("posture")
+
+    @property
+    def reuse_reason(self) -> str:
+        """`reuse_reason`: why this beat intentionally reuses an identical image."""
+        return str(self.raw.get("reuse_reason") or "").strip()
 
 
 def id_number(bid) -> int | None:

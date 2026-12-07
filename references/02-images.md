@@ -84,3 +84,23 @@ contoh ep01 sebagai referensi di Flow. Nama file `thumb_epXX_16x9` dan `thumb_ep
 python horror.py import-flow <slug> <ep> <folder>   # → thumbnail/thumbnail_16x9.jpg (1280x720 <2MB) + thumbnail_9x16.jpg
 ```
 `thumbnail_9x16.jpg` adalah sumber judul semua cover part — judulnya harus bersih, di latar gelap.
+
+## 5. Checklist sebelum import (C06 - verifikasi sheet tokoh, M3)
+
+Tidak ada kode yang bisa memverifikasi aksi di UI Flow; checklist ini adalah perbaikannya.
+Kegagalan ep04 (gambar di-generate tanpa character sheet karena laporan tugas yang salah
+mengklaim Flow Characters kosong) adalah kegagalan verifikasi manusia, bukan bug kode.
+
+- Untuk setiap beat bertokoh, character sheet terpasang di Flow lewat tab **Characters** di
+  ingredients picker - bukan sidebar (sidebar bisa tampak kosong padahal sheet ada).
+- Operator memverifikasi **sendiri di picker** bahwa sheet terpasang sebelum generate.
+  Jangan percaya laporan tugas/browser bahwa Characters kosong - cek langsung.
+- Setelah generate, bandingkan gambar dengan reference sheet (wajah, baju, style) sebelum
+  import; gambar yang dibuat tanpa sheet = regenerate, bukan import.
+- Jalankan `python horror.py check <slug> <ep>` sebelum build: check memverifikasi
+  kontinuitas (karakter ada di `story.yaml` + reference image ada; perubahan state prop
+  punya `action` atau `transition: implied`; reuse berurutan / lintas `location_time`
+  punya `reuse_reason` tercatat). Build ditolak kalau check gagal.
+- Satu manifest kontinuitas per episode/shot: skema terkunci di `references/15-shared-schema.md`
+  (character, wardrobe, props state/owner/location, posture, location_time,
+  action/transition, shot_type, eyeline, intent, reveal_type/reveal_timing).

@@ -89,6 +89,7 @@ parts:
     speaker: narrator
     text: Dia tidak ingat. Atau dia berpura-pura tidak ingat. Dua-duanya sama menakutkannya.
     reuse: b008
+    reuse_reason: same-shot-continuation
     crop: closeup_face
     pause_after: 0.3
   - id: b010
@@ -207,11 +208,13 @@ parts:
     text: Warga menemukannya pagi-pagi, duduk di undakan, sudah dingin. Dan sejak malam itu, tidak ada
       lagi yang berani duduk di undakan itu.
     reuse: b023
+    reuse_reason: same-shot-continuation
     crop: wide
   - id: b024
     speaker: narrator
     text: Dan sejak itu, dia tidak pernah pergi. Empat puluh tahun, dia duduk di undakan yang sama.
     reuse: b023
+    reuse_reason: same-shot-continuation
     crop: wide
     pause_after: 0.3
   - id: b095
@@ -317,17 +320,20 @@ parts:
     text: Di atas halaman itu ada gambarnya. Perempuan berkebaya hijau. Dan di bawah gambar itu, namanya
       ditulis dengan tinta hitam. Sumirah.
     reuse: b035
+    reuse_reason: same-shot-continuation
     crop: detail
   - id: b037
     speaker: narrator
     text: Di bawah namanya, ada satu kalimat lagi. Ditulis dengan tinta yang lebih baru. Seperti baru
       ditulis semalam.
     reuse: b035
+    reuse_reason: same-shot-continuation
     crop: closeup_face
   - id: b038
     speaker: narrator
     text: Kembalikan tusuk konde di bawah beringin ketujuh sebelum ayam berkokok, atau dia mengambil gantinya.
     reuse: b035
+    reuse_reason: same-shot-continuation
     crop: detail
   - id: b039
     speaker: narrator
@@ -436,6 +442,7 @@ parts:
     text: Udara dari arah pohon itu dingin, padahal sore masih hangat. Aku tidak berani mendekat. Ada sesuatu
       di antara akar-akar itu yang terasa sedang memperhatikanku.
     reuse: b029
+    reuse_reason: same-shot-continuation
     crop: wide
   - id: b048
     speaker: narrator
@@ -449,6 +456,7 @@ parts:
     speaker: narrator
     text: Kali ini dia tidak menoleh waktu aku memanggil.
     reuse: b048
+    reuse_reason: same-shot-continuation
     crop: closeup_face
   - id: b053
     speaker: narrator
@@ -464,6 +472,7 @@ parts:
     text: Setiap suara kecil membuatku menoleh. Kayu berderit, angin di atap, langkahku sendiri di lantai.
       Semuanya terasa seperti tanda.
     reuse: b053
+    reuse_reason: same-shot-continuation
     crop: wide
   - id: b054
     speaker: narrator
