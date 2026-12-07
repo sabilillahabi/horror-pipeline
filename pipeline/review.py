@@ -19,7 +19,7 @@ from PIL import Image, ImageDraw, ImageFont
 from .common import (PART_MAX_S, ROOT, WPM_HIGH, WPM_LOW, Episode, PipelineError, fmt_ts, info, ok,
                      step)
 
-LUFS_TARGET, LUFS_TOL, TP_MAX = -14.0, 1.0, -1.0
+LUFS_TARGET, LUFS_TOL, TP_MAX = -14.0, 1.0, -1.5   # V3 A08: final file, LUFS -14 ±1, TP <= -1.5 dBTP
 BED_MAX_GAP, BED_MIN_GAP = 26.0, 12.0     # bed (music+ambience) in pauses vs voice during speech
 SHOT_WARN = 12.0
 SILENCE_DB, SILENCE_MIN = -50.0, 3.0
@@ -38,10 +38,15 @@ def _ff(args: list, cwd=None) -> str:
 
 # ------------------------------------------------------------------ checks
 def loudness(out: Path) -> dict:
+    """Integrated loudness + true peak of a finished file (ebur128). A file with no measurable
+    audio fails loudly (PipelineError) instead of passing silently or crashing on the parse."""
     s = _ff(["-i", out, "-map", "0:a", "-af", "ebur128=peak=true", "-f", "null", "-"])
     summ = s[s.rfind("Summary:"):]
+    m = re.search(r"I:\s*(-?[\d.]+) LUFS", summ)
+    if m is None:
+        raise PipelineError(f"loudness tidak bisa diukur (tidak ada trek audio?): {out}")
     g = lambda pat: float(re.search(pat, summ).group(1))  # noqa: E731
-    return {"I": g(r"I:\s*(-?[\d.]+) LUFS"), "LRA": g(r"LRA:\s*(-?[\d.]+) LU"),
+    return {"I": float(m.group(1)), "LRA": g(r"LRA:\s*(-?[\d.]+) LU"),
             "TP": g(r"Peak:\s*(-?[\d.]+|-inf) dBFS") if "Peak:" in summ else None}
 
 
@@ -592,7 +597,7 @@ def review(ep: Episode, manifest: Path | None = None) -> Path:
     l_ok = abs(L["I"] - LUFS_TARGET) <= LUFS_TOL
     tp_ok = L["TP"] is not None and L["TP"] <= TP_MAX
     (passes if l_ok else fixes).append(f"Loudness {L['I']:.1f} LUFS (target {LUFS_TARGET:.0f} ±{LUFS_TOL:.0f})")
-    (passes if tp_ok else fixes).append(f"True peak {L['TP']:.1f} dBTP (maks {TP_MAX:.0f})")
+    (passes if tp_ok else fixes).append(f"True peak {L['TP']:.1f} dBTP (maks {TP_MAX:.1f})")
 
     B = bed_gap(m)
     if B:
@@ -659,7 +664,7 @@ def review(ep: Episode, manifest: Path | None = None) -> Path:
          f"{len(m['segments'])} segmen · {len(m['shots'])} shot", ""]
     r += ["## Loudness", "",
           f"- Integrated: **{L['I']:.1f} LUFS** (target {LUFS_TARGET:.0f} ±{LUFS_TOL:.0f}) — {'OK' if l_ok else 'PERLU DIPERBAIKI'}",
-          f"- True peak: **{L['TP']:.1f} dBTP** (≤ {TP_MAX:.0f}) — {'OK' if tp_ok else 'PERLU DIPERBAIKI'}",
+          f"- True peak: **{L['TP']:.1f} dBTP** (≤ {TP_MAX:.1f}) — {'OK' if tp_ok else 'PERLU DIPERBAIKI'}",
           f"- LRA: {L['LRA']:.1f} LU", ""]
     r += ["## Bed (musik + ambience)", ""]
     if B:
