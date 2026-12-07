@@ -104,6 +104,7 @@ Aturan:
   `left` + `right` (lihat 02 bagian 1b). Salah tulis
   `center` padahal tokoh di kanan = tokoh terpotong di vertikal (kasus b071).
 - Beat `reuse` mewarisi tokoh dari beat sumber; tetap isi `characters_in_scene` kalau komposisinya beda. Kebijakan: `reuse` hanya dengan alasan naratif tercatat di beat (`reuse_reason`); tanpa alasan, generate gambar baru (SKILL.md: nol `reuse` zoom/pan).
+- **C04 klausul 1, beat card membenarkan kenapa adegannya tidak bisa dimainkan (keputusan V3).** Di script review, setiap beat `text_card` ditanya: kenapa adegan ini tidak bisa dimainkan sebagai gambar atau aksi? Kartu tanpa jawaban itu ditolak. Yang lolos: (a) penanda waktu, mis. lompat waktu, bukan adegan sehingga tidak ada yang bisa dimainkan; (b) teks yang isinya memang tulisan, mis. kalimat dari buku atau surat, kartu itu sendiri adalah isi tulisannya; (c) info meta, mis. kartu Bersambung + jadwal tayang. Kartu tidak boleh menggantikan adegan yang bisa dimainkan, adegan itu divisualisasikan. Pengecualian sempit: teks aturan atau kontrak yang harus dibaca penonton kata per kata boleh tampil sebagai kartu selama adegan penjelasannya tetap dimainkan di beat sekitarnya (tiga larangan ep01 b041/b042/b045, Mbah Karto menjelaskan di b040/b043/b044/b046).
 - Kalimat yang juga muncul sebagai `text_card` TIDAK diberi subtitle duplikat di trek subtitle utama (keputusan V3, C04 klausul 2, menggantikan aturan lama). Aksesibilitas disediakan lewat trek subtitle terpisah.
 
 ## File lain per episode
