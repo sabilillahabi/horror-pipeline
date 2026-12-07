@@ -1,0 +1,70 @@
+# 3D-blocking assembly config (P0-8, C01 slice 2).
+# Media lives OUTSIDE the repo (references/14-3d-blocking.md §6); the paths
+# below are workspace paths, referenced, never imported.
+# `clips` is generated from the external script's FINALS map
+# (assembly/assemble_ep01_remake.py — SUPERSEDED by pipeline/blocking.py).
+# Every image beat of the episode must be covered here (via its own key,
+# or via `image_from` for reuse beats); a missing entry is a build error.
+clips_dir: /home/hatch/workspace/juru-kunci-ep01-3d-blocking/clips
+stills_dir: /home/hatch/workspace/juru-kunci-ep01-3d-blocking/stills
+work_dir: /home/hatch/workspace/juru-kunci-ep01-3d-blocking/assembly/work/acceptance
+mix: /home/hatch/workspace/juru-kunci-ep01-3d-blocking/assembly/work/mix.wav
+clips:
+  b001: b001.mp4
+  b002: b002.mp4
+  b003: b003_v2.mp4
+  b005: b005.mp4
+  b006: b006_v2.mp4
+  b008: b008_v3.mp4
+  b010: b010_v2.mp4
+  b011: b011_v2.mp4
+  b012: b012.mp4
+  b013: b013_v2.mp4
+  b014: b014.mp4
+  b015: b015.mp4
+  b016: b016_v2.mp4
+  b018: b018.mp4
+  b018a: b018a.mp4
+  b018b: b018b.mp4
+  b018d: b018d_v2.mp4
+  b019: b019.mp4
+  b021: b021.mp4
+  b022: b022.mp4
+  b023: b023.mp4
+  b024: b024.mp4
+  b026: b026_v2.mp4
+  b026a: b026a.mp4
+  b026b: b026b.mp4
+  b028: b028.mp4
+  b029: b029.mp4
+  b030: b030.mp4
+  b032: b032.mp4
+  b033: b033.mp4
+  b034: b034.mp4
+  b037: b037.mp4
+  b038: b038.mp4
+  b039: b039.mp4
+  b044: b044.mp4
+  b048: b048.mp4
+  b050: b050.mp4
+  b051: b051.mp4
+  b052: b052.mp4
+  b053: b053.mp4
+  b055: b055.mp4
+  b055a: b055a.mp4
+  b055b: b055b.mp4
+  b056: b056.mp4
+  b059: b059.mp4
+  b060: b060.mp4
+  b061a: b061a.mp4
+  b061b: b061b.mp4
+  b062: b062.mp4
+  b064: b064.mp4
+  b066: b066.mp4
+  b067: b067.mp4
+  b067a: b067a.mp4
+  b067c: b067c.mp4
+  b069: b069.mp4
+  b071: b071.mp4
+  b073: b073.mp4
+  b074: b074.mp4

@@ -123,6 +123,13 @@ def main(argv=None) -> int:
     sp.add_argument("--by", default="Sabil", help="yang memutuskan (default: Sabil)")
     sp = add("verify-tts", "P0-1: verifikasi klip narasi vs naskah (Whisper) — gagal bila ada klip di-flag")
     sp.add_argument("--beats", help="hanya beat ini, mis. b008,b011")
+    sp = add("blocking", "P0-8: rakit klip 3D-blocking ke part vertikal (split/cover, tanpa freeze/replay)")
+    sp.add_argument("--part", default="1", help="nomor part (1-4), all, atau full")
+    sp.add_argument("--plan-only", action="store_true", help="hanya validasi rencana shot, tanpa render")
+    sp.add_argument("--verify-only", action="store_true", help="hanya verifikasi output yang sudah ada")
+    sp.add_argument("--mix", help="file mix episode (default: mix di blocking.yaml)")
+    sp.add_argument("--work-dir", help="folder kerja (default: work_dir di blocking.yaml)")
+    sp.add_argument("--force", action="store_true", help="render ulang semua segmen")
     sp = add("repace", "percepat klip TTS yang sudah ada (atempo, pitch tetap) tanpa request TTS baru")
     sp.add_argument("--tempo", type=float, default=1.2, help="faktor kecepatan (setelan ep01 final: 1.2)")
     sp.add_argument("--max-gap", type=float, default=0.8,
@@ -209,6 +216,9 @@ def main(argv=None) -> int:
         elif args.cmd == "verify-tts":
             from pipeline.tts import cmd_verify_tts
             cmd_verify_tts(ep, args)
+        elif args.cmd == "blocking":
+            from pipeline.blocking import cmd_blocking
+            cmd_blocking(ep, args)
         elif args.cmd == "covers":
             from pipeline.covers import cmd_covers
             cmd_covers(ep, args)

@@ -1,10 +1,11 @@
 # 14 - 3D Blocking Production Mode (V3, P0-7)
 
-Status: **Dokumen kerja C01 slice 1** - mendeskripsikan workflow 3D blocking seperti yang
-dipraktikkan di remake Juru Kunci Ep. 1 (Des 2026), bukan workflow ideal. Integrasi kode
-ke repo adalah P0-8 (`pipeline/blocking.py` / subcommand `horror.py`); dokumen ini
-hanya slice dokumentasi. Perubahan workflow dicatat lewat decision log
-`IMPROVEMENT_PLAN.md` dengan approval Sabil.
+Status: **Dokumen kerja C01** - mendeskripsikan workflow 3D blocking seperti
+yang dipraktikkan di remake Juru Kunci Ep. 1 (Des 2026). Integrasi kode ke
+repo SUDAH mendarat di P0-8 (`pipeline/blocking.py` / subcommand
+`horror.py blocking`, lihat §5); script assembly eksternal SUPERSEDED.
+Perubahan workflow dicatat lewat decision log `IMPROVEMENT_PLAN.md` dengan
+approval Sabil.
 
 Sumber praktik: `~/workspace/juru-kunci-ep01-3d-blocking/` (bukan checkout repo):
 6 file `.blend`, script `build_blocking*.py`, `shot-list.md`,
@@ -162,36 +163,83 @@ Aturan shot-list:
   dengan hero-frame/sheet untuk wajah, kostum, dan gaya. Klaim konsistensi
   wajah hanya dari character sheet saja tidak sah - buktikan per frame.
 
-## 5. Assembly (praktik saat ini + target integrasi)
+## 5. Assembly (repo, P0-8 — script eksternal SUPERSEDED)
 
-Praktik saat ini memakai script eksternal `assembly/assemble_ep01_remake.py`
-(439 baris) di folder kerja. Script itu mengimpor modul repo sendiri
-(`timeline.build_timeline`, `sound.mix`, `vertical.part_audio`,
-`fix_true_peak`, `write_ass`, `write_srt`, `render.xfade_join`,
-`visuals.text_card`, `channel.watermark`, `encode.clip_args`) dan hanya
-mengganti picture track dengan klip blocking. Ini adalah de facto reference
-implementation untuk C01 - tapi bukan bagian repo, tidak punya test, dan
-punya dua cacat yang sudah diungkapkan ke Bil:
+Sejak P0-8 (Des 2026), assembly blocking tinggal di repo:
+**`pipeline/blocking.py`** + subcommand **`horror.py blocking <story> <ep>
+--part N|all|full`**, konfigurasi di **`<episode>/blocking.yaml`**
+(`clips_dir`, `stills_dir`, `work_dir`, `mix`, `clips: {beat: file}`).
+Script eksternal `assembly/assemble_ep01_remake.py` (439 baris) di folder
+kerja **SUPERSEDED** dan tidak lagi dipakai — jangan jalankan, jangan
+divergensikan darinya; ia hanya arsip reference implementation. Media tetap
+di luar repo (§6); output acceptance run tinggal di `work_dir` (untuk ep01:
+`assembly/work/acceptance/`), BUKAN menimpa file final yang sudah ada
+(`assembly/out/ep01_remake_part*.mp4` + full tidak disentuh).
 
-- **Klip tetap 10 detik + freeze `tpad`.** Beat yang slot-nya lebih panjang
-  dari 10 detik membekukan frame terakhir (`tpad=stop_mode=clone`).
-  29 beat melebihi 10 detik; terburuk b038b (narasi 24,8 detik, freeze
-  ~16 detik) dan akhir Part 2 freeze 17 detik (03:33-03:50).
-- **Reuse beat memutar ulang klip sumber secara penuh** (bukan crop still
-  seperti mode serial).
+Perbedaan perilaku vs script eksternal (keduanya cacat lama yang sudah
+diungkapkan ke Bil, kini diperbaiki di repo):
 
-Fakta lain yang dipertahankan: crossfade 0,5 detik antar segmen; subtitle
-dari Whisper word timing pada mix final (288 cue, 96/98 beat Whisper-timed,
-2 fallback proporsional - b025, b057); mix 34 track di -14 LUFS;
-hook h02/h03/h04 di-voicing ulang karena audio aslinya hilang.
+- **Tidak ada freeze `tpad`.** Beat yang slot-nya lebih panjang dari klip
+  10 detik dipecah menjadi beberapa shot: klip menutupi awal slot, sisanya
+  ditutup Ken Burns cover dari blocking still beat itu (fallback still
+  `image_from`; maksimal 8 detik per cover shot, arah bergantian
+  `zoom_in` / `pan_right`). Beat tanpa cover material adalah BUILD ERROR,
+  bukan freeze diam-diam. Modul blocking tidak mengandung string `tpad`
+  sama sekali (dijaga test `tests/test_blocking.py`).
+- **Tidak ada replay klip identik.** Beat reuse memakai klip sumber dengan
+  transform `crop` dari `script.yaml` (wide = full frame + jendela waktu
+  akhir; closeup_face = jendela 9:16 atas 675x1200; detail = jendela tengah
+  540x960) — sumbernya sendiri memakai jendela awal. Kalau slot reuse
+  menutupi seluruh klip (jendela akhir mulai di 0 — frame yang sama dengan
+  awal head sumber), crop wide yang tertulis diubah jadi close-up
+  (`wide->closeup_face`, tercatat di note shot): b035, b058, b068. Rencana
+  shot menolak dua beat dengan shot yang sama persis, dan `check_replay`
+  memverifikasi pasangan berbagi-klip pada segmen hasil render
+  (frame-hash): FAIL kalau seluruh rentang sama persis ATAU kalau ada run
+  >= 4 detik gambar identik berurutan (run-2 lolos karena ekor cover-nya
+  beda meski 10 detik awalnya verbatim sama).
+- **Segmen seragam (warna + SAR).** Shot dirender per shot lalu digabung
+  jadi segmen; gabung HARUS re-encode lewat concat filter + normalisasi
+  warna `colorspace=iall=bt601-6-625:all=bt601-6-625:range=tv` dan
+  `setsar=1` — BUKAN stream-copy. Trim klip itu tv limited-range,
+  cover Ken Burns itu pc full-range (bt470bg) dari still JPEG, dan klip
+  sumber membawa SAR frame 1935:1936. Stream-copy mempertahankan
+  campuran itu di dalam satu file segmen; graph filter join lalu
+  reconfigure di tengah jalan dan membuang frame (run 3: join berhenti di
+  16,73 detik dari 193,33 detik; run 4: concat menolak SAR campuran).
+  Normalisasi membuat tiap frame segmen seragam tv/bt470bg + SAR 1:1
+  (frame tv tidak berubah nilainya, diff ~0,2; frame pc di-rescale ke tv,
+  diff ~11 — sesuai yang dimaksud). Cache segmen berversi (v3); ubah
+  normalisasi = naikkan versi supaya segmen lama di-build ulang.
 
-**Target integrasi (P0-8, bukan dokumen ini):** port orkestrasi assembly ke
-repo (`pipeline/blocking.py` / subcommand `horror.py blocking`), ganti
-logika 10-detik + freeze `tpad` dengan split/cover logic repo (atau
-ekuivalen blocking-aware), ganti jalur subtitle dengan A06, dan hilangkan
-replay klip identik. Sampai P0-8 mendarat, script eksternal tetap metode
-kerja yang berlaku dan didokumentasikan apa adanya - jangan ada divergensi
-diam-diam antara dokumen ini dan cara kerja nyata.
+Yang dipertahankan dari praktik lama: crossfade 0,5 detik antar segmen;
+subtitle dari measured Whisper word timing (A06, via `cues_report` P0-2,
+bukan `whisper_cues` script eksternal); mix 34 track di -14 LUFS
+(`part_audio` + `fix_true_peak`, P0-3); hook h02/h03/h04 di-voicing ulang
+karena audio aslinya hilang; segment cache berbasis (rencana shot +
+durasi) sehingga build bisa dilanjutkan setelah VM restart.
+
+**Bukti acceptance run (P0-8, run 6 — 7 Des 2026 ~23:00 WIB, GREEN):**
+Part 1 dirakit end-to-end dari fixture yang sudah ada (22 beat, 193,33
+detik) + verifikasi freeze (frame-diff padat, ambang still-run 2 detik —
+bukan ambang lama >= 5 detik), replay (frame-hash pasangan berbagi-klip),
+subtitle (timed % + fallback), dan loudness file final. Hasil terukur:
+`ep01_blocking_part1.mp4` 193,33 dtk, 305 kata, 94,7 wpm, 85,8 MB,
+1080x1920 30 fps, video 5800 frame; loudness I -13,9 LUFS, TP -1,9 dBTP,
+LRA 7,3 (cek independen ffmpeg loudnorm: -13,93 / -1,91 / 7,10);
+subtitle 63 cue, 100% Whisper-timed, 0 fallback; freeze segmen 87 dicek,
+max still-run 1,5 dtk; freeze file final 387 sampel, max run 0,5 dtk
+(2 run intentional di black/card beat dimaafkan: b004, b009); replay 35
+pasangan, 0 identik (max run 3 dtk, di bawah ambang 4 dtk). Ketujuh cek
+`verify_piece` PASS, termasuk `video_frames_complete` — durasi dibaca
+dari VIDEO stream, bukan container (run 3 lolos palsu karena container
+193,33 dtk berisi video 16,73 dtk). Laporan:
+`assembly/work/acceptance/acceptance_report.json`. File run 3 yang cacat
+diawetkan sebagai `assembly/work/acceptance/defective_part1_run3.mp4`
+(kontrol regresi test `verify_piece`).
+Kontrol regresi: segmen lama `seg_b026b.mp4` (freeze `tpad` ~13 detik) dan
+pasangan lama `seg_b018.mp4` vs `seg_b018c.mp4` (replay identik) HARUS
+tertangkap detektor — keduanya diuji di `tests/test_blocking.py`.
 
 ## 6. Media tinggal di luar repo
 
