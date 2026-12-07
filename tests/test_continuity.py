@@ -70,24 +70,48 @@ class ContinuityTest(unittest.TestCase):
     def test_clean_ep01_passes(self):
         ep = Episode("juru-kunci", "ep01")
         self.assertEqual(continuity_issues(ep), [])
-        # recorded open C02 gap (warga) warns, with its reason, not an error
-        self.assertTrue(any("warga" in w for w in continuity_warnings(ep)))
+        # C02 gap warga is closed (reference image landed 2026-12-08): no warning
+        self.assertFalse(any("warga" in w for w in continuity_warnings(ep)))
 
     def test_clean_ep04_passes(self):
         ep = Episode("juru-kunci", "ep04")
         self.assertEqual(continuity_issues(ep), [])
-        self.assertTrue(any("lurah" in w for w in continuity_warnings(ep)))
+        # C02 gap lurah is closed (reference image + story.yaml field, 2026-12-08)
+        self.assertFalse(any("lurah" in w for w in continuity_warnings(ep)))
 
-    def test_open_reference_gaps_are_recorded(self):
-        # P1-6: every open gap carries a non-empty reason and a Flow plan pointer,
-        # and names a character that exists in story.yaml (a stale/typo entry fails)
+    def test_all_reference_gaps_closed(self):
+        # C02/P1-6: all three gaps closed 2026-12-08 (Flow images landed in
+        # stories/juru-kunci/characters/); the dict stays empty until a new gap
+        # is recorded, and every character in story.yaml has its file present.
         from pipeline.prompts import OPEN_REFERENCE_GAPS
-        ep = Episode("juru-kunci", "ep01")
-        self.assertTrue(OPEN_REFERENCE_GAPS)
-        for name, gap in OPEN_REFERENCE_GAPS.items():
-            self.assertIn(name, ep.characters, name)
-            self.assertTrue(str(gap.get("reason") or "").strip(), name)
-            self.assertTrue(str(gap.get("plan") or "").strip(), name)
+        self.assertEqual(OPEN_REFERENCE_GAPS, {})
+        for name in ("warga", "penunggu", "lurah"):
+            self.assertTrue((self.story_dir / "characters" / f"{name}.png").exists(), name)
+
+    def test_recorded_gap_still_warns_not_errors(self):
+        # P1-6 mechanism, kept after the gaps closed: a missing reference that
+        # IS a recorded open gap warns (with its reason), it is not an error.
+        import pipeline.prompts as prompts
+        story_path = self.story_dir / "story.yaml"
+        data = yaml.safe_load(story_path.read_text(encoding="utf-8"))
+        data["characters"].append({
+            "name": "hantu_baru", "display_name": "Hantu Baru",
+            "character_block": "A ghost",
+            "reference": "characters/hantu_baru.png",
+        })
+        story_path.write_text(yaml.safe_dump(data, allow_unicode=True, sort_keys=False),
+                              encoding="utf-8")
+        old = prompts.OPEN_REFERENCE_GAPS
+        prompts.OPEN_REFERENCE_GAPS = {
+            "hantu_baru": {"reason": "test gap", "plan": "test"},
+        }
+        self.addCleanup(setattr, prompts, "OPEN_REFERENCE_GAPS", old)
+        def mutate(d):
+            _beat(d, "b002")["characters_in_scene"] = [{"name": "hantu_baru", "position": "center"}]
+        ep = self._temp_episode(mutate)
+        self.assertEqual(continuity_issues(ep), [])
+        self.assertTrue([w for w in continuity_warnings(ep)
+                         if "hantu_baru" in w and "test gap" in w], continuity_warnings(ep))
 
     def test_unrecorded_missing_reference_fails(self):
         # P1-6: a missing reference that is NOT a recorded open gap is an error

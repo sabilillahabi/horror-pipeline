@@ -308,23 +308,10 @@ def pose_issues(ep: Episode) -> list[str]:
 # remove its entry here: the check stops warning automatically once the file
 # exists, but a stale entry would hide that the gap is closed.
 # Flow plans: ~/workspace/ai-circle/p0-progress/p1-6-flow-plan.md
-OPEN_REFERENCE_GAPS = {
-    "warga": {
-        "reason": "no reference image was ever generated; ep01/ep02 beats use "
-                  "the character_block text only",
-        "plan": "p1-6-flow-plan.md (warga)",
-    },
-    "penunggu": {
-        "reason": "no reference image was ever generated; declared in story.yaml "
-                  "but not yet used in any beat of ep01-ep04",
-        "plan": "p1-6-flow-plan.md (penunggu)",
-    },
-    "lurah": {
-        "reason": "new character in ep04 with no reference field in story.yaml; "
-                  "its 9 beats use the character_block text only",
-        "plan": "p1-6-flow-plan.md (lurah)",
-    },
-}
+OPEN_REFERENCE_GAPS = {}  # all three gaps closed 2026-12-08: warga/penunggu/lurah
+# reference images generated in Flow (flow1, collection "Juru Kunci - Characters")
+# and landed in stories/juru-kunci/characters/; lurah also gained its
+# reference field in story.yaml the same day.
 
 
 def _continuity_findings(ep: Episode) -> tuple[list[str], list[str]]:

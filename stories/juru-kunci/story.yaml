@@ -39,6 +39,9 @@ gemini_voices:
   penunggu:
     voice: Alnilam
     style: "Makhluk tua yang sangat dalam dan berat, berbisik lambat, mengancam."
+  lurah:
+    voice: Charon
+    style: "Kepala desa Jawa usia sekitar 60 tahun, suara dalam dan berat, bicara pelan tapi berwibawa, logat Jawa, terdengar lelah dan bersalah seperti orang yang menyimpan rahasia puluhan tahun."
 
 characters:
   - name: narrator
@@ -61,7 +64,7 @@ characters:
 
   - name: sekar
     display_name: "Sekar"
-    character_block: "Young Javanese Indonesian woman, 19 years old, round soft face, long straight black hair in a single braid, wearing a cream-colored long-sleeve blouse and a brown batik skirt"
+    character_block: "Young Javanese Indonesian woman, 19 years old, warm tan skin, round soft face with a broader nose and full lips, round dark eyes, long straight black hair worn loose, wearing a cream-colored long-sleeve blouse and a brown batik skirt"
     reference: characters/sekar.png
     voice: id-ID-GadisNeural
     pitch: "+6Hz"
@@ -103,6 +106,15 @@ characters:
     pitch: "-25Hz"
     rate: "-25%"
     effect: whisper
+
+  - name: lurah
+    display_name: "Pak Lurah"
+    character_block: "Middle-aged Javanese Indonesian village head, around 60 years old, sun-darkened skin, short greying hair, wearing a formal dark batik shirt and black peci, calm and authoritative but weary, like a man carrying a decades-old secret"
+    reference: characters/lurah.png
+    voice: id-ID-ArdiNeural
+    pitch: "-10Hz"
+    rate: "-12%"
+    effect: none
 
 # final encode preset (2026-11-21: veryfast to make the upload deadline; 'medium' is the default)
 render:
