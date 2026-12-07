@@ -1,0 +1,230 @@
+# 14 - 3D Blocking Production Mode (V3, P0-7)
+
+Status: **Dokumen kerja C01 slice 1** - mendeskripsikan workflow 3D blocking seperti yang
+dipraktikkan di remake Juru Kunci Ep. 1 (Des 2026), bukan workflow ideal. Integrasi kode
+ke repo adalah P0-8 (`pipeline/blocking.py` / subcommand `horror.py`); dokumen ini
+hanya slice dokumentasi. Perubahan workflow dicatat lewat decision log
+`IMPROVEMENT_PLAN.md` dengan approval Sabil.
+
+Sumber praktik: `~/workspace/juru-kunci-ep01-3d-blocking/` (bukan checkout repo):
+6 file `.blend`, script `build_blocking*.py`, `shot-list.md`,
+`part2-blocking.md` / `part3-blocking.md` / `part4-blocking.md`, `stills/`
+(termasuk hero-frame), 208 klip, `assembly/assemble_ep01_remake.py`.
+Bukti kerja: 58 klip final (Part 1: 17, Part 2: 16, Part 3: 13, Part 4: 12),
+4 part + full 851,90 detik, I=-14,54 LUFS, TP=-1,32 dBTP.
+
+Mode ini TIDAK menggantikan mode serial Flow-stills + Ken Burns
+(`references/02`, `references/05`). Mode serial tetap berlaku untuk episode
+yang diproduksi tanpa blocking. Jangan mencampur kedua mode dalam satu
+episode tanpa keputusan tercatat.
+
+## 1. Alur kerja (8 langkah)
+
+| # | Langkah | Yang terjadi | Keluarannya |
+|---|---|---|---|
+| 1 | Story / script | `script.yaml` episode dikunci; beat, hook, dan cliffhanger mengikuti `references/01` dan `references/10`. | `script.yaml` approved |
+| 2 | Character / style lock | Character block `story.yaml` + style block verbatim ("Dark semi-realistic digital painting, muted colors, cinematic lighting.") + hero-frame per karakter (§3). | Character block, style block, hero-frame |
+| 3 | Audio & beat timing | TTS Gemini per beat, lock; durasi TTS nyata menjadi slot tiap beat (`pipeline/timeline.py`). Jangan memaksa tempo narasi agar sesuai aset pendek (A05). | WAV narasi + `timeline` |
+| 4 | Storyboard / 3D blocking | Scene Blender per lokasi (§2), kamera per beat, still Workbench 1080x1920. | `.blend` + `stills/<beat>.png` |
+| 5 | Shot list & asset generation | Shot list per beat (§4); generate video dari blocking still + hero-frame; ukur motion; verifikasi frame t=1/5/9. | Klip 1080x1920 24 fps |
+| 6 | Scene animation | Generator video (Flow image-to-video). Prompt gerak: satu gerakan kamera konkret + satu aksi karakter konkret; jangan buka dengan static lock; anti-warping di negative prompt. | Klip native + final |
+| 7 | Assembly / sound | Rakit klip ke slot beat + mix suara + subtitle dari Whisper word timing (A06) + watermark + encode (§5). | Part vertikal + long |
+| 8 | Technical + Creative QC | QC tiga lapis (§B `IMPROVEMENT_PLAN.md`); verifikasi side-by-side vs hero-frame/sheet sebelum acceptance (§6). | Report review, 0 NEEDS FIX |
+
+## 2. Blender blocking (aturan dari praktik)
+
+- **Satu scene per lokasi.** Lokasi yang berdekatan boleh jadi cluster dalam
+  satu file `.blend` dengan offset di sumbu X (praktik Part 2: 3 cluster -
+  makam x~0, teras joglo x~40, interior joglo x~80). Satu scene bukit makam
+  tidak bisa dipakai untuk semua lokasi; tiap lokasi baru butuh scene baru.
+- **Script build adalah sumber scene.** `build_blocking*.py` membangun scene
+  dari nol tiap run dan rerunnable; file `.blend` adalah hasil build, bukan
+  sumber. Fix memakai script `fix*.py` terpisah, bukan edit manual di
+  `.blend` yang tidak terlacak.
+- **Figur stand-in kapsul.** Tanpa wajah, tanpa jari. Tinggi: Bayu ~1,75 m,
+  Mbah Karto ~1,60 m membungkuk, warga ~1,65 m. Stand-in hanya menandai
+  posisi, skala, dan arah pandang - bukan identitas.
+- **Kamera melihat sepanjang sumbu +Y atau -Y, jangan +X.** Pelajaran b013
+  (fix4-fix6): kamera sepanjang +X memutar (roll) kamera ~45 derajat dan
+  sandaran kursi selalu menghalangi; rebuild cluster diputar 90 derajat
+  supaya kamera kembali melihat sepanjang +Y baru berhasil.
+- **Still Workbench 1080x1920, bukan EEVEE.** EEVEE dicoba untuk look malam
+  tapi terlalu lambat di VM ini (software GL, >6 menit/frame tanpa hasil);
+  Workbench merender 7 still dalam ~32 detik dan 13 still dalam ~55 detik,
+  dengan material digelapkan 0,5x. Blender 4.5.0 di
+  `~/workspace/tools/blender/blender-4.5.0-linux-x64/blender`.
+  Bila Blender gagal `libEGL.so.1` hilang (VM diganti), jalankan
+  `sudo apt-get update` lalu `sudo apt-get install -y libegl1` dulu.
+- **Tidak ada label teks/nama di still mana pun.** Label di still akan ikut
+  kegenerate ke video. Label hanya di file overview terpisah
+  (`stills/overview_labeled.png`), bukan di still shot.
+- **Still dicek sendiri sebelum generate.** Setiap still dilihat dan
+  diperbaiki dulu (posisi figur, kamera menembus figur, framing terlalu
+  dekat/jauh, lengan menggantung). Still yang rusak menghasilkan klip yang
+  rusak; jangan mengandalkan generator untuk memperbaiki komposisi.
+
+## 3. Hero-frame (metode referensi standar)
+
+Hero-frame adalah satu frame dari klip yang sudah disetujui, dipakai sebagai
+image input UTAMA untuk semua klip karakter itu berikutnya. Character sheet
+TIDAK dipakai sebagai image input di mode ini (sheet hanya pembanding saat
+verifikasi). Ini keputusan dari bukti, bukan preferensi: face-swap
+(InsightFace) GAGAL - wajah meleleh dari profil menunduk; GFPGAN GAGAL -
+hasil fotorealistik, bentrok dengan gaya lukisan, ada garis sambungan,
+~1 jam 50 menit per klip. Jangan coba keduanya lagi apa adanya.
+
+Hero-frame yang berlaku (di `stills/` folder kerja, bukan di repo):
+
+| File | Sumber | Untuk |
+|---|---|---|
+| `hero_bayu.png` (734.011 B) | frame t=5 `clips/b010.mp4` | Semua klip Bayu |
+| `hero_bayu_face.png` (660x1180) | crop wajah dari `hero_bayu.png` | Close-up ketat Bayu |
+| `hero_sekar.png` (378x672) | frame t=5 `clips/b016_native.mp4` | Semua klip Sekar |
+| `hero_sekar_face.png` (320x560) | crop wajah dari `hero_sekar.png` | Close-up ketat Sekar |
+| `hero_mbahkarto.png` (440x700) | frame t=5 `clips/b030_native.mp4` | Semua klip Mbah Karto |
+
+Aturan hero-frame (durable lessons, sudah terbukti):
+
+- **Sheet hanya mengunci ciri umum; wajah spesifik digambar ulang per klip.**
+  Character sheet sebagai image input saja TIDAK cukup untuk konsistensi
+  wajah. Bukti: v1 sheet-only - b011 tampak 35-40 tahun, b013 45-50 tahun;
+  v2 hero-frame - keduanya ~25 tahun, orang yang sama di semua frame cek.
+- **Hero-frame menangis membawa emosinya.** Frame yang menangis dipakai
+  sebagai input akan menghasilkan karakter menangis meski prompt bilang
+  tidak. Pilih hero-frame netral. Hindari kata pemicu emosi ekstrem di
+  prompt ("sad", "crying", "exhausted" tanpa penahan) - kata "sad" di b008
+  memicu tangisan; "exhausted" di b013 menua-kan Bayu ~10 tahun.
+- **Penahan umur dan rambut selalu dipakai.** Bayu: "Same young face,
+  25 years old, thin mustache, lean face, tired eyes". Sekar: "Same young
+  face, 19 years old" + "long straight black hair worn loose, not
+  braided" (rambut dikepang di b018/b018d v1 karena tidak ada penahan).
+- **Pakai hero-frame VERTIKAL untuk klip vertikal.** Semua character sheet
+  berukuran 1376x768 LANDSCAPE; sheet sebagai image input menarik output
+  jadi landscape (b016/b018d v1 native 1216x672). Solusi: hero-frame
+  vertikal sebagai input utama, sheet tidak dipakai sama sekali.
+- **Close-up ketat SELALU pakai hero-frame versi crop-wajah.** Latar
+  hero-frame utuh bisa bocor dan mendominasi awal klip (b026 v1: 3-4 detik
+  pertama di kantor karena latar hero_bayu bocor; blocking still close-up
+  memberi sinyal scene yang lemah). Perbaikan yang terbukti: crop hero ke
+  wajah saja + negasi latar eksplisit di prompt ("no office, no interior,
+  no meeting room, no bulletin board, no desk"). b026 v2 lolos dengan cara
+  ini.
+- **Tangan generator default tua/keriput.** Periksa tangan di frame cek;
+  jangan terima tangan keriput untuk karakter muda tanpa keputusan tercatat.
+- **Hero-frame baru dibuat dari klip yang sudah disetujui.** Pilih frame
+  yang wajahnya paling jelas, kepala utuh, tanpa teks/HP di frame
+  (contoh: b010 t=5 dipilih karena t=1 hanya belakang kepala dan t=7/t=9
+  ada layar HP). Bila karakter belum punya hero-frame, deskripsikan lewat
+  teks character_block dulu, lalu ekstrak hero-frame dari klip pertamanya
+  yang lolos (praktik Mbah Karto: b030 teks saja, lalu
+  `hero_mbahkarto.png` dari frame t=5 b030).
+
+## 4. Shot list (spesifikasi field)
+
+Tidak ada file template shot-list di repo. Shot list hidup sebagai field per
+beat di `script.yaml` + log kerja per episode (`shot-list.md` di folder
+kerja). Field kanonik didefinisikan di `references/15-shared-schema.md`
+§2.7-2.10; tabel ini adalah spesifikasi shot-list untuk mode blocking.
+
+| Field | Wajib? | Nilai |
+|---|---|---|
+| `beat` | Ya | ID beat dari `script.yaml` (mis. `b016`) |
+| `shot_type` | Opsional | `establishing` \| `wide` \| `medium` \| `close-up` \| `extreme-close-up` \| `insert` \| `over-the-shoulder` |
+| `eyeline` | Opsional | `camera` \| `off-camera-left` \| `off-camera-right` \| `down` \| `up` \| `at-subject` \| `away` |
+| `intent` | **Ya, per shot** | `establish` \| `reveal` \| `reaction` \| `transition` \| `suspense-hold` \| `exposition` \| `scare` \| `callback`. Shot tanpa intent adalah temuan Creative QC. `suspense-hold` adalah intent yang sah untuk intentional hold (A04). |
+| `reveal_type` | Wajib bila ada reveal | `none` \| `turn-and-smile` \| `entrance` \| `object-reveal` \| `identity-reveal` \| `name-reveal` |
+| `reveal_timing` | Wajib bila `reveal_type` bukan `none` | Posisi beat / timestamp saat reveal terjadi (mis. `reveal_timing: "b018 @ 01:02"`) |
+| `camera_move` | Ya | Satu gerakan kamera konkret (mis. slow push-in, drift ke kanan, hold). Bukan "static". |
+| `character_action` | Ya | Satu aksi karakter konkret (mis. menoleh melewati bahu, meletakkan bungkusan di meja). |
+| `inputs` | Ya | Blocking still + hero-frame yang dipakai (mis. `stills/b016.png` + `hero_sekar.png`) |
+| `negative_prompt` | Ya | Anti-warping + negasi latar/teks yang relevan (mis. "no text on screen", "no office") |
+
+Aturan shot-list:
+
+- **Satu beat boleh dipecah menjadi beberapa shot** (mis. wide ke medium
+  untuk beat panjang, per logika split `render.py`). Pecahan itu tetap satu
+  beat, bukan reuse.
+- **Reveal (C03): kamera tidak membocorkan informasi sebelum dramatic
+  beat.** Contoh kerja: Sumirah dishot dari belakang sampai menoleh dan
+  senyum (`reveal_type: turn-and-smile`); jangan orbit memperlihatkan
+  wajah sebelum menoleh. Final Part 1 remake sudah mengeksekusi reveal
+  ini (dipuji Agoy) - C03 adalah lock-in, bukan perbaikan.
+- **Generator mengarang teks di layar meski prompt bilang "No text".**
+  Kasus terbukti: "Ibu Sari" di layar HP b010 v1, "Jakarta" di b010 v2,
+  "00:07" merah di b001. Untuk shot layar HP, pertimbangkan framing layar
+  tidak terbaca / HP menghadap menjauh, atau terima teks kecil yang bukan
+  nama orang hanya dengan keputusan Bil tercatat. Jangan pernah mengklaim
+  "no text" tanpa memeriksa frame.
+- **Ukur motion, jangan kira-kira.** Frame-diff central region, sampling
+  0,5 detik; ambang stills ~10 gray/detik (pengalaman praktik: klip nyata
+  8,5-55,2 gray/detik). Klip di bawah ambang adalah still, bukan animasi.
+- **Verifikasi frame t=1/5/9 sebelum acceptance.** Bandingkan side-by-side
+  dengan hero-frame/sheet untuk wajah, kostum, dan gaya. Klaim konsistensi
+  wajah hanya dari character sheet saja tidak sah - buktikan per frame.
+
+## 5. Assembly (praktik saat ini + target integrasi)
+
+Praktik saat ini memakai script eksternal `assembly/assemble_ep01_remake.py`
+(439 baris) di folder kerja. Script itu mengimpor modul repo sendiri
+(`timeline.build_timeline`, `sound.mix`, `vertical.part_audio`,
+`fix_true_peak`, `write_ass`, `write_srt`, `render.xfade_join`,
+`visuals.text_card`, `channel.watermark`, `encode.clip_args`) dan hanya
+mengganti picture track dengan klip blocking. Ini adalah de facto reference
+implementation untuk C01 - tapi bukan bagian repo, tidak punya test, dan
+punya dua cacat yang sudah diungkapkan ke Bil:
+
+- **Klip tetap 10 detik + freeze `tpad`.** Beat yang slot-nya lebih panjang
+  dari 10 detik membekukan frame terakhir (`tpad=stop_mode=clone`).
+  29 beat melebihi 10 detik; terburuk b038b (narasi 24,8 detik, freeze
+  ~16 detik) dan akhir Part 2 freeze 17 detik (03:33-03:50).
+- **Reuse beat memutar ulang klip sumber secara penuh** (bukan crop still
+  seperti mode serial).
+
+Fakta lain yang dipertahankan: crossfade 0,5 detik antar segmen; subtitle
+dari Whisper word timing pada mix final (288 cue, 96/98 beat Whisper-timed,
+2 fallback proporsional - b025, b057); mix 34 track di -14 LUFS;
+hook h02/h03/h04 di-voicing ulang karena audio aslinya hilang.
+
+**Target integrasi (P0-8, bukan dokumen ini):** port orkestrasi assembly ke
+repo (`pipeline/blocking.py` / subcommand `horror.py blocking`), ganti
+logika 10-detik + freeze `tpad` dengan split/cover logic repo (atau
+ekuivalen blocking-aware), ganti jalur subtitle dengan A06, dan hilangkan
+replay klip identik. Sampai P0-8 mendarat, script eksternal tetap metode
+kerja yang berlaku dan didokumentasikan apa adanya - jangan ada divergensi
+diam-diam antara dokumen ini dan cara kerja nyata.
+
+## 6. Media tinggal di luar repo
+
+- File `.blend`, build script, still, hero-frame, dan klip tinggal di
+  folder kerja `~/workspace/juru-kunci-ep01-3d-blocking/` (dan Drive),
+  direferensikan lewat path, JANGAN diimpor ke repo. Media besar bukan
+  konten repo; jangan commit rahasia, token, atau file media besar yang
+  tidak dibutuhkan.
+- Folder Drive: klip `1e5C_FloFjrXDPm6YsTQMS6WgPFhA967L` (subfolder per
+  part), hasil rakitan `1v2lq-3eycFNTXmt6JtWMBQenPN7fLBt9`.
+- Eksperimen yang gagal tidak diimpor: folder `faceswap/` (InsightFace
+  meleleh, GFPGAN bentrok gaya) tinggal di folder kerja sebagai arsip.
+
+## 7. Peta file (folder kerja)
+
+| File | Isi |
+|---|---|
+| `blocking_cold_open.blend`, `blocking_part1.blend`, `blocking_part1_remainder.blend`, `blocking_part2.blend`, `blocking_part3.blend`, `blocking_part4.blend` | Scene blocking per part/lokasi |
+| `build_blocking*.py`, `fix*.py`, `render_b003_v2.py` | Script bpy build/fix (sumber scene) |
+| `stills/<beat>.png` | Still Workbench 1080x1920 per beat |
+| `stills/hero_*.png` | Hero-frame (§3) |
+| `stills/overview_labeled.png` | Wide shot berlabel (bukan still shot) |
+| `clips/<beat>.mp4`, `clips/*_native.mp4` | Klip final 1080x1920 + native 704x1248 |
+| `assembly/assemble_ep01_remake.py` | Script rakitan eksternal (§5) |
+| `shot-list.md` | Log kerja per shot + verifikasi (bukan template) |
+| `part2-blocking.md`, `part3-blocking.md`, `part4-blocking.md` | Log blocking per part |
+| `check_clip.py`, `frames_check/` | Tool cek motion/frame klip |
+
+## 8. Bukan ruang lingkup dokumen ini
+
+- Integrasi kode blocking ke repo (P0-8).
+- Mode serial Flow-stills + Ken Burns (`references/02`, `references/05`).
+- Automated face-consistency scoring atau lip-sync otomatis - tidak ada
+  tool-nya; hero-frame + verifikasi manusia adalah metode terbukti (P2-2).
+- Perbaikan video test (Kopi Pahit Pos Ronda, Juru Kunci Ep. 1 Remake) -
+  dilarang founder decision; keduanya hanya regression case.

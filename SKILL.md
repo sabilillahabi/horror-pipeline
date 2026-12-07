@@ -25,6 +25,29 @@ Semua path di bawah relatif ke folder skill ini (`$SKILL`), mis. `~/workspace/sk
 5. Output selalu dua orientasi dari gambar 16:9 yang sama: part vertikal 1080x1920 dan video panjang 1920x1080.
    Jangan pernah generate gambar 9:16 terpisah — versi vertikal dipotong dari 16:9 secara otomatis.
 
+## Mode 3D blocking (`references/14-3d-blocking.md`)
+Dipakai untuk episode yang diproduksi dengan Blender blocking + video
+generate (mode blocking), bukan mode serial Flow-stills + Ken Burns di atas.
+Alur: story/script → character/style lock → audio & beat timing →
+storyboard/3D blocking → shot list & asset generation → scene animation →
+assembly/sound → Technical + Creative QC. Detail lengkap + aturan durable
+lessons ada di `references/14-3d-blocking.md`.
+- Scene Blender per lokasi, kamera melihat sepanjang sumbu +Y/-Y (jangan
+  +X); still Workbench 1080x1920 (EEVEE terlalu lambat di VM ini); tanpa
+  label teks di still mana pun.
+- Hero-frame adalah metode referensi standar: frame dari klip yang sudah
+  disetujui jadi image input utama + blocking still; character sheet TIDAK
+  dipakai sebagai image input di mode ini. Close-up ketat selalu pakai
+  hero-frame versi crop-wajah + negasi latar eksplisit.
+- Shot list: `intent` wajib per shot; `reveal_type`/`reveal_timing` wajib
+  bila ada reveal (C03, contoh kerja Sumirah menoleh dan senyum).
+- Rakitannya masih script eksternal `assembly/assemble_ep01_remake.py`
+  (klip tetap 10 detik + freeze `tpad`, reuse memutar ulang klip penuh) -
+  integrasi ke repo adalah P0-8, bukan pekerjaan dokumen ini.
+- File `.blend`, still, hero-frame, dan klip tinggal di folder kerja
+  (`~/workspace/juru-kunci-ep01-3d-blocking/`) dan Drive, direferensikan
+  lewat path, JANGAN diimpor ke repo.
+
 ## Format (diperbarui 3 Des 2026) — patuhi tanpa diminta
 - Panjang cerita: 1 jilid = 4 episode (1 bulan; Juru Kunci jilid 1 = 6), nomor episode mulai lagi dari 1 tiap jilid (jilid baru = folder `stories/<slug>-jilid2/`), penonton tidak pernah diberi
   tahu posisi dalam jilid (hanya "Eps N" dan "Part N/M"); outline wajib di `stories/<slug>/outline.yaml` (10).
