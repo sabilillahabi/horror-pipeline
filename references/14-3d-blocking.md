@@ -32,18 +32,20 @@ Mode ini adalah SATU-SATUNYA mode produksi. Jangan mencampur mode lain
 dalam satu episode tanpa keputusan Bil tercatat. Episode stills lama
 (ep02/ep03/ep04) tetap seperti adanya; remake adalah jalur produksi aktif.
 
+**Standar aktif 9 Des 2026:** `rules/cinematography.md` dan `rules/editorial-pacing.md` mengatur keputusan shot dan editing. Source 10 detik bukan durasi editorial. Ketentuan lama tentang fixed motion, fixed beat/clip, overflow cover dan cut mekanis tunduk pada standar tersebut. Deskripsi teknis di §5 tetap sebagai catatan kemampuan kode, bukan izin memakai fallback cover.
+
 ## 1. Alur kerja (8 langkah)
 
 | # | Langkah | Yang terjadi | Keluarannya |
 |---|---|---|---|
 | 1 | Story / script | `script.yaml` episode dikunci; beat, hook, dan cliffhanger mengikuti `references/01` dan `references/10`. | `script.yaml` approved |
 | 2 | Character / style lock | Character block `story.yaml` + style block verbatim ("Dark semi-realistic digital painting, muted colors, cinematic lighting.") + hero-frame per karakter (§3). | Character block, style block, hero-frame |
-| 3 | Audio & beat timing | TTS Gemini per beat, lock; durasi TTS nyata menjadi slot tiap beat (`pipeline/timeline.py`). Jangan memaksa tempo narasi agar sesuai aset pendek (A05). | WAV narasi + `timeline` |
+| 3 | Audio & beat timing | Visual feasibility, master references, spatial dan prop lock sebelum audio lock; TTS Gemini per beat; durasi TTS nyata menjadi dasar coverage (`pipeline/timeline.py`). Jangan memaksa tempo narasi agar sesuai aset pendek (A05). | WAV narasi + `timeline` |
 | 4 | Storyboard / 3D blocking | Scene Blender per lokasi (§2), kamera per beat, still Workbench 1080x1920. | `.blend` + `stills/<beat>.png` |
-| 5 | Shot list & asset generation | Shot list per beat (§4); generate video dari blocking still + hero-frame dengan generator video Muse (maks 6 klip/ronde, klip bisu, native ~704x1248 24 fps 10,0 dtk, upscale lanczos ke 1080x1920); ukur motion; verifikasi frame t=1/5/9. | Klip 1080x1920 24 fps |
-| 6 | Scene animation | Generator video Muse. Prompt gerak: satu gerakan kamera konkret + satu aksi karakter konkret; jangan buka dengan static lock; anti-warping di negative prompt. | Klip native + final |
+| 5 | Shot list & asset generation | Shot list fleksibel (§4); prove critical actions/payoff sebelum bulk generation; generate video dari blocking still + hero-frame dengan generator video Muse (maks 6 klip/ronde, klip bisu, native ~704x1248 24 fps 10,0 dtk, upscale lanczos ke 1080x1920); ukur motion; verifikasi frame t=1/5/9. | Klip 1080x1920 24 fps |
+| 6 | Scene animation | Generator video Muse. Prompt gerak: concise state lock, aksi relevan, camera/focus treatment yang termotivasi (static sah), anti-warping. | Klip native + final |
 | 7 | Assembly / sound | Rakit klip ke slot beat + mix suara + subtitle dari Whisper word timing (A06) + watermark + encode (§5). | Part vertikal + long vertikal + long 16:9 (§9) |
-| 8 | Technical + Creative QC | QC tiga lapis (§B `IMPROVEMENT_PLAN.md`); verifikasi side-by-side vs hero-frame/sheet sebelum acceptance (§6). | Report review, 0 NEEDS FIX |
+| 8 | Technical + Creative QC | QC tiga lapis (§B `IMPROVEMENT_PLAN.md`); verifikasi side-by-side, source dan final playback dengan audio dan visual-only sebelum maker acceptance; independent QC + ACC founder. | Report review, 0 NEEDS FIX |
 
 ## 2. Blender blocking (aturan dari praktik)
 
@@ -148,21 +150,16 @@ kerja). Field kanonik didefinisikan di `references/15-shared-schema.md`
 | `intent` | **Ya, per shot** | `establish` \| `reveal` \| `reaction` \| `transition` \| `suspense-hold` \| `exposition` \| `scare` \| `callback`. Shot tanpa intent adalah temuan Creative QC. `suspense-hold` adalah intent yang sah untuk intentional hold (A04). |
 | `reveal_type` | Wajib bila ada reveal | `none` \| `turn-and-smile` \| `entrance` \| `object-reveal` \| `identity-reveal` \| `name-reveal` |
 | `reveal_timing` | Wajib bila `reveal_type` bukan `none` | Posisi beat / timestamp saat reveal terjadi (mis. `reveal_timing: "b018 @ 01:02"`) |
-| `camera_move` | Ya | Satu gerakan kamera konkret (mis. slow push-in, drift ke kanan, hold). Bukan "static". |
-| `character_action` | Ya | Satu aksi karakter konkret (mis. menoleh melewati bahu, meletakkan bungkusan di meja). |
+| `camera_move` | Ya | Satu treatment kamera/fokus konkret sesuai intent, termasuk static locked-off / hold. |
+| `character_action` | Ya | Aksi konkret bila ada; prop/environment shot boleh tanpa karakter, intentional hold dicatat. |
 | `inputs` | Ya | Blocking still + hero-frame yang dipakai (mis. `stills/b016.png` + `hero_sekar.png`) |
 | `negative_prompt` | Ya | Anti-warping + negasi latar/teks yang relevan (mis. "no text on screen", "no office") |
 
 Aturan shot-list:
 
-- **Satu beat boleh dipecah menjadi beberapa shot** (mis. wide ke medium
-  untuk beat panjang, per logika split `render.py`). Pecahan itu tetap satu
-  beat, bukan reuse.
-- **Prompt gerak dalam BAHASA INGGRIS (Bil, 8 Des 2026).** Prompt detail berbahasa Inggris: deskripsi FULL
-  state, satu gerakan kamera konkret + satu aksi karakter konkret, anti-warping di negative prompt. Kosakata
-  Indonesia tidak lengkap dan bikin generator salah paham.
-- **Jangan kebanyakan over-the-shoulder (Bil, 8 Des 2026).** Variasikan angle dan skala shot antar beat;
-  dua beat dengan aksi yang sama (mis. tokoh mengangkat foto) tidak boleh punya framing yang sama.
+- **Coverage fleksibel:** satu beat dapat memakai beberapa shot; satu shot boleh melintasi beberapa beat jika continuity mendukung. Catat source in/out, final interval, intent, reveal cue dan transition di shot list/edit log existing. Jangan mengarang field config baru.
+- **Prompt gerak bahasa Inggris:** ikuti `rules/motion-prompts.md` untuk concise FULL state lock, aksi relevan, kamera/fokus termotivasi dan anti-warping.
+- **Jangan monoton:** gunakan shot scale, angle dan camera treatment sesuai intent; OTS bukan default. Framing ulang sah untuk callback/perbandingan yang disengaja.
 - **Beat cermin harus terbaca sebagai CERMIN (Bil, 8 Des 2026).** Kaca reflektif dengan pantulan di
   dalamnya, punggung/bahu tokoh di foreground, bukan foto berbingkai di dinding (Foto Keluarga b12).
 - **Aksi dan ekspresi karakter harus cocok dengan narasi dan nyambung dengan klip sebelumnya
@@ -205,19 +202,7 @@ di-pillarbox, selebihnya jalur yang sama.
 Perbedaan perilaku vs script eksternal (keduanya cacat lama yang sudah
 diungkapkan ke Bil, kini diperbaiki di repo):
 
-- **Tidak ada freeze `tpad`.** Beat yang slot-nya lebih panjang dari klip
-  10 detik dipecah menjadi beberapa shot: klip menutupi awal slot, sisanya
-  ditutup Ken Burns cover dari blocking still beat itu (fallback still
-  `image_from`; maksimal 8 detik per cover shot, arah bergantian
-  `zoom_in` / `pan_right`). Beat tanpa cover material adalah BUILD ERROR,
-  bukan freeze diam-diam. Modul blocking tidak mengandung string `tpad`
-  sama sekali (dijaga test `tests/test_blocking.py`).
-- **Tidak ada cover freeze + zoom/pan (Bil, 8 Des 2026).** Cover Ken Burns di atas DILARANG untuk produksi
-  baru: frame diam yang di-zoom/pan terasa seperti gambar beku dan Bil tidak sepakat memakainya (Foto
-  Keluarga: 18 detik cover di b06/b08/b10/b13). Slot lebih panjang dari 10 detik WAJIB dipecah jadi dua klip
-  asli (split: klip + klip, hard cut). Catatan implementasi: jalur cover di `pipeline/blocking.py` masih ada
-  dan harus diubah jadi split-only sebagai follow-up; sampai itu mendarat, produksi baru WAJIB merencanakan
-  klip kedua untuk slot di atas 10 detik dan tidak boleh mengandalkan cover.
+- **Tidak ada freeze `tpad`.** Kode legacy dapat mengisi overflow dengan Ken Burns cover dari still/frame terakhir; lihat riwayat C01 dan fix 7a06f8c. **Fallback ini DILARANG untuk produksi baru** (Bil, 8 Des 2026). Rencanakan cukup motion footage, pilih trim/in/out dan pecahan shot sesuai intent, verifikasi nol cover. Split-only, arbitrary offsets, cross-beat coverage dan transisi fleksibel tidak diasumsikan sudah diimplementasi; gunakan workflow existing yang teruji atau selesaikan blocker secara minimal. Jangan memotong narasi, loop, freeze atau stretch agar muat.
 - **Tidak ada replay klip identik.** Beat reuse memakai klip sumber dengan
   transform `crop` dari `script.yaml` (wide = full frame + jendela waktu
   akhir; closeup_face = jendela 9:16 atas 675x1200; detail = jendela tengah
@@ -244,7 +229,7 @@ diungkapkan ke Bil, kini diperbaiki di repo):
   diff ~11 — sesuai yang dimaksud). Cache segmen berversi (v3); ubah
   normalisasi = naikkan versi supaya segmen lama di-build ulang.
 
-Yang dipertahankan dari praktik lama: crossfade 0,5 detik antar segmen;
+Catatan implementasi lama: crossfade 0,5 detik antar segmen (bukan kewajiban kreatif; pilih hard cut atau transisi lain yang didukung dan tervalidasi sesuai intent);
 subtitle dari measured Whisper word timing (A06, via `cues_report` P0-2,
 bukan `whisper_cues` script eksternal); mix 34 track di -14 LUFS
 (`part_audio` + `fix_true_peak`, P0-3); hook h02/h03/h04 di-voicing ulang
