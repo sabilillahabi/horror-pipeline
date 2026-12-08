@@ -42,7 +42,7 @@ dalam satu episode tanpa keputusan Bil tercatat. Episode stills lama
 | 4 | Storyboard / 3D blocking | Scene Blender per lokasi (§2), kamera per beat, still Workbench 1080x1920. | `.blend` + `stills/<beat>.png` |
 | 5 | Shot list & asset generation | Shot list per beat (§4); generate video dari blocking still + hero-frame dengan generator video Muse (maks 6 klip/ronde, klip bisu, native ~704x1248 24 fps 10,0 dtk, upscale lanczos ke 1080x1920); ukur motion; verifikasi frame t=1/5/9. | Klip 1080x1920 24 fps |
 | 6 | Scene animation | Generator video Muse. Prompt gerak: satu gerakan kamera konkret + satu aksi karakter konkret; jangan buka dengan static lock; anti-warping di negative prompt. | Klip native + final |
-| 7 | Assembly / sound | Rakit klip ke slot beat + mix suara + subtitle dari Whisper word timing (A06) + watermark + encode (§5). | Part vertikal + long |
+| 7 | Assembly / sound | Rakit klip ke slot beat + mix suara + subtitle dari Whisper word timing (A06) + watermark + encode (§5). | Part vertikal + long vertikal + long 16:9 (§9) |
 | 8 | Technical + Creative QC | QC tiga lapis (§B `IMPROVEMENT_PLAN.md`); verifikasi side-by-side vs hero-frame/sheet sebelum acceptance (§6). | Report review, 0 NEEDS FIX |
 
 ## 2. Blender blocking (aturan dari praktik)
@@ -187,7 +187,9 @@ kerja **SUPERSEDED** dan tidak lagi dipakai — jangan jalankan, jangan
 divergensikan darinya; ia hanya arsip reference implementation. Media tetap
 di luar repo (§6); output acceptance run tinggal di `work_dir` (untuk ep01:
 `assembly/work/acceptance/`), BUKAN menimpa file final yang sudah ada
-(`assembly/out/ep01_remake_part*.mp4` + full tidak disentuh).
+(`assembly/out/ep01_remake_part*.mp4` + full tidak disentuh). Long 16:9
+adalah varian dari long vertikal (`--part full16x9`, §9): segmen yang sama
+di-pillarbox, selebihnya jalur yang sama.
 
 Perbedaan perilaku vs script eksternal (keduanya cacat lama yang sudah
 diungkapkan ke Bil, kini diperbaiki di repo):
@@ -290,8 +292,41 @@ tertangkap detektor — keduanya diuji di `tests/test_blocking.py`.
   tool-nya; hero-frame + verifikasi manusia adalah metode terbukti (P2-2).
 - Perbaikan video test (Kopi Pahit Pos Ronda, Juru Kunci Ep. 1 Remake) -
   dilarang founder decision; keduanya hanya regression case.
-- **Pertanyaan terbuka (keputusan Bil): video panjang 16:9 untuk mode blocking.**
-  Assembly blocking (`pipeline/blocking.py`, §5) terbukti mengeluarkan part vertikal
-  + full vertikal (remake ep01: 851,90 detik, 1080x1920; E2E P0-8 GREEN). Jalur
-  turunan 16:9 dari klip vertikal belum diputuskan, jangan mengarang jalurnya
-  sebelum Bil memutuskan.
+
+## 9. Long 16:9 (keputusan Bil, 8 Des 2026 ~17:10 WIB)
+
+**Keputusan: long remake dibuat 16:9 (1920x1080, 30 fps), dari klip 9:16 yang
+sama.** Treatment default: **blurred pillarbox**, frame 9:16 di tengah
+(608x1080), sisi kiri-kanan diisi salinan frame yang sama yang di-blur
+(`gblur` sigma 40) dan digelapkan (brightness -0,18, saturasi 0,9).
+Alasan: frame vertikal utuh dipertahankan, termasuk headroom dan kaki yang
+sudah dikomposisi blocking; tidak ada yang terpotong. **Center-crop DITOLAK
+sebagai default:** crop 16:9 dari frame 1080x1920 hanya memakai strip tengah
+1080x608, kepala dan kaki karakter terpotong, framing blocking rusak.
+
+Implementasi: `pipeline/blocking.py` (`build_piece_16x9`, `to_16x9`,
+`--part full16x9`); timeline, mix, subtitle Whisper-timed, dan rantai
+loudness SAMA dengan long vertikal, hanya tahap video yang beda (segmen
+di-pillarbox dulu, lalu join crossfade yang sama). **BIL'S CONSTRAINT
+(8 Des 2026 ~17:15 WIB): visual vertikal dan long harus IDENTIK (klip yang
+sama).** Pillarbox memenuhi ini, frame yang sama persis, hanya diberi isi
+samping yang di-blur; center-crop akan melanggarnya karena memotong frame.
+ASS 16:9 memakai font
+yang sama dengan vertikal (chunker mengukur baris pada ukuran itu), hanya
+kanvas dan margin yang berubah (PlayRes 1920x1080, MarginV 120).
+Watermark landscape (pojok kanan bawah, `channel.py`). Bukti: sampel cold
+open ep01 (b001-b008) di `~/workspace/ai-circle/e2e-f8/ep01_remake_16x9_sample.mp4`,
+checkpoint `~/workspace/ai-circle/p0-progress/ep04-16x9-assembly.md`.
+
+**Klarifikasi urutan (Bil, 8 Des 2026): TIDAK ada aturan V3 yang mengharuskan
+long dibuat dulu dalam produksi.** Urutan produksi fleksibel; praktik remake
+ep01 (instruksi Bil): part vertikal dulu, review per part, baru full/long.
+Untuk mode blocking: **produksi = part vertikal dulu (review per part), baru
+long 16:9.** Urutan publish mengikuti 07 (keputusan Bil, 28 Nov 2026):
+part Senin-Kamis 19:00, video panjang Minggu 19:00, part tayang dulu, long
+terakhir. Catatan: aturan distribusi lama 22 Nov 2026 (long 18:00 dulu baru
+part menyusul) sudah digantikan jadwal 07 ini; bila Bil mau kembali ke pola
+lama, jadwal 07 yang diubah, bukan urutan produksi. Long tetap wajib punya
+cold open + adegan/epilog eksklusif (`long_only: true`, 07): beat-beat itu
+bagian dari script dan ikut di-blocking/di-generate seperti beat lain,
+bukan ditempel belakangan.

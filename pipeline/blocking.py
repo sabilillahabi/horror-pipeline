@@ -30,6 +30,7 @@ imported. The episode's own `script.yaml` stays the source of beats.
 Usage:
   python horror.py blocking juru-kunci ep01 --part 1
   python horror.py blocking juru-kunci ep01 --part all
+  python horror.py blocking juru-kunci ep01 --part full16x9
   python horror.py blocking juru-kunci ep01 --plan-only
   python horror.py blocking juru-kunci ep01 --part 1 --verify-only
 """
@@ -52,7 +53,16 @@ from .encode import AUDIO, FASTSTART, clip_args
 from .timeline import Segment, build_timeline
 
 W, H = 1080, 1920
+W16, H16 = 1920, 1080
 FPS = 30
+# Blurred-pillarbox treatment for the 16:9 long (references/14 §8, Bil
+# 8 Des 2026): the 9:16 frame centred, sides filled with a blurred +
+# darkened copy of the same frame. PILLARBOX_VERSION is part of the
+# segment cache key, bump it when the treatment changes.
+PILLARBOX_BLUR = 40       # gblur sigma on the fill background
+PILLARBOX_DARKEN = 0.18   # brightness reduction of the fill (0-1)
+PILLARBOX_SAT = 0.9       # saturation of the fill
+PILLARBOX_VERSION = 1
 COVER_MAX = 8.0       # longest single Ken Burns cover shot (longer overflow splits)
 STILL_RUN_MAX = 2.0   # freeze gate: any still run this long (or longer) FAILS
 STILL_DIFF = 1.0      # mean abs gray diff per 0.5 s sample below this = "still"
@@ -375,15 +385,56 @@ def build_segments(ep: Episode, segs: list[Segment], plan: dict[str, list[Shot]]
     return out
 
 
+# ------------------------------------------------------------------ 16:9 long
+def pillarbox_filter() -> str:
+    """Blurred-pillarbox filter for one vertical segment (references/14 §8).
+    The 9:16 frame is centred (608x1080); the sides are the same frame
+    scaled to cover 1920x1080, blurred and darkened. Center-crop is
+    REJECTED as the default: it would cut the vertical framing the
+    blocking was composed for (headroom, feet)."""
+    fg_w = round(H16 * W / H)          # 608: the vertical frame at 1080 high
+    x = (W16 - fg_w) // 2              # 656: centred
+    return (f"split[a][b];"
+            f"[a]scale={W16}:{H16}:force_original_aspect_ratio=increase,"
+            f"crop={W16}:{H16},gblur=sigma={PILLARBOX_BLUR},"
+            f"eq=brightness=-{PILLARBOX_DARKEN}:saturation={PILLARBOX_SAT}[bg];"
+            f"[b]scale={fg_w}:{H16}[fg];"
+            f"[bg][fg]overlay={x}:0,format=yuv420p,setsar=1")
+
+
+def to_16x9(seg: Path, outdir: Path) -> Path:
+    """One vertical segment as a 1920x1080 blurred-pillarbox segment.
+    Cached on (source signature + treatment version); the vertical
+    segment itself is never modified. Duration is checked: a short
+    output is a build error, never a silent truncation."""
+    from .common import file_sig
+    sig = sha([str(seg), file_sig(seg), "pillarbox", PILLARBOX_VERSION,
+               PILLARBOX_BLUR, PILLARBOX_DARKEN, PILLARBOX_SAT])
+    out = outdir / f"{sig}.mp4"
+    if out.exists():
+        return out
+    out.parent.mkdir(parents=True, exist_ok=True)
+    dur = probe_duration(seg)
+    enc = clip_args(threads=2) + ["-r", str(FPS), "-an"]
+    run(["ffmpeg", "-y", "-i", str(seg), "-vf", pillarbox_filter(),
+         "-t", f"{dur:.3f}", *enc, str(out)], f"16:9 {seg.name}")
+    d = probe_duration(out)
+    if abs(d - dur) > 0.06:
+        raise PipelineError(f"16:9 {seg.name}: dur {d:.3f} != {dur:.3f}")
+    return out
+
+
 # ------------------------------------------------------------------ piece build
-def build_piece(ep: Episode, psegs: list[Segment], plan: dict[str, list[Shot]],
-                segfiles: dict[str, Path], mix: Path, name: str, label: str,
-                workdir: Path, outdir: Path) -> dict:
-    """One vertical video (a part, or the full episode). Mirrors the external
-    script's build_piece and the serial `vertical._piece`: crossfaded video +
-    burned-in ASS subtitles + watermark, part audio from the episode mix,
-    mux, `fix_true_peak`. Subtitles come from the P0-2 shared measured cues
-    (`cues_report`), not the external script's own whisper_cues."""
+def _build_piece(ep: Episode, psegs: list[Segment], plan: dict[str, list[Shot]],
+                 segfiles: dict[str, Path], mix: Path, name: str, label: str,
+                 workdir: Path, outdir: Path, aspect: str = "9:16") -> dict:
+    """One video (a part, the vertical full, or the 16:9 long). The two
+    aspects share everything except the video stage: timeline slots,
+    Whisper-timed subtitle cues, the episode mix, the two-pass loudness
+    chain and the true-peak fix are the same code for both. Only the
+    16:9 path converts segments (blurred pillarbox, above) and writes a
+    1920x1080 ASS + landscape watermark. Mirrors the external script's
+    build_piece and the serial `vertical._piece`."""
     from . import channel as C
     from .render import xfade_join
     from .subtitles import log_report, write_report_sidecar
@@ -391,6 +442,8 @@ def build_piece(ep: Episode, psegs: list[Segment], plan: dict[str, list[Shot]],
     from .vertical import (cues_report, fix_true_peak, part_audio, write_ass,
                            write_srt)
 
+    wide = aspect == "16:9"
+    vw, vh = (W16, H16) if wide else (W, H)
     a = psegs[0].start
     b = psegs[-1].start + psegs[-1].slot
     dur = b - a
@@ -401,12 +454,23 @@ def build_piece(ep: Episode, psegs: list[Segment], plan: dict[str, list[Shot]],
         rel.append(c)
     part_dir = workdir / name
     part_dir.mkdir(parents=True, exist_ok=True)
-    clips = [segfiles[s.beat.key] for s in rel]
+    if wide:
+        wdir = part_dir / "wide"
+        clips = [to_16x9(segfiles[s.beat.key], wdir) for s in rel]
+    else:
+        clips = [segfiles[s.beat.key] for s in rel]
     slots = [s.slot for s in rel]
     cue_list, report = cues_report(rel, ep)
     log_report(report, f"{name}.ass")
     ass = part_dir / f"v_{name}.ass"
-    write_ass(ass, cue_list, label, dur)
+    if wide:
+        # Same font size as vertical (the chunker measures lines at that
+        # size); only the canvas and margins change for 1920x1080.
+        write_ass(ass, cue_list, label, dur, width=W16, height=H16,
+                  sub_margin_v=120, sub_margin_l=200, sub_margin_r=200,
+                  label_margin_v=60)
+    else:
+        write_ass(ass, cue_list, label, dur)
     write_srt(outdir / f"{name}.srt", cue_list)
     write_report_sidecar(outdir / f"{name}.srt", report)
     acc_cues, acc_report = accessibility_cues_report(rel, ep)
@@ -414,11 +478,11 @@ def build_piece(ep: Episode, psegs: list[Segment], plan: dict[str, list[Shot]],
         write_srt(outdir / f"{name}.accessibility.srt", acc_cues)
         log_report(acc_report, f"{name}.accessibility.srt")
         write_report_sidecar(outdir / f"{name}.accessibility.srt", acc_report)
-    r = {**ep.render, "width": W, "height": H, "_size": (W, H)}
+    r = {**ep.render, "width": vw, "height": vh, "_size": (vw, vh)}
     video = part_dir / f"vvideo_{name}.mp4"
     groups = part_dir / "groups"
     groups.mkdir(exist_ok=True)
-    wm = C.watermark(C.for_episode(ep), True, part_dir, W, H)
+    wm = C.watermark(C.for_episode(ep), not wide, part_dir, vw, vh)
     xfade_join(clips, slots, video, r, groups, final=True, force=True,
                post=f"ass={ass.name}", cwd=part_dir, overlay=wm)
     audio = part_dir / f"vaudio_{name}.wav"
@@ -430,7 +494,8 @@ def build_piece(ep: Episode, psegs: list[Segment], plan: dict[str, list[Shot]],
     os.replace(tmp, out)
     final = fix_true_peak(out, video, audio, dur)
     words = sum(len(s.text.split()) for s in rel if s.text)
-    return {"file": out.name, "a": round(a, 3), "b": round(b, 3), "dur": round(dur, 3),
+    return {"file": out.name, "aspect": aspect, "a": round(a, 3), "b": round(b, 3),
+            "dur": round(dur, 3),
             "words": words, "wpm": round(words / (dur / 60), 1) if dur else 0,
             "first_beat": psegs[0].beat.key, "last_beat": psegs[-1].beat.key,
             "lufs": lufs, "loudness": final, "size_mb": round(out.stat().st_size / 1e6, 1),
@@ -438,6 +503,27 @@ def build_piece(ep: Episode, psegs: list[Segment], plan: dict[str, list[Shot]],
             "subtitle_fallback": report["fallback"],
             "spans": [(round(s.start, 3), round(s.start + s.slot, 3),
                        s.beat.visual if s.beat is not None else "") for s in rel]}
+
+
+def build_piece(ep: Episode, psegs: list[Segment], plan: dict[str, list[Shot]],
+                segfiles: dict[str, Path], mix: Path, name: str, label: str,
+                workdir: Path, outdir: Path) -> dict:
+    """One vertical video (a part, or the full episode). Crossfaded video +
+    burned-in ASS subtitles + watermark, part audio from the episode mix,
+    mux, `fix_true_peak`. Subtitles come from the P0-2 shared measured cues
+    (`cues_report`), not the external script's own whisper_cues."""
+    return _build_piece(ep, psegs, plan, segfiles, mix, name, label, workdir, outdir)
+
+
+def build_piece_16x9(ep: Episode, psegs: list[Segment], plan: dict[str, list[Shot]],
+                     segfiles: dict[str, Path], mix: Path, name: str, label: str,
+                     workdir: Path, outdir: Path) -> dict:
+    """The 16:9 long (references/14 §8, Bil 8 Des 2026): same beats, same
+    mix, same Whisper-timed cues and loudness chain as the vertical full.
+    Only the video stage differs: each vertical segment is pillarboxed to
+    1920x1080 (blurred fill) before the same crossfade join."""
+    return _build_piece(ep, psegs, plan, segfiles, mix, name, label, workdir, outdir,
+                        aspect="16:9")
 
 
 # ------------------------------------------------------------------ verification
@@ -598,12 +684,14 @@ def _read_subtitle_sidecar(outdir: Path, name: str) -> dict:
 
 
 def verify_piece(out: Path, expected_dur: float, cue_report: dict,
-                 spans: list[tuple[float, float, str]] | None = None) -> dict:
+                 spans: list[tuple[float, float, str]] | None = None,
+                 size: tuple[int, int] = (W, H)) -> dict:
     """Final-output verification for one blocking piece: geometry, duration,
     loudness on the FINAL file (A08), subtitle coverage (A06), freeze on
     the rendered video (AC 4). `spans` (part-relative (start, end, visual)
     per beat) excuses still runs inside intentionally-static black/card
-    beats. Read-only: imports review, never edits it.
+    beats. `size` is the expected frame size: (1080, 1920) vertical,
+    (1920, 1080) for the 16:9 long. Read-only: imports review, never edits it.
 
     Duration is read from the VIDEO stream, never the container: a file
     whose video track ends early still reports the full container duration
@@ -624,8 +712,9 @@ def verify_piece(out: Path, expected_dur: float, cue_report: dict,
     fr = detect_freeze(out)
     if spans:
         fr = filter_intentional_stills(fr, spans)
+    vw, vh = size
     checks = {
-        "geometry_1080x1920_30fps": (v["width"], v["height"]) == (W, H)
+        f"geometry_{vw}x{vh}_30fps": (v["width"], v["height"]) == (vw, vh)
                                     and v["r_frame_rate"].startswith("30"),
         "duration_matches": abs(dur - expected_dur) < 0.5,
         # The video track must actually contain the frames: a short video
@@ -645,7 +734,7 @@ def verify_piece(out: Path, expected_dur: float, cue_report: dict,
 
 # ------------------------------------------------------------------ command
 def cmd_blocking(ep: Episode, args) -> None:
-    """`horror.py blocking <story> <ep> [--part N|all|full] [--plan-only]
+    """`horror.py blocking <story> <ep> [--part N|all|full|full16x9] [--plan-only]
     [--verify-only] [--mix PATH] [--work-dir PATH] [--force]`."""
     from .vertical import part_ranges
 
@@ -670,21 +759,26 @@ def cmd_blocking(ep: Episode, args) -> None:
         return
     ranges = part_ranges(ep, segs)
     part = str(getattr(args, "part", "1"))
-    targets: list[tuple[str, str, list[Segment]]] = []
+    targets: list[tuple[str, str, list[Segment], str]] = []
     title = ep.story.get("title", ep.slug)
     if part == "all":
         targets = [(f"ep{ep.number:02d}_blocking_part{pr['n']}",
-                    f"{title} · Eps {ep.number} · Part {pr['n']}/{len(ranges)}", pr["segs"])
+                    f"{title} · Eps {ep.number} · Part {pr['n']}/{len(ranges)}", pr["segs"], "9:16")
                    for pr in ranges]
         allsegs = [s for s in segs if s.kind == "beat"]
-        targets.append((f"ep{ep.number:02d}_blocking_full", f"{title} · Eps {ep.number}", allsegs))
+        targets.append((f"ep{ep.number:02d}_blocking_full", f"{title} · Eps {ep.number}", allsegs, "9:16"))
     elif part == "full":
         allsegs = [s for s in segs if s.kind == "beat"]
-        targets = [(f"ep{ep.number:02d}_blocking_full", f"{title} · Eps {ep.number}", allsegs)]
+        targets = [(f"ep{ep.number:02d}_blocking_full", f"{title} · Eps {ep.number}", allsegs, "9:16")]
+    elif part == "full16x9":
+        # The 16:9 long (references/14 §8, Bil 8 Des 2026): same beats as
+        # the vertical full, pillarboxed video stage, same mix/cues/loudness.
+        allsegs = [s for s in segs if s.kind == "beat"]
+        targets = [(f"ep{ep.number:02d}_blocking_full16x9", f"{title} · Eps {ep.number}", allsegs, "16:9")]
     else:
         pr = ranges[int(part) - 1]
         targets = [(f"ep{ep.number:02d}_blocking_part{pr['n']}",
-                    f"{title} · Eps {ep.number} · Part {pr['n']}/{len(ranges)}", pr["segs"])]
+                    f"{title} · Eps {ep.number} · Part {pr['n']}/{len(ranges)}", pr["segs"], "9:16")]
     mix = Path(getattr(args, "mix", None) or manifest.get("mix") or "")
     if not mix.exists():
         raise PipelineError(f"mix episode tidak ada: {mix}\n  Beri --mix atau isi 'mix:' "
@@ -693,12 +787,13 @@ def cmd_blocking(ep: Episode, args) -> None:
     need = [s for s in segs if s.kind == "beat"]
     if getattr(args, "verify_only", False):
         report = {"pieces": [], "ok": True}
-        for name, _label, psegs in targets:
+        for name, _label, psegs, aspect in targets:
             out = outdir / f"{name}.mp4"
             if not out.exists():
                 raise PipelineError(f"verify-only: {out} tidak ada — build dulu")
             res = verify_piece(out, sum(s.slot for s in psegs),
-                               _read_subtitle_sidecar(outdir, name))
+                               _read_subtitle_sidecar(outdir, name),
+                               size=(W16, H16) if aspect == "16:9" else (W, H))
             report["pieces"].append(res)
             report["ok"] = report["ok"] and res["ok"]
             # Final-audit closure item 3: verify-only TIDAK PERNAH menimpa
@@ -734,13 +829,17 @@ def cmd_blocking(ep: Episode, args) -> None:
          f"({len(rp['pairs'])} pasangan dicek)")
     report = {"pieces": [], "segments_freeze": {k: v["max_run_s"] for k, v in fr.items()},
               "replay_pairs": rp["pairs"], "ok": True}
-    for name, label, psegs in targets:
-        res = build_piece(ep, psegs, plan, segfiles, mix, name, label, workdir, outdir)
+    for name, label, psegs, aspect in targets:
+        if aspect == "16:9":
+            res = build_piece_16x9(ep, psegs, plan, segfiles, mix, name, label, workdir, outdir)
+        else:
+            res = build_piece(ep, psegs, plan, segfiles, mix, name, label, workdir, outdir)
         ver = verify_piece(outdir / f"{name}.mp4", res["dur"],
                            {"pct": res["subtitle_timed_pct"],
                             "fallback": res["subtitle_fallback"],
                             "total": len(psegs)},
-                           spans=res["spans"])
+                           spans=res["spans"],
+                           size=(W16, H16) if aspect == "16:9" else (W, H))
         res["verification"] = ver
         report["pieces"].append(res)
         report["ok"] = report["ok"] and ver["ok"]

@@ -371,18 +371,26 @@ def _ass_ts(t: float) -> str:
     return f"{int(h)}:{int(m):02d}:{s:05.2f}"
 
 
-def write_ass(path: Path, cue_list, label: str, total: float) -> None:
+def write_ass(path: Path, cue_list, label: str, total: float,
+              width: int = W, height: int = H, sub_size: int = SUB_SIZE,
+              sub_margin_v: int = SUB_MARGIN_V, sub_margin_l: int = SUB_MARGIN_L,
+              sub_margin_r: int = SUB_MARGIN_R, label_size: int = LABEL_SIZE,
+              label_margin_v: int = LABEL_MARGIN_V) -> None:
+    """Burn-in ASS. Defaults are the vertical (1080x1920) values; the
+    16:9 blocking long (blocking.py) passes its own geometry. Font size
+    stays SUB_SIZE on both: the cue chunker measures lines at that size,
+    so a bigger size here would overflow the measured line width."""
     head = f"""[Script Info]
 ScriptType: v4.00+
-PlayResX: {W}
-PlayResY: {H}
+PlayResX: {width}
+PlayResY: {height}
 WrapStyle: 2
 ScaledBorderAndShadow: yes
 
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: Sub,Arial,{SUB_SIZE},&H00FFFFFF,&H00FFFFFF,&H00000000,&H64000000,-1,0,0,0,100,100,0,0,1,5,1.5,2,{SUB_MARGIN_L},{SUB_MARGIN_R},{SUB_MARGIN_V},1
-Style: Label,Arial,{LABEL_SIZE},&H20E8E2D6,&H20E8E2D6,&H00000000,&H00000000,0,0,0,0,100,100,1,0,1,2,0,8,150,150,{LABEL_MARGIN_V},1
+Style: Sub,Arial,{sub_size},&H00FFFFFF,&H00FFFFFF,&H00000000,&H64000000,-1,0,0,0,100,100,0,0,1,5,1.5,2,{sub_margin_l},{sub_margin_r},{sub_margin_v},1
+Style: Label,Arial,{label_size},&H20E8E2D6,&H20E8E2D6,&H00000000,&H00000000,0,0,0,0,100,100,1,0,1,2,0,8,150,150,{label_margin_v},1
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text

@@ -9,6 +9,7 @@ import shutil
 import subprocess
 import tempfile
 import unittest
+from copy import copy
 from pathlib import Path
 
 from pipeline import blocking as B
@@ -513,6 +514,137 @@ class BuildIntegrationTest(unittest.TestCase):
             # mixed SAR).
             self.assertEqual(pairs, {("1:1", "tv", "bt470bg")},
                              f"mixed frames: {pairs}")
+
+
+class Wide16x9Test(unittest.TestCase):
+    """The 16:9 long (references/14 §9, Bil 8 Des 2026): blurred-pillarbox
+    video stage, same cues/mix/loudness as the vertical full."""
+
+    def setUp(self):
+        self.td = tempfile.TemporaryDirectory()
+        self.dir = Path(self.td.name)
+
+    def tearDown(self):
+        self.td.cleanup()
+
+    def _src(self, name, spec):
+        p = self.dir / name
+        _run_ffmpeg(["-f", "lavfi", "-i", spec,
+                     "-c:v", "libx264", "-preset", "veryfast", "-pix_fmt", "yuv420p",
+                     str(p)], name)
+        return p
+
+    def _frame(self, video, t, name):
+        p = self.dir / name
+        _run_ffmpeg(["-ss", str(t), "-i", str(video), "-frames:v", "1", "-y", str(p)],
+                    f"frame {name}")
+        return p
+
+    @staticmethod
+    def _mean_diff(im1, im2):
+        from PIL import ImageChops, ImageStat
+        return ImageStat.Stat(ImageChops.difference(im1, im2)).mean[0]
+
+    @staticmethod
+    def _sharpness(im):
+        # Mean abs diff against a 1 px right-shifted copy: high for sharp
+        # pictures, near zero for blurred fill.
+        from PIL import Image, ImageChops, ImageStat
+        shifted = im.transform(im.size, Image.AFFINE, (1, 0, -1, 0, 1, 0))
+        return ImageStat.Stat(ImageChops.difference(im, shifted)).mean[0]
+
+    def test_pillarbox_filter_geometry(self):
+        # Pixel evidence, not filter-chain reading: the output frame is
+        # 1920x1080, the centre 608 px reproduce the source frame, the
+        # sides are non-black blurred fill.
+        from PIL import Image, ImageStat
+        from pipeline.common import probe_duration
+        src = self._src("grad.mp4", "gradients=size=320x568:rate=30:duration=3.0")
+        out = B.to_16x9(src, self.dir / "wide")
+        self.assertAlmostEqual(probe_duration(out), 3.0, delta=0.1)
+        info = json.loads(subprocess.run(
+            ["ffprobe", "-v", "error", "-show_entries",
+             "stream=width,height,r_frame_rate", "-of", "json", str(out)],
+            capture_output=True, text=True).stdout)
+        v = info["streams"][0]
+        self.assertEqual((v["width"], v["height"]), (1920, 1080))
+        self.assertTrue(v["r_frame_rate"].startswith("30"))
+        src_fr = Image.open(self._frame(src, 1, "src.png")).convert("L")
+        out_fr = Image.open(self._frame(out, 1, "out.png")).convert("L")
+        centre = out_fr.crop((656, 0, 656 + 608, 1080))
+        expect = src_fr.resize((608, 1080), Image.LANCZOS)
+        # Same picture in the centre (not stretched, not cropped): the
+        # only differences are scaler + re-encode noise.
+        self.assertLess(self._mean_diff(centre, expect), 15.0)
+        # Sides are fill, not black bars.
+        left = out_fr.crop((0, 0, 200, 1080))
+        self.assertGreater(ImageStat.Stat(left).mean[0], 10.0)
+        # Sides are blurred: far less high-frequency content than the
+        # sharp centre (testsrc2 source, full of fine detail).
+        src2 = self._src("detail.mp4", "testsrc2=size=320x568:rate=30:duration=3.0")
+        out2 = B.to_16x9(src2, self.dir / "wide2")
+        fr2 = Image.open(self._frame(out2, 1, "out2.png")).convert("L")
+        side = fr2.crop((0, 0, 400, 1080))
+        cent = fr2.crop((656, 0, 656 + 608, 1080))
+        self.assertLess(self._sharpness(side), self._sharpness(cent) * 0.5)
+        # Second conversion is a cache hit (same source + treatment).
+        self.assertEqual(B.to_16x9(src, self.dir / "wide"), out)
+
+    def test_subtitle_cues_identical_between_vertical_and_16x9(self):
+        # The 16:9 long uses the SAME Whisper-timed cue list as the
+        # vertical full: same count, same times, same text. Only the ASS
+        # header (PlayRes) and margins differ.
+        from pipeline.vertical import cues_report, write_ass
+        ep = Episode("juru-kunci", 1)
+        segs = build_timeline(ep)
+        cold = [s for s in segs if s.kind == "beat" and s.beat.key in ("b001", "b002", "b003")]
+        a = cold[0].start
+        rel = []
+        for s in cold:
+            c = copy(s)
+            c.start = s.start - a
+            rel.append(c)
+        cue_list, _report = cues_report(rel, ep)
+        self.assertGreater(len(cue_list), 0)
+        pv = self.dir / "v.ass"
+        p16 = self.dir / "w.ass"
+        write_ass(pv, cue_list, "Juru Kunci · Eps 1", 30.0)
+        write_ass(p16, cue_list, "Juru Kunci · Eps 1", 30.0,
+                  width=B.W16, height=B.H16, sub_margin_v=120,
+                  sub_margin_l=200, sub_margin_r=200, label_margin_v=60)
+        tv = pv.read_text(encoding="utf-8")
+        t16 = p16.read_text(encoding="utf-8")
+        self.assertIn("PlayResX: 1080", tv)
+        self.assertIn("PlayResX: 1920", t16)
+        self.assertIn("PlayResY: 1080", t16)
+
+        def subs(text):
+            return [ln for ln in text.splitlines()
+                    if ln.startswith("Dialogue:") and ",Sub," in ln]
+        self.assertEqual(subs(tv), subs(t16))
+
+    def test_verify_piece_16x9_runs_loudness_gates(self):
+        # verify_piece with size=(1920, 1080) must check THAT geometry and
+        # run the loudness/true-peak gates on the 16:9 file itself (not on
+        # a vertical proxy). The tone level is not asserted, only that
+        # each gate's result matches the measurement it ran on.
+        out = self.dir / "wide.mp4"
+        _run_ffmpeg(["-f", "lavfi", "-i", "testsrc2=s=1920x1080:r=30:d=2",
+                     "-f", "lavfi", "-i", "sine=frequency=440:duration=2",
+                     "-map", "0:v", "-map", "1:a", "-c:v", "libx264", "-preset", "veryfast",
+                     "-pix_fmt", "yuv420p", "-c:a", "aac", "-shortest", str(out)], "wide")
+        rep = {"pct": 100.0, "fallback": [], "total": 1}
+        ver = B.verify_piece(out, 2.0, rep, size=(B.W16, B.H16))
+        self.assertTrue(ver["checks"]["geometry_1920x1080_30fps"])
+        self.assertTrue(ver["checks"]["duration_matches"])
+        L = ver["loudness"]
+        self.assertIsInstance(L["I"], float)
+        self.assertIsInstance(L["TP"], float)
+        self.assertEqual(ver["checks"]["loudness_in_band"], abs(L["I"] + 14.0) <= 1.0)
+        self.assertEqual(ver["checks"]["true_peak_ok"], L["TP"] <= -1.5)
+        # The same file must FAIL the vertical geometry check.
+        ver_v = B.verify_piece(out, 2.0, rep, size=(B.W, B.H))
+        self.assertFalse(ver_v["checks"]["geometry_1080x1920_30fps"])
 
 
 if __name__ == "__main__":

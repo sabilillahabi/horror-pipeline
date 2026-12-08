@@ -124,7 +124,7 @@ def main(argv=None) -> int:
     sp = add("verify-tts", "P0-1: verifikasi klip narasi vs naskah (Whisper) — gagal bila ada klip di-flag")
     sp.add_argument("--beats", help="hanya beat ini, mis. b008,b011")
     sp = add("blocking", "P0-8: rakit klip 3D-blocking ke part vertikal (split/cover, tanpa freeze/replay)")
-    sp.add_argument("--part", default="1", help="nomor part (1-4), all, atau full")
+    sp.add_argument("--part", default="1", help="nomor part (1-4), all, full, atau full16x9 (long 16:9)")
     sp.add_argument("--plan-only", action="store_true", help="hanya validasi rencana shot, tanpa render")
     sp.add_argument("--verify-only", action="store_true", help="hanya verifikasi output yang sudah ada")
     sp.add_argument("--mix", help="file mix episode (default: mix di blocking.yaml)")
