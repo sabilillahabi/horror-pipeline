@@ -12,7 +12,7 @@ Aturan cerita di dokumen ini (durasi, twist, no-label, gaya 1:1, makhluk diizink
 yang ganti hanya mesin render.
 
 ## 1. Bentuk
-- Satu cerita lengkap dalam SATU Short vertikal 9:16, tidak ada part 2. Mulai arahan Bil 8 Des 2026, one-shot juga dibuat versi long 16:9, tapi DIPRODUKSI ULANG dari awal untuk format long, termasuk naskah baru. Jangan pakai naskah yang sudah dipakai, baik vertikal maupun long, dan bukan diambil dari klip vertikal. Vertikal tetap yang utama.
+- Satu cerita lengkap dalam SATU Short vertikal 9:16, tidak ada part 2. Mulai arahan Bil 8 Des 2026, one-shot juga dibuat versi long 16:9, tapi DIPRODUKSI ULANG dari awal untuk format long, termasuk naskah baru. Jangan pakai naskah yang sudah dipakai, baik vertikal maupun long, dan bukan diambil dari klip vertikal. Durasi long mengikuti long episode (kisaran 10-14 menit, estimasi). Vertikal tetap yang utama.
 - Durasi mengikuti part biasa (01): estimasi 2:30–2:50 (guidance A01), BUKAN target. Durasi mengikuti naskah dan visual mengikuti narasi; tidak ada still/freeze untuk mengejar angka. Batas teknis ≤ 2:55 (keras, batas YouTube Shorts), ±280–320 kata
   (guidance A01) pada ±115 wpm. Bukan format Short Noir and Waffle (35–50 dtk).
 - Tayang Jumat–Sabtu 19:00 WIB (07). Satu file per slot; file yang sama ke YouTube Shorts + TikTok + IG Reels
