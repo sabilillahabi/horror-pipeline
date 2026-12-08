@@ -423,6 +423,36 @@ class VerifyOnlySidecarTest(unittest.TestCase):
         self.assertFalse(ver["ok"])
 
 
+class VerifyOnlyReportFileTest(unittest.TestCase):
+    """Final-audit closure item 3: --verify-only must write its report to a
+    SEPARATE per-piece file and NEVER overwrite the build acceptance_report.json.
+    Runs the real cmd_blocking --verify-only --part 1 against the P0-8
+    acceptance workdir (read-only media; only a new *.verify-only.json is
+    written there, the build report bytes must be identical before/after)."""
+
+    WORKDIR = WORK / "assembly" / "work" / "acceptance"
+
+    def test_verify_only_writes_separate_file_and_leaves_build_report(self):
+        import hashlib
+        from types import SimpleNamespace
+        report_path = self.WORKDIR / "acceptance_report.json"
+        before = hashlib.sha256(report_path.read_bytes()).hexdigest()
+        ep = Episode("juru-kunci", 1)
+        args = SimpleNamespace(part="1", verify_only=True, plan_only=False,
+                               mix=None, work_dir=str(self.WORKDIR), force=False)
+        B.cmd_blocking(ep, args)
+        after = hashlib.sha256(report_path.read_bytes()).hexdigest()
+        self.assertEqual(before, after,
+                         "verify-only menimpa acceptance_report.json (build)")
+        vo = self.WORKDIR / "ep01_blocking_part1.verify-only.json"
+        self.assertTrue(vo.exists(), "laporan verify-only tidak ditulis")
+        res = json.loads(vo.read_text(encoding="utf-8"))
+        self.assertEqual(res["file"], "ep01_blocking_part1.mp4")
+        self.assertTrue(res["ok"])
+        self.assertEqual(res["subtitle"]["pct"], 100.0)
+        self.assertEqual(res["subtitle"]["fallback"], [])
+
+
 class BuildIntegrationTest(unittest.TestCase):
     """Build two REAL segments from the ep01 fixtures: a plain trim and a
     clip + Ken Burns cover. Slow (~1-2 min ffmpeg); the E2E evidence."""

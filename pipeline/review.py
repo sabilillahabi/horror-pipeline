@@ -272,8 +272,12 @@ def visual_findings(ep: Episode, outdir: Path, base: str, reviewer: str = "pipel
     diputar, kapan, oleh siapa, DAN reviewer-nya independen, bukan pembuat video
     (schema §1.3; release audit ae989d2 temuan 3). Reviewer adalah nama yang menjalankan
     review (`--reviewer`); "pipeline" adalah identitas build otomatis (pembuat), jadi
-    review yang dijalankan pipeline tidak pernah menutup cek visual. Belum dicek /
-    bukti tidak lengkap / reviewer bukan independen -> major; sudah lengkap -> lolos."""
+    review yang dijalankan pipeline tidak pernah menutup cek visual. Final-audit
+    closure item 1: reviewer yang dicatat di notes HARUS SAMA dengan identitas
+    `--reviewer` yang menjalankan review (case-insensitive); reviewer A di catatan
+    sementara review dijalankan B bukan QC independen, tidak bisa di-waive. Belum
+    dicek / bukti tidak lengkap / reviewer bukan independen / reviewer tidak cocok
+    -> major; sudah lengkap dan cocok -> lolos."""
     notes = Path(outdir) / f"review_visual_{base}.md"
     if not notes.exists() or "belum dicek" in notes.read_text(encoding="utf-8"):
         return ([make_finding(LAYER_CREATIVE, "00:00 (seluruh file)", "major",
@@ -293,6 +297,13 @@ def visual_findings(ep: Episode, outdir: Path, base: str, reviewer: str = "pipel
                               "cek visual butuh reviewer independen, jalankan review dengan "
                               "--reviewer <nama> (bukan pipeline, pembuat video)", reviewer)],
                 "cek visual butuh reviewer independen (--reviewer <nama>)")
+    if who.lower() != reviewer.lower():
+        return ([make_finding(LAYER_CREATIVE, "00:00 (seluruh file)", "major",
+                              f"cek visual belum bisa ditutup, reviewer di catatan ({who}) tidak cocok "
+                              f"dengan reviewer yang menjalankan review ({reviewer}), cek visual harus "
+                              "dilakukan oleh reviewer yang sama dengan yang menjalankan review, "
+                              "tidak bisa di-waive", reviewer)],
+                f"cek visual: reviewer catatan ({who}) tidak cocok dengan reviewer review ({reviewer})")
     return [], f"cek visual tercatat di {notes.name} (diputar oleh {who}, {when})"
 
 
@@ -405,6 +416,9 @@ def qc_gate(ep: Episode, manifest: Path | None = None) -> dict:
     # Release audit ae989d2 temuan 4, fail closed: laporan dengan status tersimpan
     # yang invalid/tidak dikenal, section bukan dict, atau findings bukan list
     # memblokir publish (laporan rusak/tamper tidak boleh lolos diam-diam).
+    # Final-audit closure item 2: field status/ran/findings yang HILANG di
+    # Technical/Creative juga memblokir: laporan dengan status PASS tersimpan
+    # tapi tanpa findings/ran tidak boleh lolos diam-diam.
     report_ok = True
     for layer in (LAYER_TECHNICAL, LAYER_CREATIVE, LAYER_MARKET):
         sec = qc["layers"].get(layer)
@@ -421,6 +435,12 @@ def qc_gate(ep: Episode, manifest: Path | None = None) -> dict:
         if "findings" in sec and not isinstance(sec["findings"], list):
             reasons.append(f"temuan {layer} di laporan invalid (findings bukan list), QC harus diulang")
             report_ok = False
+        if layer in (LAYER_TECHNICAL, LAYER_CREATIVE):
+            for key in ("status", "ran", "findings"):
+                if key not in sec:
+                    reasons.append(f"{layer}: field {key} hilang di laporan "
+                                   "(QC tidak lengkap), QC harus diulang")
+                    report_ok = False
     binding_ok = True
     # Manifest render yang dipakai review ikut terikat (temuan 4): berubah, berganti
     # file, atau tidak tercatat di binding -> QC batal (fail closed, laporan lama
@@ -477,10 +497,13 @@ def qc_gate(ep: Episode, manifest: Path | None = None) -> dict:
             layers[layer] = "PENDING_REVIEW" if layer != LAYER_MARKET else "NOT_EVALUATED"
         elif layer == LAYER_MARKET:
             layers[layer] = sec.get("status") if sec.get("status") in QC_STATUSES else "NOT_EVALUATED"
+        elif ("status" not in sec or "ran" not in sec
+              or not isinstance(sec.get("findings"), list)):
+            # Final-audit closure item 2: field hilang di Technical/Creative
+            # tidak boleh dihitung ulang jadi PASS: section ini PENDING_REVIEW.
+            layers[layer] = "PENDING_REVIEW"
         else:
-            findings = sec.get("findings", [])
-            layers[layer] = layer_status(layer, findings if isinstance(findings, list) else [],
-                                         sec.get("ran", True), decisions)
+            layers[layer] = layer_status(layer, sec["findings"], sec["ran"], decisions)
     blocked, greasons = gate_status(layers)
     return {"blocked": blocked or not binding_ok or not report_ok, "missing_qc": False,
             "layers": layers,

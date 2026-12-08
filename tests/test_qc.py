@@ -378,6 +378,61 @@ class TestQcGateSynthetic(unittest.TestCase):
             self.assertTrue(res["blocked"])
             self.assertTrue(any("rusak" in r for r in res["reasons"]))
 
+    def test_status_pass_without_findings_list_blocks(self):
+        # Final-audit closure item 2: status PASS tersimpan tapi tidak ada daftar
+        # findings: laporan hollow, tidak boleh lolos diam-diam.
+        with tempfile.TemporaryDirectory() as td:
+            tmp = Path(td)
+            man, _ = self._setup(tmp, {
+                "technical": {"status": "PASS", "ran": True},
+                "creative": {"status": "PASS", "ran": True, "findings": []},
+                "market": {"status": "NOT_EVALUATED", "ran": True, "findings": []}})
+            res = review.qc_gate(_ep(tmp), man)
+            self.assertTrue(res["blocked"])
+            self.assertEqual(res["layers"]["technical"], "PENDING_REVIEW")
+            self.assertTrue(any("technical" in r and "findings" in r
+                                for r in res["reasons"]))
+
+    def test_missing_ran_blocks(self):
+        # Final-audit closure item 2: field ran hilang tidak boleh default True.
+        with tempfile.TemporaryDirectory() as td:
+            tmp = Path(td)
+            man, _ = self._setup(tmp, {
+                "technical": {"status": "PASS", "findings": []},
+                "creative": {"status": "PASS", "ran": True, "findings": []},
+                "market": {"status": "NOT_EVALUATED", "ran": True, "findings": []}})
+            res = review.qc_gate(_ep(tmp), man)
+            self.assertTrue(res["blocked"])
+            self.assertEqual(res["layers"]["technical"], "PENDING_REVIEW")
+            self.assertTrue(any("technical" in r and "ran" in r
+                                for r in res["reasons"]))
+
+    def test_missing_status_blocks(self):
+        # Final-audit closure item 2: field status hilang tidak boleh lolos.
+        with tempfile.TemporaryDirectory() as td:
+            tmp = Path(td)
+            man, _ = self._setup(tmp, {
+                "technical": {"ran": True, "findings": []},
+                "creative": {"status": "PASS", "ran": True, "findings": []},
+                "market": {"status": "NOT_EVALUATED", "ran": True, "findings": []}})
+            res = review.qc_gate(_ep(tmp), man)
+            self.assertTrue(res["blocked"])
+            self.assertEqual(res["layers"]["technical"], "PENDING_REVIEW")
+            self.assertTrue(any("technical" in r and "status" in r
+                                for r in res["reasons"]))
+
+    def test_missing_section_blocks(self):
+        # Final-audit closure item 2: section Creative hilang seluruhnya
+        # tidak boleh lolos; layer-nya PENDING_REVIEW.
+        with tempfile.TemporaryDirectory() as td:
+            tmp = Path(td)
+            man, _ = self._setup(tmp, {
+                "technical": {"status": "PASS", "ran": True, "findings": []},
+                "market": {"status": "NOT_EVALUATED", "ran": True, "findings": []}})
+            res = review.qc_gate(_ep(tmp), man)
+            self.assertTrue(res["blocked"])
+            self.assertEqual(res["layers"]["creative"], "PENDING_REVIEW")
+
 
 class TestVisualFindings(unittest.TestCase):
     """Release audit ae989d2 temuan 3: cek visual tidak boleh PASS hanya karena file
@@ -435,6 +490,31 @@ class TestVisualFindings(unittest.TestCase):
             self.assertEqual(fs, [])
             self.assertIn("Aboy", note)
             self.assertIn("2026-12-08", note)
+
+    def test_notes_reviewer_mismatch_with_runner_stays_open(self):
+        # Final-audit closure item 1: reviewer di catatan (Aboy) sementara review
+        # dijalankan Jepeng bukan QC independen, tidak boleh PASS dan tidak bisa
+        # di-waive. Dulu (judgment call F3) perbedaan ini diizinkan.
+        with tempfile.TemporaryDirectory() as td:
+            tmp = Path(td)
+            self._notes(tmp, "ep99",
+                        "# Cek visual: ep99.mp4\n\nDicek Aboy 2026-12-08, dari "
+                        "review_sheet_ep99_01.png (1 frame / 4 detik).\n\nSemua OK.\n")
+            fs, _ = review.visual_findings(_ep(tmp), tmp, "ep99", reviewer="Jepeng")
+            self.assertEqual(len(fs), 1)
+            self.assertEqual(fs[0]["severity"], "major")
+            self.assertIn("tidak cocok", fs[0]["evidence"])
+
+    def test_matching_reviewer_case_insensitive_closes(self):
+        # Nama yang sama dengan kapitalisasi berbeda tetap cocok.
+        with tempfile.TemporaryDirectory() as td:
+            tmp = Path(td)
+            self._notes(tmp, "ep99",
+                        "# Cek visual: ep99.mp4\n\nDicek Aboy 2026-12-08, dari "
+                        "review_sheet_ep99_01.png (1 frame / 4 detik).\n\nSemua OK.\n")
+            fs, note = review.visual_findings(_ep(tmp), tmp, "ep99", reviewer="aboy")
+            self.assertEqual(fs, [])
+            self.assertIn("Aboy", note)
 
     def test_real_ep03_parts_note_format_closes(self):
         # Format catatan yang sudah dipakai di repo (ep03 parts): "Dicek Aboy <tanggal>,

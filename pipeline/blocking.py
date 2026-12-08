@@ -701,11 +701,16 @@ def cmd_blocking(ep: Episode, args) -> None:
                                _read_subtitle_sidecar(outdir, name))
             report["pieces"].append(res)
             report["ok"] = report["ok"] and res["ok"]
-        (workdir / "acceptance_report.json").write_text(
-            json.dumps(report, indent=1, ensure_ascii=False), encoding="utf-8")
+            # Final-audit closure item 3: verify-only TIDAK PERNAH menimpa
+            # acceptance_report.json (laporan build). Buktinya ditulis ke file
+            # terpisah per piece di samping laporan build, penamaan sidecar
+            # yang sama seperti <name>.subtitles.json. Laporan gabungan hanya
+            # dipakai _print_report di bawah, tidak ditulis ke disk.
+            (workdir / f"{name}.verify-only.json").write_text(
+                json.dumps(res, indent=1, ensure_ascii=False), encoding="utf-8")
         _print_report(report)
         if not report["ok"]:
-            raise PipelineError("Acceptance run GAGAL — lihat acceptance_report.json")
+            raise PipelineError("Acceptance run GAGAL, lihat *.verify-only.json di workdir")
         return
     segfiles = build_segments(ep, need, plan, segdir, r,
                               force=bool(getattr(args, "force", False)))
