@@ -3,6 +3,8 @@
 Kunci script dulu, baru generate apa pun. Mengubah teks/beat setelah TTS & gambar = generate ulang.
 Episode harus tercantum di `stories/<slug>/outline.yaml` dan mengikutinya — lihat `10-story-length.md`.
 
+**Creative direction 9 Des 2026:** `rules/cinematography.md` dan `rules/editorial-pacing.md` berlaku untuk produksi baru. Contoh struktur, timing midpoint, perubahan aksi, akhir potong ketat dan jumlah footage di bawah adalah craft guidance, bukan formula wajib. Evaluasi suspense, perkembangan informasi/emosi, payoff, dan batas teknis Shorts. Validasi visual feasibility sebelum audio lock; critical motion/payoff sebelum generation massal.
+
 ## Format episode (sejak 23 Nov 2026)
 - **1 episode = 3–4 part.** Tiap part target **2:30–2:50** (guidance A01, bukan kewajiban), batas teknis **≤ 2:55** (keras, batas YouTube Shorts). Part
   menggantikan bab: ditulis di `script.yaml` sebagai `parts:` (judul + beats). Chapter YouTube video panjang =
@@ -24,15 +26,8 @@ Episode harus tercantum di `stories/<slug>/outline.yaml` dan mengikutinya — li
   menyalin kalimatnya dan bukan "sebelumnya...". Gambarnya pakai sudut baru yang kuat (jangan `text_card`/hitam,
   jangan `reuse` zoom/pan). Tandai hook jembatan dengan `shorts_only: true` agar **tidak ikut masuk ke video
   panjang** (di video panjang, recap tiap 2,5 menit terasa seperti tempelan Shorts). Hitung durasinya dalam batas 2:55.
-- **Midpoint Re-hook (menit 1:00-1:20) & perubahan aksi tiap 30-40 detik:** untuk Shorts 2-3 menit, wajib ada
-  pergantian gelombang tensi di tengah part (menit 1:00-1:20) lewat dialog baru, kejadian fisik mendadak, atau
-  momen hening 1-2 detik diikuti SFX scare (contoh berhasil: ketukan pintu jam 11 malam di Eps 1 Part 2).
-  - Setiap maksimal 30-40 detik wajib ada perubahan aksi/status nyata (suara asing, benda berpindah, dialog
-    mengancam, atau temuan fisik). **Dilarang** monolog jalan kaki panjang atau membaca catatan >25 detik tanpa
-    kejadian baru (kasus drop: Eps 2 Part 3 AVD 1:16 dan Eps 3 Part 1 AVD 1:34).
-- **Ending Shorts potong ketat & Engagement Trigger organik:** akhiri part maksimal 0,5-0,8 detik setelah kalimat
-  terakhir + SFX hit (tanpa ekor hening panjang agar penonton mudah rewatch/loop). Sisakan satu detail ganjil
-  yang belum dijelaskan tuntas di akhir part untuk memancing teori di komentar (tanpa gaya ngemis like/subscribe).
+- **Perkembangan tensi & informasi:** midpoint re-hook (mis. 1:00–1:20 pada Shorts 2–3 menit), perubahan aksi tiap 30–40 detik dan penghindaran monolog panjang adalah contoh craft guidance berdasarkan pengalaman retensi. Pilih timing sesuai cerita; intentional hold yang efektif diperbolehkan.
+- **Ending Shorts & Engagement Trigger organik:** payoff harus terbaca dan penutup tidak bertele-tele. Potongan 0,5–0,8 detik setelah kalimat akhir + SFX hit hanya contoh. Beri ruang emotional closure bila tepat; komentar organik mengikuti cerita.
 - **Diferensiasi Video Panjang (Long-form):** video panjang 16:9 tidak boleh 100% kompilasi ulang Shorts Part 1-4.
   Wajib tambahkan (1) **Cold Open baru** 15-25 detik di awal video panjang (`long_only: true`) yang langsung
   menampilkan momen paling tegang, dan (2) minimal **1 adegan/epilog eksklusif** 1-2 menit (`long_only: true`)
@@ -49,11 +44,7 @@ Episode harus tercantum di `stories/<slug>/outline.yaml` dan mengikutinya — li
 - Tempo: ±115 wpm seperti ep01 final (target 110-130, lihat 03). `pause_after` maks 0,6 s; 0,5-0,8 s di akhir part
   Shorts (1,0 s hanya jika benar-benar butuh ekor SFX di video panjang); beat hitam (video panjang saja) maks 1,5 s.
   Nilai lebih besar dipotong otomatis dan `check` memperingatkan.
-- **Gambar unik per beat (nol `reuse` zoom/pan, keputusan Bil 3 Des 2026):** target **60-80 gambar Flow baru per
-  episode** (sekitar 15-20 sudut gambar baru per part, 16:9). **Hindari `reuse` + zoom/pan di gambar yang sama**
-  (apalagi 2+ beat berurutan seperti kasus kertas `b035` di Eps 2 Part 3). Untuk adegan dialog di ruangan yang sama,
-  generate sudut kamera berbeda (over-the-shoulder, close-up wajah tokoh A, close-up wajah tokoh B, close-up benda
-  di meja). `prompts` dan `check` mencetak jumlah gambar baru dan memperingatkan jika masih ada `reuse`.
+- **Coverage visual yang bermakna:** Flow-stills adalah jalur legacy. Produksi aktif Blender blocking + Muse; hindari replay identik dan cover zoom/pan filler. Durasi source dan jumlah shot tidak mengikuti jumlah beat secara mekanis; lihat `rules/editorial-pacing.md`.
 
 ## Guidance, bukan kewajiban (A01/A03/A04, V3)
 - **Durasi dan jumlah kata adalah guidance.** Target 2:30-2:50 per part, ±280-320 kata per part, dan 1.100-1.300 kata per episode membantu perencanaan, bukan syarat lulus. Yang keras hanya batas teknis format: part vertikal ≤ 2:55 (batas YouTube Shorts). Kalau cerita butuh lebih panjang, pilih format yang sesuai (mis. long-form), bukan memaksa narasi atau visual. Profil produksi (serial / one-shot / long-form / orientasi / mode produksi) dibedakan di SKILL.md.
@@ -64,8 +55,7 @@ Episode harus tercantum di `stories/<slug>/outline.yaml` dan mengikutinya — li
 ## One-shot Short (sekali tamat): durasi mengikuti part biasa
 One-shot Short adalah satu cerita lengkap dalam SATU Short vertikal: durasinya mengikuti aturan part biasa di
 atas, bukan format Short Noir and Waffle (35-50 dtk). Target **2:30-2:50** (guidance A01), batas teknis **<= 2:55**
-(keras, batas YouTube Shorts), **±280-320 kata** (guidance A01) pada ±115 wpm. Baris pertama = hook mandiri 0-3 detik, menit 1:00-1:20 = midpoint re-hook, baris
-terakhir = twist/akhir tajam tanpa over-explain, potong ketat 0,5-0,8 detik. Gambar scene 9:16 langsung (02, 1c).
+(keras, batas YouTube Shorts), **±280-320 kata** (guidance A01) pada ±115 wpm. Hook mandiri sejak awal, perkembangan tensi dan payoff sesuai cerita; timing midpoint dan potongan akhir hanya guidance. Blocking still 9:16 (13/14).
 Aturan lengkap one-shot: 13.
 
 ## story.yaml (sekali per cerita)
