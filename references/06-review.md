@@ -4,6 +4,9 @@
 (memakai render terakhir; untuk yang lain:
 `python -c "from pipeline.common import Episode; from pipeline.review import review; ep=Episode('<slug>','<ep>'); review(ep, ep.cache/'render_vertical.json')"`).
 
+## Standar aktif maker & independent QC (9 Des 2026)
+Baca `rules/cinematography.md` dan `rules/editorial-pacing.md`. Ketentuan V3 `IMPROVEMENT_PLAN.md` §B dan release gate tetap mengikat. Contact sheet, metadata, motion score dan hasil tes bukan bukti Creative PASS. Maker wajib inspeksi actual footage, review final playback lengkap (audio/subtitle/transisi) dan visual-only. Periksa first/last frame, raw blocking leakage, exact reveal cue setelah trim, interaksi fisik, kontinuitas karakter/properti/ruang, acting, variasi shot dan pacing. Catat bukti timestamp serta status sesuai V3; jangan klaim sudah menonton/mendengar bila belum. Perbaiki temuan teknis dan kreatif rutin sebelum submission. Eskalasi hanya blocker/keputusan material/biaya. Independent reviewer bukan maker; Technical + independent Creative PASS dan explicit approval Sabil sebelum publish. Market QC tidak menggantikan keduanya.
+
 ## Part vertikal (`output/vertical/review_report.md`) — FAIL = NEEDS FIX
 Per part: durasi **> 2:55** · **salah satu frame di 3 detik pertama gelap** (luma rata-rata < 20, dicek tiap
 0,25 s) · **3 detik pertama berisi kartu teks/hitam** (dari rencana shot) · **detik pertama hening** (< −50 dB) ·
@@ -31,12 +34,10 @@ Buka **semua** `review_sheet_*.png` (1 frame / 4 s, subtitle seperti di video) d
 Selain cek teknis visual, jalankan **Checklist QA Retensi** berikut sebelum status lulus:
 - **Hook 0-3 detik:** kalimat pertama dan frame pertama langsung menyajikan konflik/anomali yang bisa dipahami
   penonton baru tanpa konteks part sebelumnya (bukan eksposisi pasif atau backstory).
-- **Zona midpoint (1:00-1:20):** ada pergantian gelombang tensi (dialog baru, kejadian fisik, atau momen hening
-  1-2 detik + SFX scare) dan tidak ada monolog datar/jalan kaki >30 detik tanpa aksi baru.
+- **Perkembangan tensi:** cek bahwa informasi, aksi, emosi atau antisipasi berkembang secara organik. Midpoint 1:00–1:20 hanya contoh untuk durasi yang sesuai.
 - **Tanpa pengulangan visual statis:** tidak ada `reuse` gambar lama yang cuma di-zoom/pan ulang, terutama
   2+ beat berurutan.
-- **Potongan akhir Shorts & trigger komentar:** akhir part dipotong ketat (0,5-0,8 detik setelah kata terakhir
-  + SFX hit), dan menyisakan detail ganjil yang nyambung dengan pertanyaan teori di pinned comment.
+- **Ending & engagement:** payoff terbaca, penutup tidak bertele-tele; potongan 0,5–0,8 detik hanya contoh. Jangan memaksa SFX hit atau pertanyaan yang tidak sesuai cerita.
 
 Untuk part, buka juga `first_frames.png`. Tulis temuan di `review_visual_<nama-video>.md` (part:
 `review_visual_epXX_parts.md` di `output/vertical/`) di folder video (format: bagian "Diperbaiki", "Masih
@@ -45,8 +46,7 @@ terpotong — saran override", "Gambar kurang Jawa", "Lainnya"), lalu jalankan `
 ## Memperbaiki
 - Bug teknis (loudness, crop logika, subtitle posisi, file rusak) → perbaiki kode/konfigurasi, render ulang
   bagian yang perlu, review lagi sampai 0 NEEDS FIX.
-- Kreatif (gambar kurang Jawa, crop kurang pas karena data posisi) → laporkan dengan saran konkret:
-  `vertical_crop_x: 0.6`, `position: right`, atau "regenerate b026b dengan culture lock". Jangan ubah tanpa izin.
+- Kreatif → koreksi rutin secara mandiri sesuai script/brand; verifikasi output yang berubah. Eskalasi perubahan substansi cerita, brand atau biaya, bukan setiap crop/angle/retry.
 - Durasi audio di beat hitam panjang: pastikan tidak ada > 2 s yang cuma hening/room tone.
 - Tempo di luar 105–135 wpm: ikuti aturan keputusan tempo di 03 (repace 1.2 / 0.9), tanpa kuota.
   Part > 2:55: pindahkan batas part ke cliffhanger lebih awal (01), jangan memotong di tengah kalimat.
