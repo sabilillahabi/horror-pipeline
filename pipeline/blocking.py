@@ -4,8 +4,11 @@ Port of the external `assembly/assemble_ep01_remake.py` (SUPERSEDED — see
 `references/14-3d-blocking.md` §5), with its two disclosed defects fixed:
 
 1. No `tpad` freeze. A beat whose slot exceeds its 10 s clip is covered by
-   Ken Burns shots from its blocking still (split/cover), never a frozen
-   last frame. A beat with no cover material is a BUILD ERROR listing the
+   Ken Burns shots from the clip's last painted frame (split/cover), never
+   a frozen last frame and never the raw blocking still: a Workbench still
+   is grey untextured geometry, showing it would leak the blocking pass
+   into the video (caught 8 Des 2026 in the 16:9 sample, b002/b003/b008
+   tails). A beat with no cover material is a BUILD ERROR listing the
    beat, not a silent freeze. There is no `tpad` in this module at all.
 2. No identical replay. A reuse beat uses its source clip with the
    `script.yaml` `crop` transform and the TAIL time window (the source
@@ -130,20 +133,25 @@ def resolve_clip(manifest: dict, key: str) -> Path:
     return p
 
 
-def resolve_cover_still(manifest: dict, beat) -> Path:
-    """Blocking still for a cover shot: the beat's own still, else its
-    `image_from` source's still. No still anywhere = build error."""
-    for key in (beat.key, beat.image_from or ""):
-        if not key:
-            continue
-        p = manifest["stills_dir"] / f"{key}.png"
-        if p.exists():
-            return p
-    raise PipelineError(
-        f"tidak ada still untuk cover beat '{beat.key}' "
-        f"(dicari {beat.key}.png"
-        + (f" dan {beat.image_from}.png" if beat.image_from else "") + " di "
-        f"{manifest['stills_dir']}) — beat sepanjang ini butuh cover, bukan freeze")
+def resolve_cover_frame(manifest: dict, beat, clip: Path, clip_dur: float) -> Path:
+    """Cover image for an overflow chunk: the last painted frame of the
+    beat's clip, extracted to the work dir. NEVER the raw blocking still:
+    a Workbench still is grey untextured geometry and would leak the
+    blocking pass into the video (16:9 sample, 8 Des 2026). Cached on the
+    clip's mtime; a missing/unreadable clip is already a build error
+    upstream (resolve_clip/probe_duration)."""
+    outdir = manifest["work_dir"] / "cover_frames"
+    outdir.mkdir(parents=True, exist_ok=True)
+    out = outdir / f"cover_{beat.key}.png"
+    if out.exists() and out.stat().st_mtime >= clip.stat().st_mtime:
+        return out
+    run(["ffmpeg", "-y", "-ss", f"{max(0.0, clip_dur - 0.1):.3f}",
+         "-i", str(clip), "-frames:v", "1", str(out)],
+        f"cover frame {beat.key} (last frame of {clip.name})")
+    if not out.exists():
+        raise PipelineError(f"cover frame gagal dibuat untuk beat '{beat.key}' "
+                            f"(dari {clip})")
+    return out
 
 
 # ------------------------------------------------------------------ shot plan
@@ -202,8 +210,8 @@ def plan_shots(ep: Episode, segs: list[Segment], manifest: dict) -> dict[str, li
             n = 0
             while rest > 0.001:
                 chunk = min(rest, COVER_MAX)
-                still = resolve_cover_still(manifest, b)
-                shots.append(Shot("cover", still, 0.0, chunk, beat_key=b.key,
+                cover = resolve_cover_frame(manifest, b, clip, clip_dur)
+                shots.append(Shot("cover", cover, 0.0, chunk, beat_key=b.key,
                                   direction=COVER_DIRECTIONS[n % len(COVER_DIRECTIONS)]))
                 rest -= chunk
                 n += 1
@@ -279,8 +287,8 @@ def _shot_file(segdir: Path, shot: Shot, r: dict, ep: Episode) -> Path:
              "-vf", _clip_filter(shot), "-t", f"{shot.dur:.3f}", *enc, str(out)],
             f"shot {shot.beat_key} ({shot.crop} @{shot.offset:.1f}s)")
     elif shot.kind == "cover":
-        # Blocking stills are Workbench PNGs and may carry an alpha channel;
-        # the JPEG still cache needs plain RGB.
+        # Cover frames are PNGs extracted from clips; they may carry an
+        # alpha channel, and the JPEG still cache needs plain RGB.
         img = Image.open(shot.src)
         if img.mode != "RGB":
             img = img.convert("RGB")

@@ -28,6 +28,16 @@ def _run_ffmpeg(args, label):
         raise AssertionError(f"{label} gagal:\n{p.stderr[-800:]}")
 
 
+def _mean_abs_diff(a: Path, b: Path) -> float:
+    """Mean per-channel absolute pixel difference between two images."""
+    from PIL import Image, ImageChops, ImageStat
+    ia = Image.open(a).convert("RGB")
+    ib = Image.open(b).convert("RGB")
+    if ia.size != ib.size:
+        ib = ib.resize(ia.size)
+    return sum(ImageStat.Stat(ImageChops.difference(ia, ib)).mean) / 3.0
+
+
 class BlockingPlanTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -72,7 +82,22 @@ class BlockingPlanTest(unittest.TestCase):
         self.assertEqual([sh.kind for sh in shots], ["clip", "cover"])
         self.assertAlmostEqual(shots[0].dur, clip_dur, places=2)
         self.assertAlmostEqual(shots[1].dur, target - clip_dur, places=2)
-        self.assertEqual(shots[1].src.name, "b015.png")
+        # Regression (16:9 sample, 8 Des 2026): the cover used to be the
+        # raw blocking still, so a grey Workbench scene leaked into the
+        # video at every overflow tail. The cover must be the clip's last
+        # painted frame: pixels match a fresh last-frame extraction, and
+        # differ sharply from the still.
+        cover = shots[1].src
+        self.assertEqual(cover.name, "cover_b015.png")
+        self.assertTrue(cover.exists())
+        with tempfile.TemporaryDirectory() as td:
+            last = Path(td) / "last.png"
+            _run_ffmpeg(["-ss", f"{clip_dur - 0.1:.3f}", "-i",
+                         str(self.manifest["clips_dir"] / "b015.mp4"),
+                         "-frames:v", "1", str(last)], "last frame b015")
+            self.assertLess(_mean_abs_diff(cover, last), 1.0)
+            still = self.manifest["stills_dir"] / "b015.png"
+            self.assertGreater(_mean_abs_diff(cover, still), 5.0)
 
     def test_long_overflow_cover_splits_at_8s(self):
         # b038b: slot 25.8 -> target 26.3 = 10.0 clip (tail of b037) + 8 + 8 + 0.3 cover
@@ -80,7 +105,9 @@ class BlockingPlanTest(unittest.TestCase):
         kinds = [sh.kind for sh in shots]
         self.assertEqual(kinds, ["clip", "cover", "cover", "cover"])
         self.assertTrue(all(sh.dur <= 8.0 + 1e-9 for sh in shots if sh.kind == "cover"))
-        self.assertEqual(shots[1].src.name, "b037.png")  # b038b.png missing -> fallback
+        # b038b reuses b037's clip, so its cover is the last painted frame
+        # of that clip, named after the beat (never the raw still).
+        self.assertEqual(shots[1].src.name, "cover_b038b.png")
         self.assertEqual(shots[0].crop, "closeup_face")
 
     def test_reuse_beat_uses_tail_window_and_crop(self):
@@ -138,13 +165,15 @@ class BlockingPlanTest(unittest.TestCase):
             B.plan_shots(self.ep, self.segs, m)
         self.assertIn("b001", str(cm.exception))
 
-    def test_missing_cover_still_is_build_error(self):
+    def test_cover_needs_no_still(self):
+        # Covers used to come from the raw blocking still (a missing still
+        # was a build error). Since 8 Des 2026 they come from the clip's
+        # last painted frame, so planning succeeds with no stills at all.
         with tempfile.TemporaryDirectory() as td:
             m = dict(self.manifest)
             m["stills_dir"] = Path(td)  # empty: no still anywhere
-            with self.assertRaises(PipelineError) as cm:
-                B.plan_shots(self.ep, self.segs, m)
-            self.assertIn("b002", str(cm.exception))
+            plan = B.plan_shots(self.ep, self.segs, m)
+        self.assertEqual(plan["b002"][1].src.name, "cover_b002.png")
 
     def test_crop_filters(self):
         self.assertNotIn("crop=", B._clip_filter(B.Shot("clip", crop="wide")))
