@@ -1,5 +1,8 @@
 # Pipeline Video Cerita Horor Bersambung
 
+> **Active production standard (9 Des 2026):** start with [SKILL.md](SKILL.md), [cinematography](rules/cinematography.md), [editorial pacing](rules/editorial-pacing.md), [motion prompts](rules/motion-prompts.md) and [V3 3D blocking](references/14-3d-blocking.md). Active engine is Blender blocking + Muse; Flow-stills/Ken Burns and ComfyUI/Kaggle are historical workflows, not new production instructions. Source clips ~10 s do not dictate final shot duration. No fixed beat-to-shot mapping or freeze/cover filler. Maker inspects actual final playback and resolves routine creative issues; independent QC and founder approval remain mandatory. The commands below document existing and legacy capabilities; do not assume arbitrary source offsets or other editorial features are already supported.
+
+
 CLI Python untuk cerita horor bersambung: tiap episode = **3–4 part vertikal 1080×1920 (≤ 2:55, untuk YouTube
 Shorts / TikTok / IG Reels / FB Reels)** + **satu video panjang YouTube 1920×1080**. Narasi **Gemini TTS**
 (±115 wpm, patokan ep01), gambar dari **Google Flow** (dibuat manual, 16:9), render dengan **ffmpeg**.
