@@ -1,5 +1,10 @@
 # 02 — Gambar (Google Flow, diimport ke Muse)
 
+**FORMAT LOCK (Bil, 8 Des 2026): gambar per beat episode TIDAK lagi dari Flow, melainkan blocking
+still Blender (14).** Dokumen ini tetap berlaku untuk yang masih dari Flow: character sheet dan thumbnail.
+Aturan komposisi di bawah (subjek di sepertiga tengah, tanpa detail penting di pinggir) tetap dipakai untuk
+sheet/thumbnail Flow. Jangan memakai dokumen ini untuk merencanakan gambar per beat episode baru.
+
 **Jumlah: 60-80 gambar Flow baru per episode (15-20 per part), selalu 16:9** (vertikal dipotong otomatis;
 keputusan Bil 3 Des 2026). Pengecualian: one-shot Short memakai gambar scene 9:16 langsung (1c). **Hindari
 `reuse` + zoom/pan pada gambar yang sama**; untuk adegan dialog di ruangan yang sama, buat sudut kamera berbeda
@@ -43,7 +48,7 @@ regenerate dengan komposisi tengah, atau koreksi `vertical_crop_x` (0 = kiri, 1 
 One-shot Short (sekali tamat) hanya tayang vertikal 9:16 — tidak ada video panjang 16:9. Jadi gambar scene-nya
 di-generate langsung 9:16 di Flow (portrait), BUKAN 16:9. Alasan: potongan 9:16 dari gambar 16:9 hanya memakai
 ±⅓ lebar tengah (1b) — tokoh yang berdiri di pinggir (mis. Ratih di ambang pintu, b001/b006 "Kemenyan yang
-Menyala Sendiri", 2 Des 2026) terpotong keluar frame saat dianimasikan di ComfyUI, dan tidak bisa diperbaiki
+Menyala Sendiri", 2 Des 2026) terpotong keluar frame saat dianimasikan, dan tidak bisa diperbaiki
 dengan re-render (crop-nya sama). Generate 9:16 dari awal = komposisi penuh yang tampil di video.
 - Atur rasio Flow ke 9:16 (portrait) sebelum generate; prompt scene memakai `composition_block` versi vertikal
   di story.yaml (contoh: *"Main subject centered in the frame, important details away from the top and bottom

@@ -1,8 +1,22 @@
 # 14 - 3D Blocking Production Mode (V3, P0-7)
 
-Status: **Dokumen kerja C01** - mendeskripsikan workflow 3D blocking seperti
-yang dipraktikkan di remake Juru Kunci Ep. 1 (Des 2026). Integrasi kode ke
-repo SUDAH mendarat di P0-8 (`pipeline/blocking.py` / subcommand
+Status: **FORMAT PRODUKSI TERKUNCI (Bil, 8 Des 2026)**, 3D blocking (Blender)
++ generator video Muse adalah satu-satunya mode produksi untuk episode dan
+one-shot (13). V3 (Three-Layer QC, continuity manifest, Whisper word timing,
+TTS integrity, loudness −14 ±1 LUFS, TP ≤ −1,5 dBTP) berlaku penuh.
+**ComfyUI/Kaggle PENSIUN** dan tidak lagi dipakai di produksi. Mode serial
+Flow-stills + Ken Burns (`references/02`, `references/05`) PENSIUN sebagai
+jalur produksi (tetap terdokumentasi sebagai arsip; episode stills yang
+sudah jadi, ep02/ep03/ep04, tetap seperti adanya, tidak diubah).
+
+**Urutan produksi (Bil, 8 Des 2026): remake ep04 dulu (3D blocking +
+generator Muse, V3), baru lanjut ke ep05 dengan format yang sama.**
+Rencana stills ep05 (`stories/juru-kunci/episodes/ep05/flow_plan.yaml`)
+SUPERSEDED, 0 gambar di-generate.
+
+Dokumen ini dulu dokumen kerja C01 yang mendeskripsikan workflow 3D blocking
+seperti yang dipraktikkan di remake Juru Kunci Ep. 1 (Des 2026). Integrasi kode
+ke repo SUDAH mendarat di P0-8 (`pipeline/blocking.py` / subcommand
 `horror.py blocking`, lihat §5); script assembly eksternal SUPERSEDED.
 Perubahan workflow dicatat lewat decision log `IMPROVEMENT_PLAN.md` dengan
 approval Sabil.
@@ -14,10 +28,9 @@ Sumber praktik: `~/workspace/juru-kunci-ep01-3d-blocking/` (bukan checkout repo)
 Bukti kerja: 58 klip final (Part 1: 17, Part 2: 16, Part 3: 13, Part 4: 12),
 4 part + full 851,90 detik, I=-14,54 LUFS, TP=-1,32 dBTP.
 
-Mode ini TIDAK menggantikan mode serial Flow-stills + Ken Burns
-(`references/02`, `references/05`). Mode serial tetap berlaku untuk episode
-yang diproduksi tanpa blocking. Jangan mencampur kedua mode dalam satu
-episode tanpa keputusan tercatat.
+Mode ini adalah SATU-SATUNYA mode produksi. Jangan mencampur mode lain
+dalam satu episode tanpa keputusan Bil tercatat. Episode stills lama
+(ep02/ep03/ep04) tetap seperti adanya; remake adalah jalur produksi aktif.
 
 ## 1. Alur kerja (8 langkah)
 
@@ -27,8 +40,8 @@ episode tanpa keputusan tercatat.
 | 2 | Character / style lock | Character block `story.yaml` + style block verbatim ("Dark semi-realistic digital painting, muted colors, cinematic lighting.") + hero-frame per karakter (§3). | Character block, style block, hero-frame |
 | 3 | Audio & beat timing | TTS Gemini per beat, lock; durasi TTS nyata menjadi slot tiap beat (`pipeline/timeline.py`). Jangan memaksa tempo narasi agar sesuai aset pendek (A05). | WAV narasi + `timeline` |
 | 4 | Storyboard / 3D blocking | Scene Blender per lokasi (§2), kamera per beat, still Workbench 1080x1920. | `.blend` + `stills/<beat>.png` |
-| 5 | Shot list & asset generation | Shot list per beat (§4); generate video dari blocking still + hero-frame; ukur motion; verifikasi frame t=1/5/9. | Klip 1080x1920 24 fps |
-| 6 | Scene animation | Generator video (Flow image-to-video). Prompt gerak: satu gerakan kamera konkret + satu aksi karakter konkret; jangan buka dengan static lock; anti-warping di negative prompt. | Klip native + final |
+| 5 | Shot list & asset generation | Shot list per beat (§4); generate video dari blocking still + hero-frame dengan generator video Muse (maks 6 klip/ronde, klip bisu, native ~704x1248 24 fps 10,0 dtk, upscale lanczos ke 1080x1920); ukur motion; verifikasi frame t=1/5/9. | Klip 1080x1920 24 fps |
+| 6 | Scene animation | Generator video Muse. Prompt gerak: satu gerakan kamera konkret + satu aksi karakter konkret; jangan buka dengan static lock; anti-warping di negative prompt. | Klip native + final |
 | 7 | Assembly / sound | Rakit klip ke slot beat + mix suara + subtitle dari Whisper word timing (A06) + watermark + encode (§5). | Part vertikal + long |
 | 8 | Technical + Creative QC | QC tiga lapis (§B `IMPROVEMENT_PLAN.md`); verifikasi side-by-side vs hero-frame/sheet sebelum acceptance (§6). | Report review, 0 NEEDS FIX |
 
@@ -271,8 +284,14 @@ tertangkap detektor — keduanya diuji di `tests/test_blocking.py`.
 ## 8. Bukan ruang lingkup dokumen ini
 
 - Integrasi kode blocking ke repo (P0-8).
-- Mode serial Flow-stills + Ken Burns (`references/02`, `references/05`).
+- Mode serial Flow-stills + Ken Burns (`references/02`, `references/05`), PENSIUN
+  sebagai jalur produksi (format lock, Bil 8 Des 2026); dokumennya tetap sebagai arsip.
 - Automated face-consistency scoring atau lip-sync otomatis - tidak ada
   tool-nya; hero-frame + verifikasi manusia adalah metode terbukti (P2-2).
 - Perbaikan video test (Kopi Pahit Pos Ronda, Juru Kunci Ep. 1 Remake) -
   dilarang founder decision; keduanya hanya regression case.
+- **Pertanyaan terbuka (keputusan Bil): video panjang 16:9 untuk mode blocking.**
+  Assembly blocking (`pipeline/blocking.py`, §5) terbukti mengeluarkan part vertikal
+  + full vertikal (remake ep01: 851,90 detik, 1080x1920; E2E P0-8 GREEN). Jalur
+  turunan 16:9 dari klip vertikal belum diputuskan, jangan mengarang jalurnya
+  sebelum Bil memutuskan.

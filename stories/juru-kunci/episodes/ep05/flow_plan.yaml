@@ -1,0 +1,62 @@
+# flow_plan.yaml, Juru Kunci ep05 "Yang Dikorbankan" (8 Des 2026)
+# SUPERSEDED, Rencana stills ini TIDAK dipakai lagi (format lock, Bil 8 Des 2026: V3 + 3D blocking +
+# generator video Muse; ComfyUI/Kaggle pensiun). 0 gambar di-generate dari rencana ini. File dipertahankan
+# sebagai arsip; JANGAN generate gambar dari rencana ini. Produksi ep05 memakai metode 3D blocking (14),
+# setelah remake ep04 selesai.
+# Gambar dasar + semua posenya selalu di akun yang sama. Isi flow1 dulu
+# sampai kena batas, lalu flow2, dst. Thumbnail selalu di flow1.
+# Akun Flow utama: sabilillahabey@gmail.com (PRO, 60 kredit, image gen gratis,
+# video makan kredit, JANGAN generate video di Flow).
+# Koleksi: "Juru Kunci - Eps 05" (buat SEBELUM generate, langsung di bawah
+# project Juru Kunci, jangan nested).
+# Total: 63 gambar dasar + 8 pose tambahan = 71 gambar.
+# Metode: 1 scene banyak pose (Bil, 5 Des 2026), tiap beat gambar unik
+# (nol reuse), pose dibuat dari base-nya (edit, bukan gambar baru).
+# Script APPROVED Bil 2026-12-08. Target upload minggu depan.
+accounts:
+  flow1: [b213, b214, b215, b216, b217, b218, b218a, b219, b220, b221, b222, b223, b224, b225, b226, h02, b227, b228, b229, b229a, b230, b231, b232, b233, b234, b235, b236, b237, b238, b239, h03, b240, b241, b242, b243, b243a, b244, b245, b246, b247, b248, b249, b250, b251, b252, h04, b253, b254, b255, b256, b257, b257a, b258, b259, b260, b261, b262, b263, b264, b265, b266, b267, b268]
+  flow2: []
+  flow3: []
+  flow4: []
+
+# Pose (dibuat SETELAH base-nya selesai, dengan base dilampirkan sebagai referensi):
+# Prompt edit: "same scene, same composition, same lighting and characters;
+# only change: <gerak>" (references/12 §A). Prompt lengkap per pose ada di
+# output/flow_prompts.md bagian "Poses".
+# b219: [b219, b219b], Mbah Karto menatap nasi, lalu mengangkat kepala (2 gambar)
+# b225: [b225, b225b], Mbah Karto bangkit pelan, lalu berdiri tegak (2 gambar)
+# b231: [b231, b231b], kepalan Bayu menggenggam kunci, lalu mengepal makin erat (2 gambar)
+# b238: [b238, b238b], jalan cepat di jalan desa gelap, lalu menoleh ke obor (2 gambar)
+# b243: [b243, b243b], Sekar mencengkeram lengan Bayu, lalu merapat ketakutan (2 gambar)
+# b249: [b249, b249b], lari di sawah, lalu menerjang air sambil menoleh (2 gambar)
+# b253: [b253, b253b], gerbang terbuka berkabut, lalu kabut makin tebal (2 gambar)
+# b260: [b260, b260b], Sekar berjalan ke undakan gerbang, lalu sampai di anak tangga (2 gambar)
+
+# Thumbnail (selalu flow1, SETELAH base b258 selesai; pakai b258 sebagai
+# referensi visual, teks dibakar di gambar, references/11):
+# thumb_ep05_16x9 (1280x720) + thumb_ep05_9x16 (1080x1920).
+# PERTANYAAN TERBUKA (jangan generate thumbnail sebelum dijawab): script.yaml
+# (approved Bil) bilang teks "JURU KUNCI / EPISODE 5" (series brand, seperti
+# ep02/ep03/ep04), tapi references/11 A1 (keputusan Bil 3 Des 2026) bilang
+# thumbnail long harus konflik visual + hook 2-4 kata, dan JANGAN jadikan
+# "JURU KUNCI / EPISODE N" teks raksasa utama (data Studio: long ep01 75
+# impressions, ep02 8 impressions). Visual b258 (semua nisan menghadap Bayu)
+# cocok untuk A1; teks hook-nya perlu diputuskan Bil.
+
+# Catatan:
+# - Semua character sheet ADA di stories/juru-kunci/characters/ (bayu, sekar,
+#   mbah_karto, warga, lurah, sumirah, penunggu). Sheet dilampirkan lewat tab
+#   Characters di ingredients picker, BUKAN sidebar (sidebar bisa tampak
+#   kosong padahal sheet ada). Verifikasi sendiri di picker sebelum generate.
+# - PENTING b265/b267: yang terlihat di gambar adalah wajah SEKAR (speaker
+#   sumirah = suara Sumirah lewat tubuh Sekar). Lampirkan HANYA sekar.png,
+#   JANGAN lampirkan sumirah.png. Sumirah tidak pernah muncul visual di
+#   episode ini; penunggu juga tidak muncul sama sekali.
+# - Beat tanpa karakter (tanpa sheet): b253, b254, b258, b259.
+# - b227: JANGAN buat flashback visual Mbah Karto muda (sheet-nya 75 tahun;
+#   beat tetap di masa kini, Mbah Karto bercerita di selamatan).
+# - Sumirah tidak pernah berdiri di gerbang. Tidak ada teks/watermark di
+#   gambar. Subjek utama di sepertiga tengah (aman untuk potongan vertikal 9:16).
+# - Prompt lengkap 63 base: stories/juru-kunci/episodes/ep05/output/flow_prompts.md
+# - Setelah generate, download SEMUA gambar ke images/ (nama file = beat id),
+#   lalu jalankan `horror.py check` untuk verifikasi.

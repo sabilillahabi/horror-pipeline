@@ -1,5 +1,11 @@
 # 05 — Render (video panjang, part vertikal, cover, Threads)
 
+**FORMAT LOCK (Bil, 8 Des 2026): jalur build stills di bawah (`horror.py build`, Ken Burns) PENSIUN
+sebagai jalur produksi.** Assembly mode blocking adalah `horror.py blocking` (14 §5). Aturan audio/subtitle/
+watermark/cover/encode di dokumen ini tetap berlaku untuk output blocking (mix, loudness, subtitle dari
+Whisper word timing, watermark, cover, target ukuran), kecuali yang secara eksplisit menyebut Ken Burns
+atau gambar still sebagai sumber shot.
+
 Satu episode = **satu mix audio** (narasi + musik/ambience/SFX) yang dipakai video panjang dan semua part.
 Mix dihitung sekali dan disimpan di `cache/mix_story.wav`; dibuat ulang hanya kalau timeline, klip, atau
 `sound.yaml` berubah. Render vertikal tidak pernah menjalankan TTS atau mix lagi.

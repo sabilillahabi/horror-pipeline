@@ -63,7 +63,7 @@ episodes:
     jilid: 1
     arc: 2
     working_title: "Tembang Lama"
-    status: draft
+    status: approved   # Bil pre-approve naskah 5 Des 2026 ~05:37 WIB (diserahkan ke Aboy, langsung approve); naskah 1.145 kata (P1 288 / P2 312 / P3 284 / P4 261); REMAKE 3D blocking + generator Muse diperintah Bil 8 Des 2026 (produksi: remake ep04 dulu, baru ep05); versi stills tetap seperti adanya
     parts: ["Rekaman", "Rumah Sumirah", "Surat dari Jakarta", "Undangan"]
     key_events:
       - "Sekar bersenandung lagi tembang yang tak pernah dia pelajari (sudah terdengar di ep02); kali ini Bayu merekamnya diam-diam, dan di rekaman tembang itu menyebut nama Bayu"
@@ -76,7 +76,7 @@ episodes:
     jilid: 1
     arc: 2
     working_title: "Yang Dikorbankan"
-    status: draft
+    status: approved   # di-OK Bil 8 Des 2026 ~16:46 WIB; naskah 1.102 kata (P1 288 / P2 272 / P3 266 / P4 276); target upload minggu depan
     parts: ["Selamatan", "Empat Puluh Tahun", "Pengepungan", "Gerbang Terbuka"]
     key_events:
       - "Di selamatan, cerita lama terbongkar: Sumirah dulu dikorbankan desa agar panen selamat; Mbah Karto mengaku ikut menyaksikan lalu diam puluhan tahun"

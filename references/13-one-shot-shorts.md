@@ -4,6 +4,13 @@ Keputusan Bil, 2 Des 2026. Berlaku untuk semua cerita sekali tamat Kemenyan Mala
 sini; 01 (durasi), 02 1c (gambar 9:16), 03 (tempo/suara), 04 (sound), 12-B (narator/tokoh) tetap berlaku
 kecuali disebut lain di bawah.
 
+**FORMAT LOCK (Bil, 8 Des 2026): engine one-shot adalah 3D blocking (Blender) + generator video Muse,
+sama seperti episode (14). ComfyUI/Kaggle PENSIUN dan tidak lagi dipakai di produksi.**
+Kemenyan Menyala dan Jangan Jawab Panggilan Itu dulu di-render di ComfyUI (Wan 2.2, Kaggle); file dan
+workflow lamanya (`workflows/wan22_*.json`) tinggal sebagai arsip, tidak direferensikan aturan mana pun.
+Aturan cerita di dokumen ini (durasi, twist, no-label, gaya 1:1, makhluk diizinkan) TIDAK berubah,
+yang ganti hanya mesin render.
+
 ## 1. Bentuk
 - Satu cerita lengkap dalam SATU Short vertikal 9:16 — tidak ada part 2, tidak ada video panjang.
 - Durasi mengikuti part biasa (01): target 2:30–2:50 (guidance A01), batas teknis ≤ 2:55 (keras, batas YouTube Shorts), ±280–320 kata
@@ -15,11 +22,12 @@ kecuali disebut lain di bawah.
 - Pinned comment dan Related video sama-sama mengarah ke Juru Kunci Part 1 — one-shot adalah pintu masuk
   ke serial.
 
-## 2. Gambar: 9:16 langsung (02, 1c)
-- Gambar scene di-generate langsung 9:16 di Flow (portrait), bukan 16:9. Satu gambar scene per
-  sudut/shot — beat narasi yang panjang dipecah jadi beberapa sudut (wide / medium / close-up), jadi
-  satu one-shot 2:30–2:50 memakai ±25–35 klip pendek, bukan ±9 gambar (aturan lama sudah tidak berlaku).
-- Character design sheet tetap landscape (referensi, bukan frame video).
+## 2. Gambar: blocking still 9:16 langsung (14)
+- Gambar scene adalah **blocking still Blender 9:16 (Workbench, 1080x1920)** per sudut/shot, beat narasi
+  yang panjang dipecah jadi beberapa sudut (wide / medium / close-up), jadi satu one-shot 2:30–2:50 memakai
+  satu klip 10 detik per beat/sudut (lihat §3), bukan ±9 gambar. Gambar scene TIDAK lagi dari Flow.
+- Character design sheet tetap landscape (referensi verifikasi, bukan frame video dan bukan image input,
+  image input utama adalah hero-frame, 14 §3).
 - Subjek utama di tengah frame 9:16, headroom di atas, area atas/bawah aman dari subtitle.
 
 ## 2c. Judul atas (watermark)
@@ -37,39 +45,40 @@ kecuali disebut lain di bawah.
 - Pakai `style_block` yang SAMA persis dengan episode (dari `story.yaml` Juru Kunci / `style_kit.yaml`):
   *"Dark semi-realistic digital painting, muted colors, cinematic lighting."* Satu-satunya yang berubah
   adalah `composition_block` versi vertikal (02, 1c) — gaya lukisnya tidak berubah.
-- Di Flow, lampirkan gambar referensi gaya dari episode (portrait Sekar / refs style kit) sebagai anchor —
-  sama seperti yang dipakai untuk Ratih.
+- Gaya dijaga lewat `style_block` verbatim di prompt generate + hero-frame karakter (14 §3), bukan
+  lampiran Flow. Culture lock sama: pedesaan Jawa, gapura batu, kijing/nisan Jawa, tanpa elemen Eropa, tanpa teks di gambar.
 - Culture lock sama: pedesaan Jawa, gapura batu, kijing/nisan Jawa, tanpa elemen Eropa, tanpa teks di gambar.
 - Suara, tempo (±115 wpm), sound, dan loudness (−14 LUFS) juga sama dengan episode — yang beda hanya yang
-  tertulis di 13 ini (9:16, full ComfyUI, makhluk diizinkan).
+  tertulis di 13 ini (9:16, 3D blocking + generator video Muse, makhluk diizinkan).
 - Cek visual: bandingkan gambar one-shot berdampingan dengan gambar episode (b001 / character sheet) sebelum
   diterima — wajah, baju, gaya harus sama, bukan cuma komposisi.
 
-## 3. Animasi: FULL ComfyUI, potongan pendek, tanpa chaining (standar v5, terbukti)
-- SEMUA beat dianimasikan dengan ComfyUI, bukan hanya hook/klimaks/final. Engine default: **Wan 2.2
-  14B I2V GGUF Q4_K_M, 4-step, CFG 1.0, ComfyUI-MultiGPU** (High Noise di `cuda:0`, Low Noise +
-  VAE `wan_2.1_vae` di `cuda:1`, CLIP di CPU, launch `--force-fp16` tanpa `--lowvram`) — workflow
-  `workflows/wan22_14b_i2v_gguf_4step_api.json`. Ukuran default **480x832, 81 frame = 5 detik**;
-  kalau butuh cepat, fallback **448x768, 65 frame = 4 detik**. Workflow lama
-  `workflows/wan22_5b_i2v_api.json` (Wan 2.2 5B) tetap disimpan sebagai fallback.
-- **Batas keras: maksimal 4–5 detik per klip AI.** Jangan pernah chaining last-frame ke I2V
-  berulang sampai 10–18 detik — chaining menumpuk burn/warp/drift (wajah meleleh, baju berubah,
-  warna gosong) setelah 4–5 detik. Beat narasi yang panjang dipecah jadi beberapa keyframe/sudut
-  terpisah (wide / medium / close-up), masing-masing 4–5 detik, lalu dipotong (hard cut) di editing.
-  Satu one-shot 2:30–2:50 = ±25–35 klip.
-- Start image = gambar scene 9:16 (atau reframe/crop dari gambar scene untuk sudut close-up),
-  tanpa crop yang mengubah komposisi.
-- Motion prompt mengikuti `rules/wan-motion-prompts.md` (satu aksi utama + satu gerak kecil, satu gerakan
-  kamera, 40–80 kata, pacing horor pelan).
-- Aturan "Video Flow berbayar tidak dipakai" (12-A) tetap berlaku — ComfyUI bukan Flow video (server sendiri,
-  bukan layanan berbayar Flow).
-- Klip yang gagal/render aneh: cek frame tengah vs gambar scene (wajah/baju/komposisi); regenerate dengan
-  prompt gerak yang lebih tegas, bukan ganti gambar scene.
+## 3. Animasi: 3D blocking + generator video Muse, klip 10 detik, tanpa chaining (format lock, Bil 8 Des 2026)
+- SEMUA beat dianimasikan dengan **generator video Muse**, bukan hanya hook/klimaks/final. Cara kerja sama
+  seperti remake ep01 (14): scene di-blocking di Blender per lokasi, still Workbench 1080x1920 jadi start
+  image, hero-frame jadi image input utama karakter, prompt gerak per beat. **Maks 6 klip per ronde.**
+- Klip **bisu**: setiap prompt diakhiri *"No speech, no narration, no dialogue. Characters do not speak or
+  lip-sync. Ambient sound only."* Narasi dipasang terpisah (Gemini TTS), bukan dari klip.
+- Native **~704x1248, 24 fps, 10,0 detik** per klip; upscale ffmpeg lanczos ke 1080x1920; cek ffprobe +
+  motion + frame t=1/5/9 sebelum acceptance. **Batas keras: satu klip 10 detik per beat/sudut.** Jangan
+  pernah chaining last-frame ke klip berikutnya, tiap klip dibuat segar dari start image-nya sendiri.
+  Beat narasi yang panjang dipecah jadi beberapa sudut terpisah (wide / medium / close-up), masing-masing
+  satu klip 10 detik, lalu dipotong (hard cut) di editing. Satu one-shot 2:30–2:50 ≈ 15–25 klip
+  (guidance, tergantung pecahan shot).
+- Start image = blocking still 9:16 (atau reframe/crop dari blocking still untuk sudut close-up),
+  tanpa crop yang mengubah komposisi. Hero-frame karakter dilampirkan sebagai image input utama (14 §3);
+  character sheet hanya pembanding saat verifikasi, bukan input.
+- Motion prompt mengikuti `rules/motion-prompts.md` (satu aksi utama + satu gerak kecil, satu gerakan
+  kamera, 40–80 kata, pacing horor pelan). Jangan buka prompt dengan static lock, sebut satu gerakan
+  kamera konkret + satu aksi karakter konkret; anti-warping di negative prompt.
+- Aturan "Video Flow berbayar tidak dipakai" (12-A) tetap berlaku, generator Muse bukan Flow video.
+- Klip yang gagal/render aneh: cek frame tengah vs blocking still / hero-frame (wajah/baju/komposisi);
+  regenerate dengan prompt gerak yang lebih tegas, bukan ganti blocking still.
 
 ## 4. Sudut kamera: bervariasi, jangan monoton
 - Ini animasi, jadi pakai sudut/framing dari berbagai sudut supaya visual terlihat rapih: variasikan gerakan
   kamera DAN skala shot antar beat.
-- Gerakan kamera (pilih satu per klip, dari `rules/wan-motion-prompts.md`): static locked-off tripod,
+- Gerakan kamera (pilih satu per klip, dari `rules/motion-prompts.md`): static locked-off tripod,
   slow dolly-in, slow pan. Ruangan dalam yang remang: kunci ke static tripod atau dolly-in pelan yang
   sangat stabil — jangan handheld sway di dalam ruangan (dinding/furnitur ikut goyang dan merusak
   ilusi).
@@ -123,10 +132,11 @@ payoff, dan kausalitas terjaga.
 - Tokoh lain: satu voice satu tokoh dalam satu cerita (12-B); cek katalog voice dulu (03).
 
 ## 8. Produksi (urutan kerja)
-- Tahap 0 (tanya Bil): cerita + narator (laki/perempuan), naskah sudah dikunci atau tulis dulu, gambar Flow
-  sudah ada atau butuh prompt, target upload + deadline.
-- Naskah dikunci dulu (kirim teks lengkap + jumlah kata ke Bil, tunggu OK) → Flow gambar 9:16 → import →
-  TTS (Aoede / id-id-assistant-1) → ComfyUI semua beat → sound → build → review → upload package.
+- Tahap 0 (tanya Bil): cerita + narator (laki/perempuan), naskah sudah dikunci atau tulis dulu, blocking still
+  sudah ada atau butuh dibuat, target upload + deadline.
+- Naskah dikunci dulu (kirim teks lengkap + jumlah kata ke Bil, tunggu OK) → Blender blocking + hero-frame →
+  TTS (Aoede / id-id-assistant-1) → generator video Muse semua beat (maks 6 klip/ronde) → sound → build
+  (blocking, 14 §5) → review → upload package.
 - SFX + ambience + music mengikuti 04 (music + ambience + ≥8 SFX; build menolak tanpa sound.yaml).
 
 ## 9. Scare / audio craft (menakutkan, bukan cuma sedih)

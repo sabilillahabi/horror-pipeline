@@ -1,6 +1,6 @@
 ---
 name: "horror_serial"
-description: "Produksi cerita horor bersambung di Muse AI: tiap episode = 3-4 part vertikal (<= 2:55, dipakai sama untuk YouTube Shorts/TikTok/IG Reels/FB Reels) + satu video panjang YouTube 16:9. Dari script.yaml (parts) sampai file siap upload: prompt gambar Google Flow (user generate di Flow lalu diimport), narasi Gemini TTS ±115 wpm seperti ep01 final (request digabung), lapisan suara, render cepat (encoder hardware/veryfast, shot paralel), outro channel (video panjang saja), cover per part, caption, jadwal 1 upload/hari (1 episode/minggu), review teknis + visual. Pakai saat user mau membuat / melanjutkan episode cerita horor (mis. Juru Kunci, channel Kemenyan Malam)."
+description: "Produksi cerita horor bersambung di Muse AI: tiap episode = 3-4 part vertikal (<= 2:55, dipakai sama untuk YouTube Shorts/TikTok/IG Reels/FB Reels) + video panjang. Format TERKUNCI (Bil, 8 Des 2026): V3 + 3D blocking (Blender) + generator video Muse, ComfyUI/Kaggle pensiun. Dari script.yaml (parts) sampai file siap upload: blocking Blender per lokasi, hero-frame per karakter, klip video Muse 10 detik (maks 6/ronde), narasi Gemini TTS ±115 wpm, lapisan suara, assembly blocking di repo, outro channel (video panjang saja), cover per part, caption, jadwal 1 upload/hari (1 episode/minggu), review teknis + visual. Pakai saat user mau membuat / melanjutkan episode cerita horor (mis. Juru Kunci, channel Kemenyan Malam)."
 ---
 
 # Horror Serial Pipeline (Muse AI)
@@ -17,21 +17,23 @@ Semua path di bawah relatif ke folder skill ini (`$SKILL`), mis. `~/workspace/sk
 2. Tanyakan ke user (jangan menebak):
    - cerita (`stories/<slug>/`) dan episode (`ep01`, `ep02`, …); cerita baru atau lanjutan?
    - apakah `script.yaml` episode ini sudah ada/dikunci, atau perlu ditulis dulu (`references/01-story-and-script.md`)
-   - gambar dibuat **user di Google Flow** (bukan di Muse): sudah ada yang diunggah, atau perlu prompt dulu?
+   - blocking sudah ada atau perlu dibuat (Blender per lokasi + hero-frame per karakter, 14), bukan gambar Flow
    - target upload hari ini (YouTube saja, atau + TikTok/IG/FB/Threads) dan tenggat waktunya
 3. `outline.yaml` ada dan episode yang dikerjakan tercantum di dalamnya (status approved sebelum TTS/render). Lihat `references/10-story-length.md`.
 4. Thumbnail/cover mengikuti `references/11-thumbnails-and-folders.md` (contoh di `references/style/`); collection Flow dan folder Drive episode dibuat dulu.
-   Pose (maks 4 gambar per beat), narator perempuan/tokoh tambahan, dan multi-akun Flow + style kit: `references/12-poses-voices-flow-accounts.md`. Subtitle karaoke ditunda (05).
-5. Output selalu dua orientasi dari gambar 16:9 yang sama: part vertikal 1080x1920 dan video panjang 1920x1080.
-   Jangan pernah generate gambar 9:16 terpisah — versi vertikal dipotong dari 16:9 secara otomatis.
+   Narator perempuan/tokoh tambahan, dan multi-akun Flow + style kit: `references/12-poses-voices-flow-accounts.md`
+   (character sheet + thumbnail; pose per beat adalah konsep mode stills yang pensiun, aksi karakter di mode
+   blocking ada di shot list, 14 §4). Subtitle karaoke ditunda (05).
+5. Output mode blocking: part vertikal 1080x1920 + full vertikal dari klip yang sama (14 §5).
+   Klip di-generate vertikal (native ~704x1248, upscale lanczos ke 1080x1920); video panjang 16:9
+   untuk mode blocking masih pertanyaan terbuka (14 §8), jangan mengarang jalurnya.
 
-## Mode 3D blocking (`references/14-3d-blocking.md`)
-Dipakai untuk episode yang diproduksi dengan Blender blocking + video
-generate (mode blocking), bukan mode serial Flow-stills + Ken Burns di atas.
-Alur: story/script → character/style lock → audio & beat timing →
-storyboard/3D blocking → shot list & asset generation → scene animation →
-assembly/sound → Technical + Creative QC. Detail lengkap + aturan durable
-lessons ada di `references/14-3d-blocking.md`.
+## Mode produksi, TERKUNCI: 3D blocking + generator video Muse (`references/14-3d-blocking.md`)
+**Satu-satunya mode produksi (Bil, 8 Des 2026).** Mode serial Flow-stills + Ken Burns PENSIUN;
+ComfyUI/Kaggle PENSIUN. Alur: story/script → character/style lock → audio & beat timing →
+storyboard/3D blocking → shot list & asset generation → scene animation (generator video Muse) →
+assembly/sound (`pipeline/blocking.py` + `horror.py blocking`) → Technical + Creative QC. Detail lengkap +
+aturan durable lessons ada di `references/14-3d-blocking.md`.
 - Scene Blender per lokasi, kamera melihat sepanjang sumbu +Y/-Y (jangan
   +X); still Workbench 1080x1920 (EEVEE terlalu lambat di VM ini); tanpa
   label teks di still mana pun.
@@ -39,13 +41,18 @@ lessons ada di `references/14-3d-blocking.md`.
   disetujui jadi image input utama + blocking still; character sheet TIDAK
   dipakai sebagai image input di mode ini. Close-up ketat selalu pakai
   hero-frame versi crop-wajah + negasi latar eksplisit.
+- Generator video Muse: image-to-video dari blocking still + hero-frame + prompt gerak; **maks 6 klip
+  per ronde**; klip bisu (*"No speech, no narration, no dialogue. Characters do not speak or lip-sync.
+  Ambient sound only."*); native ~704x1248 24 fps 10,0 detik; upscale ffmpeg lanczos ke 1080x1920;
+  cek ffprobe + motion + frame t=1/5/9. Prompt gerak: satu gerakan kamera konkret + satu aksi karakter
+  konkret, jangan buka dengan static lock, anti-warping di negative prompt (`rules/motion-prompts.md`).
 - Shot list: `intent` wajib per shot; `reveal_type`/`reveal_timing` wajib
   bila ada reveal (C03, contoh kerja Sumirah menoleh dan senyum).
 - Rakitannya sudah di repo: `pipeline/blocking.py` + `horror.py blocking`
   (P0-8, DONE); script eksternal `assembly/assemble_ep01_remake.py` SUPERSEDED
   (klip 10 detik + freeze `tpad` dan replay klip penuh sudah diperbaiki di repo).
 - File `.blend`, still, hero-frame, dan klip tinggal di folder kerja
-  (`~/workspace/juru-kunci-ep01-3d-blocking/`) dan Drive, direferensikan
+  (`~/workspace/juru-kunci-ep01-3d-blocking/` dan folder kerja per episode) dan Drive, direferensikan
   lewat path, JANGAN diimpor ke repo.
 
 ## Format (diperbarui 3 Des 2026) — patuhi tanpa diminta
@@ -62,11 +69,13 @@ lessons ada di `references/14-3d-blocking.md`.
   di video panjang (03).
 - Batas episode: hanya `key_events` episode itu, berhenti di cliffhanger outline; naskah lengkap dikirim ke Bil dan
   di-OK sebelum TTS/render (10).
-- **Gambar unik per beat (nol `reuse` zoom/pan):** target **60-80 gambar Flow baru per episode** (15-20 per part)
-  untuk serial 16:9, atau ±25-35 gambar 9:16 untuk one-shot (01, 02, 13). Adegan dialog pakai sudut kamera berbeda,
-  bukan crop ulang gambar yang sama.
-- Satu gambar 16:9 harus bagus di landscape dan vertikal: subjek di sepertiga tengah, pinggir = suasana, dua tokoh
-  berdekatan (`center-left`/`center-right`). `prompts` menambahkan kalimat komposisinya otomatis (02 bagian 1b).
+- **Satu klip per beat (nol `reuse` zoom/pan):** target **±55–65 klip baru per episode** (patokan remake ep01:
+  58 klip final, 4 part, 851,9 detik), atau ±15–25 klip untuk one-shot 2:30–2:50 (13 §3, guidance).
+  Beat panjang dipecah jadi beberapa sudut (wide / medium / close-up), masing-masing satu klip 10 detik.
+  Adegan dialog pakai sudut kamera berbeda, bukan crop ulang gambar yang sama.
+- Blocking still 1080x1920 dicek sendiri sebelum generate (posisi figur, kamera menembus figur, framing
+  terlalu dekat/jauh); still yang rusak menghasilkan klip yang rusak (14 §2). Dua tokoh berdekatan di tengah
+  frame; subjek utama di tengah, pinggir = suasana.
 - Part vertikal: tanpa kartu pembuka/penutup, tanpa outro, tanpa beat hitam/kartu di tengah (kartu = `long_only`);
   3 detik pertama selalu gambar; label kecil "<Judul> · Eps N · Part N/M"; cover part gaya minimal lewat `covers` (05, 11).
 - **Diferensiasi Video Panjang (Long-form):** dilarang kompilasi 100% ulang dari Shorts. Hook jembatan (`h02`-`h04`)
@@ -77,17 +86,17 @@ lessons ada di `references/14-3d-blocking.md`.
 
 ## Profil produksi (A01, V3)
 Profil dibedakan supaya batas teknis tidak tertukar dengan preferensi kreatif:
-- **Serial** (Juru Kunci): gambar Flow 16:9, mode Flow-stills + Ken Burns; satu episode = 3-4 part vertikal 1080x1920 + 1 video panjang 1920x1080 dari gambar yang sama.
-- **One-shot**: satu cerita lengkap dalam SATU Short 9:16; gambar scene 9:16 langsung, full ComfyUI, tanpa video panjang, tanpa label atas (13).
+- **Serial** (Juru Kunci): mode 3D blocking + generator video Muse (14); satu episode = 3-4 part vertikal 1080x1920 + full vertikal dari klip yang sama (video panjang 16:9 untuk mode blocking masih pertanyaan terbuka, 14 §8).
+- **One-shot**: satu cerita lengkap dalam SATU Short 9:16; blocking still 9:16 langsung, 3D blocking + generator video Muse, tanpa video panjang, tanpa label atas (13).
 - **Long-form**: video panjang 16:9, bukan kompilasi 100% ulang Shorts; wajib cold open baru + adegan/epilog eksklusif (01).
-- **Orientasi**: vertikal 1080x1920 (Shorts/TikTok/IG/FB) vs horizontal 1920x1080 (YouTube panjang). Gambar serial dibuat 16:9 lalu dipotong vertikal otomatis; one-shot dibuat 9:16 langsung.
-- **Mode produksi**: serial (Flow stills + Ken Burns) vs 3D blocking (Blender blocking + video generate, 14).
+- **Orientasi**: vertikal 1080x1920 (Shorts/TikTok/IG/FB) vs horizontal 1920x1080 (YouTube panjang). Klip mode blocking di-generate vertikal; one-shot dibuat 9:16 langsung.
+- **Mode produksi**: TERKUNCI, 3D blocking (Blender blocking + generator video Muse, 14). Mode serial Flow-stills + Ken Burns dan ComfyUI/Kaggle PENSIUN (Bil, 8 Des 2026).
 
 | Kelompok | Isi | Sifat |
 |---|---|---|
 | Batas teknis (keras) | part vertikal ≤ 2:55 (batas YouTube Shorts); 1 Short per hari, jeda min 24 jam; format 1080x1920 / 1920x1080 | Wajib dipenuhi, bukan target naratif |
 | Standar yang diputuskan Bil | tempo 105-135 wpm (target 110-130, patokan ep01 ±115); 4 kunci retensi (01); culture lock pedesaan Jawa | Diputuskan, dievaluasi di review; bukan preferensi bebas |
-| Preferensi kreatif (guidance) | target 2:30-2:50 per part; ±280-320 kata per part; 1.100-1.300 kata per episode; target 60-80 gambar baru per episode; pacing 3-4 detik; pilihan struktur cerita | Mengikuti kebutuhan cerita (A01/A03/A04) |
+| Preferensi kreatif (guidance) | target 2:30-2:50 per part; ±280-320 kata per part; 1.100-1.300 kata per episode; target ±55–65 klip baru per episode; pacing 3-4 detik; pilihan struktur cerita | Mengikuti kebutuhan cerita (A01/A03/A04) |
 
 - `output/vertical/epXX_partN.mp4` — 3-4 part, masing-masing <= 2:55, 105-135 wpm, −14 LUFS / <= −1.5 dBTP,
   ±20-40 MB, 3 detik pertama gambar (bukan hitam/kartu), tanpa kartu penutup; sama untuk Shorts/TikTok/IG/FB
@@ -111,9 +120,10 @@ Profil dibedakan supaya batas teknis tidak tertukar dengan preferensi kreatif:
    ke `images/_backup/`; `--force` hanya kalau user minta.
 6. **Gaya visual yang sudah disetujui tidak diubah:** outro channel, layout subtitle vertikal, gaya cover part
    (judul dipotong dari thumbnail_9x16 + "PART N"). Perubahan gaya hanya atas permintaan user.
-7. **Gambar dari Google Flow, bukan Muse.** Jangan memakai media-generation untuk gambar cerita/thumbnail.
-   Culture lock (pedesaan Jawa) wajib ada di prompt Flow; gambar Flow dengan kuburan/gerbang gaya Eropa atau
-   teks bahasa Inggris → minta user regenerate beat itu di Flow.
+7. **Gambar still dari Google Flow, video klip dari generator video Muse.** Jangan memakai media-generation
+   Muse untuk gambar still cerita/thumbnail (itu dari Flow); jangan memakai Flow video atau ComfyUI untuk
+   klip (itu dari generator Muse, 14). Culture lock (pedesaan Jawa) wajib ada di prompt Flow; gambar Flow dengan
+   kuburan/gerbang gaya Eropa atau teks bahasa Inggris → minta user regenerate beat itu di Flow.
 8. Angka yang kamu laporkan (durasi, wpm, LUFS, ukuran file, waktu render, jumlah request) harus dari output
    perintah atau ffprobe.
 9. Bahasa ke user: ikuti user (biasanya Indonesia santai). Laporan singkat: apa yang jadi, path file, apa yang perlu user lakukan.
