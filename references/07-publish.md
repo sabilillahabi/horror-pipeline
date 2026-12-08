@@ -9,25 +9,29 @@
 Upload IG/FB sebagai **Reels** (post video biasa di FB memotong 9:16 jadi 4:5). Di YouTube, isi "Related video"
 tiap Short dengan part berikutnya; part terakhir → video panjang episode itu (setelah tayang).
 
-## Jadwal mingguan (WIB) — 1 upload per hari (keputusan Bil, 28 Nov 2026)
-Satu upload per hari supaya tiap video punya waktu cukup untuk didistribusikan dan ditonton. Part satu episode
-tayang **berturut-turut** (tidak diselingi cerita lain) supaya rasa penasaran terbawa dari hari ke hari.
+## Jadwal mingguan (WIB), long dulu, baru part (keputusan Bil, 8 Des 2026; pola lama 22 Nov 2026 dipulihkan, menggantikan jadwal 28 Nov 2026)
+Video panjang tayang **dulu**, baru part menyusul supaya penonton Shorts langsung diarahkan ke video lengkap.
+Satu upload per hari supaya tiap video punya waktu cukup untuk didistribusikan dan ditonton.
 
 | Hari | Upload | Platform |
 |------|--------|----------|
-| Senin | Episode minggu ini · Part 1 | Shorts, TikTok, IG Reels, FB Reels |
-| Selasa | Part 2 | idem |
+| Senin | Part 1 (teaser, sebelum 18:00) + video panjang (18:00) | Shorts, TikTok, IG Reels, FB Reels + YouTube |
+| Selasa | Part 2 | Shorts, TikTok, IG Reels, FB Reels |
 | Rabu | Part 3 | idem |
 | Kamis | Part 4 | idem |
 | Jumat | Cerita sekali tamat #1 | idem |
 | Sabtu | Cerita sekali tamat #2 | idem |
-| Minggu | Video panjang episode minggu ini (16:9) | YouTube saja |
+| Minggu | Istirahat / stok |, |
+
+Part 1 Senin tayang **sebelum 18:00 sebagai teaser** (hook saja, diakhiri "cerita lengkapnya jam 6 sore di
+YouTube"); Part 2-4 tayang setelah video panjang live (diakhiri "lanjutannya di YouTube, link di bio").
+Link di bio (TikTok/IG), di caption atau pinned comment (FB).
 
 Aturan:
 - **Batas keras cadence (anti-kanibalisme, data Studio 3 Des 2026): maksimal 1 Shorts per hari dengan jarak minimal
   24 jam antar Shorts.** Jangan pernah upload 2 Shorts di hari yang sama atau terlalu berdekatan karena distribusi
   Shorts feed akan saling menindih (kasus Eps 1 Part 1: 62 views, Eps 3 Part 3: 73 views meski retensi >84%).
-- Jam tayang: **19:00 WIB** untuk semua slot (default; Bil boleh mengganti jamnya, satu jam yang sama tiap hari).
+- Jam tayang: **18:00 WIB** untuk semua slot (default; Bil boleh mengganti jamnya, satu jam yang sama tiap hari).
 - 1 episode cerita bersambung per minggu → jilid 4 episode selesai dalam 1 bulan.
 - Episode yang cuma 3 part: Kamis diisi cerita sekali tamat tambahan atau dikosongkan; jangan pernah 2 upload sehari.
 - **Satu file per slot.** Jangan batch-upload beberapa part sekaligus; pakai fitur jadwal platform, satu part per slot.
@@ -97,11 +101,9 @@ dan jangan sekadar mendeskripsikan adegan datar.
   video panjang ke semua part.
 
 ### Related video (YouTube Shorts) — dipasang Bil di YouTube Studio
-Tiap Short diberi "Related video" supaya penonton baru menemukan awal cerita:
-- Video panjang episode itu **sudah tayang** → semua part episode itu mengarah ke video panjangnya.
-- **Belum tayang** (Sen–Sab sebelum video panjang Minggu) → mengarah ke Part 1 episode itu; Minggu malam setelah
-  video panjang tayang, ganti ke video panjang.
-- Part 1 episode baru → video panjang episode sebelumnya.
+Tiap Short diberi "Related video" supaya penonton baru menemukan awal cerita. Video panjang episode itu tayang
+**dulu (Senin 18:00)**, jadi semua part episode itu mengarah ke video panjangnya sejak awal. Part 1 episode baru
+tidak perlu mengarah ke video panjang episode sebelumnya.
 publish.md wajib memuat checklist ini per part (judul tujuan), plus pengingat "ganti ke video panjang" untuk Minggu.
 
 ### Komentar pin & Engagement Trigger — 1 pemicu teori per part
@@ -121,7 +123,7 @@ lewat Related video / video panjang.
 ## Threads (opsional) — 1 thread per part, barengan dengan Short-nya
 `python horror.py threads <slug> <ep>` (sesudah `build --vertical`) → `output/threads/part<N>.md` + `images/`.
 - **Jumlah thread = jumlah part video** (3–4). Thread part N diposting **di slot yang sama dengan Short part N**
-  (19:00), tepat setelah Short-nya tayang.
+  (18:00), tepat setelah Short-nya tayang.
 - Post 1 = hook + 🧵 + label "<Judul> · Eps N · Part N/M" + cover part (`epXX_partN_cover.jpg`, sama dengan Short).
   Maks 2 gambar adegan 4:5 (`--thumb-only` tanpa gambar adegan). Post ≤ 480 karakter (emoji = byte UTF-8), putus di
   batas kalimat, maks 15 post.

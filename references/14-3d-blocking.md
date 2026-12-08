@@ -322,11 +322,10 @@ checkpoint `~/workspace/ai-circle/p0-progress/ep04-16x9-assembly.md`.
 long dibuat dulu dalam produksi.** Urutan produksi fleksibel; praktik remake
 ep01 (instruksi Bil): part vertikal dulu, review per part, baru full/long.
 Untuk mode blocking: **produksi = part vertikal dulu (review per part), baru
-long 16:9.** Urutan publish mengikuti 07 (keputusan Bil, 28 Nov 2026):
-part Senin-Kamis 19:00, video panjang Minggu 19:00, part tayang dulu, long
-terakhir. Catatan: aturan distribusi lama 22 Nov 2026 (long 18:00 dulu baru
-part menyusul) sudah digantikan jadwal 07 ini; bila Bil mau kembali ke pola
-lama, jadwal 07 yang diubah, bukan urutan produksi. Long tetap wajib punya
+long 16:9.** Urutan publish mengikuti 07 (keputusan Bil, 8 Des 2026 ~17:44 WIB, pola lama
+22 Nov 2026 dipulihkan): video panjang dulu Senin 18:00, baru part menyusul (Part 1 teaser
+Senin sebelum 18:00, Part 2-4 Selasa-Kamis). Jadwal 28 Nov 2026 (part Senin-Kamis 19:00,
+long Minggu 19:00) sudah digantikan. Long tetap wajib punya
 cold open + adegan/epilog eksklusif (`long_only: true`, 07): beat-beat itu
 bagian dari script dan ikut di-blocking/di-generate seperti beat lain,
 bukan ditempel belakangan.
