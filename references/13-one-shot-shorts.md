@@ -71,6 +71,13 @@ yang ganti hanya mesin render.
 - Motion prompt mengikuti `rules/motion-prompts.md` (satu aksi utama + satu gerak kecil, satu gerakan
   kamera, 40–80 kata, pacing horor pelan). Jangan buka prompt dengan static lock, sebut satu gerakan
   kamera konkret + satu aksi karakter konkret; anti-warping di negative prompt.
+- Prompt generate klip dalam BAHASA INGGRIS (Bil, 8 Des 2026): prompt detail berbahasa Inggris, deskripsi
+  FULL state (karakter + pakaian + lokasi + properti + cahaya), gerakan kamera konkret + aksi karakter
+  konkret, negative prompt dengan anti-warping. Kosakata Indonesia tidak lengkap dan bikin generator salah
+  paham.
+- TIDAK ADA cover freeze + zoom/pan (Bil, 8 Des 2026): slot beat yang lebih panjang dari 10 detik dipecah
+  jadi DUA KLIP ASLI (split: klip + klip, hard cut), bukan klip + cover frame diam yang di-zoom/pan. Cover
+  dari frame terakhir (meski frame lukisan, bukan still mentah) DILARANG dipakai di produksi baru.
 - Aturan "Video Flow berbayar tidak dipakai" (12-A) tetap berlaku, generator Muse bukan Flow video.
 - Klip yang gagal/render aneh: cek frame tengah vs blocking still / hero-frame (wajah/baju/komposisi);
   regenerate dengan prompt gerak yang lebih tegas, bukan ganti blocking still.
@@ -84,7 +91,17 @@ yang ganti hanya mesin render.
   ilusi).
 - Jangan pakai gerakan kamera yang sama di dua beat berurutan. Variasikan juga skala shot: wide (establishing),
   medium (tokoh setengah badan), close-up (wajah/benda kunci) — minimal 1 close-up dan 1 wide per one-shot.
+- Jangan kebanyakan over-the-shoulder (Bil, 8 Des 2026): angle dari belakang pundak tidak boleh jadi angle
+  default. Variasikan ANGLE-nya juga, bukan cuma gerakan kamera: eye-level, low angle, high angle,
+  over-shoulder, close-up, insert. Dua beat dengan aksi yang sama (mis. tokoh mengangkat foto) tidak boleh
+  punya framing yang sama: bedakan angle, jarak, atau aksinya.
+- Beat cermin harus terbaca sebagai CERMIN (Bil, 8 Des 2026): kaca reflektif dengan pantulan di dalamnya,
+  punggung/bahu tokoh di foreground, bukan foto berbingkai di dinding (Foto Keluarga b12).
 - Framing mengikuti narasi: beat tegang = close-up/static atau dolly-in pelan; beat suasana = wide/pan pelan.
+- Aksi dan ekspresi karakter harus cocok dengan narasi dan nyambung dengan klip sebelumnya (Bil, 8 Des
+  2026): saat sosok berdiri di belakang tokoh, tokoh harus kelihatan takut (bahu tegang, mata membelalak,
+  flinch); pelukan/pegangan dari sosok harus nyambung posisi dan arah gerakannya dengan akhir klip beat
+  sebelumnya.
 
 ## 5. Makhluk/setan lokal Indonesia sebagai tokoh (diizinkan)
 - One-shot BOLEH memakai makhluk/setan lokal Indonesia sebagai tokoh (kuntilanak, pocong, genderuwo, tuyul,
@@ -125,17 +142,21 @@ payoff, dan kausalitas terjaga.
   hiasan lepas), dan nol `reuse` zoom/pan statis.
 
 ## 7. Suara narator (brand channel)
-- Narator perempuan: **Aoede** (LOCKED, Bil 2026-12-02). Narator laki-laki: **id-id-assistant-1** (LOCKED,
-  Bil 2026-12-02). Dua suara ini adalah brand suara narator channel Kemenyan Malam — cerita baru memakai
-  salah satu dari keduanya, tidak sampling voice narator baru kecuali Bil yang memerintahkan. Dicatat juga di
-  `channels/kemenyan-malam.yaml` (`narrator_voices`).
+- Narator perempuan: **Aoede** (LOCKED, Bil 2026-12-02). Narator laki-laki: **Varo** (LOCKED, Bil 2026-12-08,
+  menggantikan id-id-assistant-1; Bil: suaranya jelek). Dua suara ini adalah brand suara narator channel
+  Kemenyan Malam. Cerita baru memakai salah satu dari keduanya, tidak sampling voice narator baru kecuali Bil
+  yang memerintahkan. Dicatat juga di `channels/kemenyan-malam.yaml` (`narrator_voices`).
+- Style + expression WAJIB di setiap generate TTS (Bil, 8 Des 2026): jangan generate dengan arahan tempo saja
+  atau polos. Style file harus berisi arahan narator horor (tenang, terukur, tegang) dengan ekspresi mengikuti
+  emosi tiap segmen (hook misterius/lirih, eskalasi makin tidak nyaman, klimaks mencekam, penutup pelan dan
+  pasrah). Suara tetap konsisten; yang berubah hanya ekspresi penyampaiannya.
 - Tokoh lain: satu voice satu tokoh dalam satu cerita (12-B); cek katalog voice dulu (03).
 
 ## 8. Produksi (urutan kerja)
 - Tahap 0 (tanya Bil): cerita + narator (laki/perempuan), naskah sudah dikunci atau tulis dulu, blocking still
   sudah ada atau butuh dibuat, target upload + deadline.
 - Naskah dikunci dulu (kirim teks lengkap + jumlah kata ke Bil, tunggu OK) → Blender blocking + hero-frame →
-  TTS (Aoede / id-id-assistant-1) → generator video Muse semua beat (maks 6 klip/ronde) → sound → build
+  TTS (Aoede / Varo) → generator video Muse semua beat (maks 6 klip/ronde) → sound → build
   (blocking, 14 §5) → review → upload package.
 - SFX + ambience + music mengikuti 04 (music + ambience + ≥8 SFX; build menolak tanpa sound.yaml).
 
@@ -145,8 +166,8 @@ payoff, dan kausalitas terjaga.
   Tandai momen ini di `sound.yaml` (misal `mute_on_beats` + jeda hening sebelum SFX scare). Ini satu contoh
   intentional hold; hold yang disengaja diizinkan di beat mana pun selama dicatat lewat `intent` (aturan umum: 01, Guidance A01/A03/A04).
 - Kalau hantu/tokoh berbicara atau membisikkan nama/kalimat, pakai **voice karakter yang berbeda dan
-  jelas dari narator** (misal narator Aoede/id-id-assistant-1 + satu voice bisik/serak untuk entitas) —
-  jangan narator yang membacakan dialog hantu dengan suara yang sama. Daftarkan voice itu sebagai tokoh
+  jelas dari narator** (misal narator Aoede/Varo + satu voice bisik/serak untuk entitas).
+  Jangan narator yang membacakan dialog hantu dengan suara yang sama. Daftarkan voice itu sebagai tokoh
   di `story.yaml` (12-B); maks 4 peran bersuara per one-shot.
 - Ancaman harus nyata dan dekat: tokoh dalam bahaya langsung (bukan cuma sedih/melankolis), tapi tetap
   dalam aturan platform — tanpa kekerasan grafis, tanpa konten seksual, tanpa ujaran kebencian. Horor

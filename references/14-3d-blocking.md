@@ -158,6 +158,17 @@ Aturan shot-list:
 - **Satu beat boleh dipecah menjadi beberapa shot** (mis. wide ke medium
   untuk beat panjang, per logika split `render.py`). Pecahan itu tetap satu
   beat, bukan reuse.
+- **Prompt gerak dalam BAHASA INGGRIS (Bil, 8 Des 2026).** Prompt detail berbahasa Inggris: deskripsi FULL
+  state, satu gerakan kamera konkret + satu aksi karakter konkret, anti-warping di negative prompt. Kosakata
+  Indonesia tidak lengkap dan bikin generator salah paham.
+- **Jangan kebanyakan over-the-shoulder (Bil, 8 Des 2026).** Variasikan angle dan skala shot antar beat;
+  dua beat dengan aksi yang sama (mis. tokoh mengangkat foto) tidak boleh punya framing yang sama.
+- **Beat cermin harus terbaca sebagai CERMIN (Bil, 8 Des 2026).** Kaca reflektif dengan pantulan di
+  dalamnya, punggung/bahu tokoh di foreground, bukan foto berbingkai di dinding (Foto Keluarga b12).
+- **Aksi dan ekspresi karakter harus cocok dengan narasi dan nyambung dengan klip sebelumnya
+  (Bil, 8 Des 2026).** Saat sosok berdiri di belakang tokoh, tokoh harus kelihatan takut (bahu tegang, mata
+  membelalak, flinch); pelukan/pegangan dari sosok harus nyambung posisi dan arah gerakannya dengan akhir
+  klip beat sebelumnya (Foto Keluarga).
 - **Reveal (C03): kamera tidak membocorkan informasi sebelum dramatic
   beat.** Contoh kerja: Sumirah dishot dari belakang sampai menoleh dan
   senyum (`reveal_type: turn-and-smile`); jangan orbit memperlihatkan
@@ -201,6 +212,12 @@ diungkapkan ke Bil, kini diperbaiki di repo):
   `zoom_in` / `pan_right`). Beat tanpa cover material adalah BUILD ERROR,
   bukan freeze diam-diam. Modul blocking tidak mengandung string `tpad`
   sama sekali (dijaga test `tests/test_blocking.py`).
+- **Tidak ada cover freeze + zoom/pan (Bil, 8 Des 2026).** Cover Ken Burns di atas DILARANG untuk produksi
+  baru: frame diam yang di-zoom/pan terasa seperti gambar beku dan Bil tidak sepakat memakainya (Foto
+  Keluarga: 18 detik cover di b06/b08/b10/b13). Slot lebih panjang dari 10 detik WAJIB dipecah jadi dua klip
+  asli (split: klip + klip, hard cut). Catatan implementasi: jalur cover di `pipeline/blocking.py` masih ada
+  dan harus diubah jadi split-only sebagai follow-up; sampai itu mendarat, produksi baru WAJIB merencanakan
+  klip kedua untuk slot di atas 10 detik dan tidak boleh mengandalkan cover.
 - **Tidak ada replay klip identik.** Beat reuse memakai klip sumber dengan
   transform `crop` dari `script.yaml` (wide = full frame + jendela waktu
   akhir; closeup_face = jendela 9:16 atas 675x1200; detail = jendela tengah

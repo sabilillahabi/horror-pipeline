@@ -25,7 +25,8 @@ Video Flow berbayar: **tidak dipakai**. Gerak didapat dari beberapa gambar diam 
 - **Narator tidak selalu laki-laki.** Setiap cerita baru menentukan narator (laki-laki/perempuan) di `story.yaml`
   (`gemini_voices.narrator`). Cerita sekali tamat: dari 2 cerita per minggu, **minimal 1 bernarator perempuan**.
   Juru Kunci jilid 1 tetap narator laki-laki (Bayu).
-- **LOCK suara narator (Bil, 2 Des 2026): perempuan = Aoede, laki-laki = id-id-assistant-1.** Dua suara ini
+- **LOCK suara narator (Bil, 2 Des 2026; laki-laki diganti ke Varo, Bil 8 Des 2026): perempuan = Aoede,
+  laki-laki = Varo** (sebelumnya id-id-assistant-1; Bil: suaranya jelek). Dua suara ini
   adalah brand suara narator channel Kemenyan Malam (dicatat juga di `channels/kemenyan-malam.yaml`
   `narrator_voices`). Cerita baru memakai salah satu dari keduanya; tidak sampling voice narator baru kecuali
   Bil yang memerintahkan.

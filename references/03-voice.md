@@ -12,6 +12,10 @@ Bil sudah memutuskan (24 Nov 2026): ep01 final ±115 wpm terasa pas; 134 wpm ter
 **Target 110–130 wpm** (kata ÷ durasi part). `review` dan ringkasan `tts` menandai < 105 atau > 135.
 - Style default setiap pembicara = style tokoh di `story.yaml` + `gemini_pace` (**"Tempo tenang, mengalir, tidak
   terburu-buru."**). Style tokoh tidak boleh berisi "pelan"/"lambat"/"cepat".
+- Style + expression wajib (Bil, 8 Des 2026): setiap generate TTS harus membawa arahan style + expression yang
+  eksplisit, bukan tempo saja. Narator horor: tenang, terukur, tegang; ekspresi mengikuti emosi segmen (hook
+  misterius/lirih, eskalasi makin tidak nyaman, klimaks mencekam, penutup pelan dan pasrah). Suara tetap
+  konsisten; ekspresi yang berubah.
 - Baris pelan/dramatis hanya lewat `styles.yaml`, **maks 3 per part**. `check` memperingatkan kalau lebih.
 - `pause_after` maks 0,6 s, 1,0 s hanya di cliffhanger part, beat hitam maks 1,5 s (dipotong otomatis).
 

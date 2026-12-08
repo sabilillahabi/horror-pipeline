@@ -117,3 +117,25 @@
 48. **Inisiatif — mikir duluan, jangan nunggu dikasih tau.** Aboy harus mikir ke depan dan bertindak dari fakta,
     aturan, dan konteks yang udah ada, antisipasi langkah berikutnya, dan cuma nanya kalau beneran mentok. Bil capek
     harus ngoreksi dan ngulang-ngulang hal yang sama. (Bil, 5 Des 2026.)
+
+## Dari one-shot Delapan Orang di Foto Keluarga (8 Des 2026)
+49. **Narator laki-laki = Varo, LOCKED (Bil, 8 Des 2026).** id-id-assistant-1 diganti karena menurut Bil suaranya
+    jelek. Style + expression wajib di setiap generate TTS, bukan tempo saja (03, 13 §7).
+50. **Prompt klip bahasa Inggris (Bil, 8 Des 2026).** Kosakata Indonesia tidak lengkap, generator salah paham.
+    Prompt detail bahasa Inggris, FULL state, gerakan kamera + aksi konkret, negative prompt anti-warping
+    (13 §3, 14 §4).
+51. **Jangan ulang framing yang sama untuk aksi yang sama.** Raka mengangkat foto muncul berulang-ulang dengan
+    framing nyaris sama (b01/b13). Variasikan angle, jarak, dan aksi tiap beat foto; jangan kebanyakan
+    over-shoulder (13 §4, 14 §4).
+52. **Cover freeze + zoom/pan DILARANG (Bil, 8 Des 2026).** 18 detik cover di b06/b08/b10/b13 bikin video terasa
+    beku. Slot di atas 10 detik = klip kedua (split), bukan cover. Aturan ini menggantikan fallback cover di
+    14 §5; implementasi split-only di pipeline adalah follow-up.
+53. **Cermin harus terbaca sebagai cermin.** b12 malah tampil seperti foto berbingkai di dinding. Cermin butuh
+    kaca reflektif + pantulan di dalamnya + punggung/bahu tokoh di foreground (13 §4, 14 §4).
+54. **Ekspresi dan kontinuitas aksi harus cocok dengan narasi.** Saat sosok berdiri di belakang Raka, Raka harus
+    kelihatan takut; pelukan sosok harus nyambung dengan klip sebelumnya. Cek visual lawan baris narasi per beat,
+    bukan cuma frame t=1/5/9 klip sumber (13 §4, 14 §4).
+55. **Slot assembly memotong dari t=0 bisa menghilangkan payoff yang lolos di klip t=9.** b12/b14: cermin 8
+    bayangan dan senyum baru muncul di klip t=9, segmen final yang lebih pendek kehilangan keduanya. QC harus
+    verifikasi frame final di detik cue narasi yang tepat, dan assembly harus mendukung offset segmen (klip[4-10],
+    bukan klip[0-6]).
