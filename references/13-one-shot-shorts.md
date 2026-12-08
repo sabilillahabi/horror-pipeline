@@ -11,6 +11,8 @@ workflow lamanya (`workflows/wan22_*.json`) tinggal sebagai arsip, tidak direfer
 Aturan cerita di dokumen ini (durasi, twist, no-label, gaya 1:1, makhluk diizinkan) TIDAK berubah,
 yang ganti hanya mesin render.
 
+**Standar kreatif aktif (9 Des 2026):** `rules/cinematography.md` dan `rules/editorial-pacing.md` wajib dibaca. Keduanya mengatur shot design, source vs editorial duration, intentional hold, visual feasibility dan maker QC. Tidak ada formula kamera, jumlah shot, atau durasi shot wajib.
+
 ## 1. Bentuk
 - Satu cerita lengkap dalam SATU Short vertikal 9:16, tidak ada part 2. Mulai arahan Bil 8 Des 2026, one-shot juga dibuat versi long 16:9, tapi DIPRODUKSI ULANG dari awal untuk format long, termasuk naskah baru. Jangan pakai naskah yang sudah dipakai, baik vertikal maupun long, dan bukan diambil dari klip vertikal. Durasi long mengikuti long episode (kisaran 10-14 menit, estimasi). Vertikal tetap yang utama.
 - Durasi mengikuti part biasa (01): estimasi 2:30–2:50 (guidance A01), BUKAN target. Durasi mengikuti naskah dan visual mengikuti narasi; tidak ada still/freeze untuk mengejar angka. Batas teknis ≤ 2:55 (keras, batas YouTube Shorts), ±280–320 kata
@@ -23,12 +25,10 @@ yang ganti hanya mesin render.
   ke serial.
 
 ## 2. Gambar: blocking still 9:16 langsung (14)
-- Gambar scene adalah **blocking still Blender 9:16 (Workbench, 1080x1920)** per sudut/shot, beat narasi
-  yang panjang dipecah jadi beberapa sudut (wide / medium / close-up), jadi satu one-shot 2:30–2:50 memakai
-  satu klip 10 detik per beat/sudut (lihat §3), bukan ±9 gambar. Gambar scene TIDAK lagi dari Flow.
+- Gambar scene adalah **blocking still Blender 9:16 (Workbench, 1080x1920)** per sudut yang diperlukan oleh shot design. Coverage mengikuti narrative intent dan durasi audio aktual, bukan satu source 10 detik per beat. Gambar scene TIDAK lagi dari Flow.
 - Character design sheet tetap landscape (referensi verifikasi, bukan frame video dan bukan image input,
   image input utama adalah hero-frame, 14 §3).
-- Subjek utama di tengah frame 9:16, headroom di atas, area atas/bawah aman dari subtitle.
+- Subjek utama terbaca di frame 9:16, headroom dan safe area subtitle terjaga; subject placement mengikuti komposisi.
 
 ## 2c. Judul atas (watermark)
 - Judul channel "Kemenyan Malam" di atas memakai teks polos dengan drop shadow halus — tanpa kotak
@@ -59,49 +59,17 @@ yang ganti hanya mesin render.
   image, hero-frame jadi image input utama karakter, prompt gerak per beat. **Maks 6 klip per ronde.**
 - Klip **bisu**: setiap prompt diakhiri *"No speech, no narration, no dialogue. Characters do not speak or
   lip-sync. Ambient sound only."* Narasi dipasang terpisah (Gemini TTS), bukan dari klip.
-- Native **~704x1248, 24 fps, 10,0 detik** per klip; upscale ffmpeg lanczos ke 1080x1920; cek ffprobe +
-  motion + frame t=1/5/9 sebelum acceptance. **Batas keras: satu klip 10 detik per beat/sudut.** Jangan
-  pernah chaining last-frame ke klip berikutnya, tiap klip dibuat segar dari start image-nya sendiri.
-  Beat narasi yang panjang dipecah jadi beberapa sudut terpisah (wide / medium / close-up), masing-masing
-  satu klip 10 detik, lalu dipotong (hard cut) di editing. Satu one-shot 2:30–2:50 ≈ 15–25 klip
-  (guidance, tergantung pecahan shot).
+- Native **~704x1248, 24 fps, 10 detik** per source; upscale Lanczos ke 1080x1920. Periksa t=1/5/9, first/last, action/reveal, dan rentang yang benar-benar dipakai. Jangan chaining last-frame. Satu beat boleh memakai beberapa shot, satu shot boleh melintasi beat bila kontinuitas mendukung. Source 10 detik bukan durasi editorial; gunakan in/out yang termotivasi. Jumlah generation hanya estimasi.
 - Start image = blocking still 9:16 (atau reframe/crop dari blocking still untuk sudut close-up),
   tanpa crop yang mengubah komposisi. Hero-frame karakter dilampirkan sebagai image input utama (14 §3);
   character sheet hanya pembanding saat verifikasi, bukan input.
-- Motion prompt mengikuti `rules/motion-prompts.md` (satu aksi utama + satu gerak kecil, satu gerakan
-  kamera, 40–80 kata, pacing horor pelan). Jangan buka prompt dengan static lock, sebut satu gerakan
-  kamera konkret + satu aksi karakter konkret; anti-warping di negative prompt.
-- Prompt generate klip dalam BAHASA INGGRIS (Bil, 8 Des 2026): prompt detail berbahasa Inggris, deskripsi
-  FULL state (karakter + pakaian + lokasi + properti + cahaya), gerakan kamera konkret + aksi karakter
-  konkret, negative prompt dengan anti-warping. Kosakata Indonesia tidak lengkap dan bikin generator salah
-  paham.
-- TIDAK ADA cover freeze + zoom/pan (Bil, 8 Des 2026): slot beat yang lebih panjang dari 10 detik dipecah
-  jadi DUA KLIP ASLI (split: klip + klip, hard cut), bukan klip + cover frame diam yang di-zoom/pan. Cover
-  dari frame terakhir (meski frame lukisan, bukan still mentah) DILARANG dipakai di produksi baru.
+- Motion prompt bahasa Inggris mengikuti `rules/motion-prompts.md`: concise FULL state lock + aksi konkret yang relevan + kamera/fokus termotivasi (locked-off sah), anti-warping. Jangan mengulang atau mengubah identitas yang sudah dikunci input. Pace, expression dan light mengikuti adegan.
+- **Tidak ada cover freeze/zoom-pan sebagai filler.** Cukupi slot audio dengan footage nyata yang usable dan editing termotivasi, jumlah shot sesuai kebutuhan. Painted last-frame cover juga dilarang untuk produksi baru. Jika assembly belum mendukung edit yang diinginkan, gunakan jalur existing yang terbukti atau eskalasi blocker; jangan mengklaim fitur tersedia.
 - Aturan "Video Flow berbayar tidak dipakai" (12-A) tetap berlaku, generator Muse bukan Flow video.
-- Klip yang gagal/render aneh: cek frame tengah vs blocking still / hero-frame (wajah/baju/komposisi);
-  regenerate dengan prompt gerak yang lebih tegas, bukan ganti blocking still.
+- Klip gagal: inspeksi root cause (prompt, reference, blocking, action, framing, trimming). Koreksi yang diperlukan, jangan retry membabi buta.
 
-## 4. Sudut kamera: bervariasi, jangan monoton
-- Ini animasi, jadi pakai sudut/framing dari berbagai sudut supaya visual terlihat rapih: variasikan gerakan
-  kamera DAN skala shot antar beat.
-- Gerakan kamera (pilih satu per klip, dari `rules/motion-prompts.md`): static locked-off tripod,
-  slow dolly-in, slow pan. Ruangan dalam yang remang: kunci ke static tripod atau dolly-in pelan yang
-  sangat stabil — jangan handheld sway di dalam ruangan (dinding/furnitur ikut goyang dan merusak
-  ilusi).
-- Jangan pakai gerakan kamera yang sama di dua beat berurutan. Variasikan juga skala shot: wide (establishing),
-  medium (tokoh setengah badan), close-up (wajah/benda kunci) — minimal 1 close-up dan 1 wide per one-shot.
-- Jangan kebanyakan over-the-shoulder (Bil, 8 Des 2026): angle dari belakang pundak tidak boleh jadi angle
-  default. Variasikan ANGLE-nya juga, bukan cuma gerakan kamera: eye-level, low angle, high angle,
-  over-shoulder, close-up, insert. Dua beat dengan aksi yang sama (mis. tokoh mengangkat foto) tidak boleh
-  punya framing yang sama: bedakan angle, jarak, atau aksinya.
-- Beat cermin harus terbaca sebagai CERMIN (Bil, 8 Des 2026): kaca reflektif dengan pantulan di dalamnya,
-  punggung/bahu tokoh di foreground, bukan foto berbingkai di dinding (Foto Keluarga b12).
-- Framing mengikuti narasi: beat tegang = close-up/static atau dolly-in pelan; beat suasana = wide/pan pelan.
-- Aksi dan ekspresi karakter harus cocok dengan narasi dan nyambung dengan klip sebelumnya (Bil, 8 Des
-  2026): saat sosok berdiri di belakang tokoh, tokoh harus kelihatan takut (bahu tegang, mata membelalak,
-  flinch); pelukan/pegangan dari sosok harus nyambung posisi dan arah gerakannya dengan akhir klip beat
-  sebelumnya.
+## 4. Sudut kamera, acting dan editing
+Gunakan `rules/cinematography.md` dan `rules/editorial-pacing.md` sebagai standar aktif. Pilih shot size, angle, movement atau locked-off, lighting dan composition berdasarkan fungsi dramatis. Hindari OTS/frontal/push-in yang monoton; framing yang diulang dengan tujuan perbandingan atau callback diperbolehkan. Tidak ada wajib satu wide, satu CU, atau gerakan berbeda di setiap beat. Cermin harus terbaca reflektif; properti naratif harus akurat; aksi, eyeline, ekspresi dan kontak fisik harus nyambung. Jangan membocorkan reveal; periksa exact cue pada hasil assembly. Pilih edit yang efektif, bukan formula mekanis.
 
 ## 5. Makhluk/setan lokal Indonesia sebagai tokoh (diizinkan)
 - One-shot BOLEH memakai makhluk/setan lokal Indonesia sebagai tokoh (kuntilanak, pocong, genderuwo, tuyul,
@@ -125,16 +93,12 @@ payoff, dan kausalitas terjaga.
 2. **Setup (20-25 dtk):** siapa tokohnya, di mana, kenapa dia ada di situ, dan tanam satu detail kecil yang kelihatan
    sepele (akan dibalik maknanya di akhir).
 3. **Eskalasi + Midpoint Re-hook (90-100 dtk):** tiga tanda yang makin parah (visual, suara, fisik), masing-masing
-   dengan SFX sendiri dan skala shot beda (wide -> medium -> close-up). **Wajib ada Midpoint Re-hook di menit
-   1:00-1:20** (momen hening 1-2 detik diikuti scare/suara entitas atau perubahan aksi fisik mendadak) supaya APV
-   tetap di atas 85%. Setiap maksimal 30-40 detik wajib ada aksi baru; hindari monolog datar yang panjang.
+   dengan SFX dan visual yang mendukung. Midpoint re-hook, perubahan tensi, dan variasi shot dipilih menurut kebutuhan cerita. Rentang 1:00–1:20 dan 30–40 detik hanya contoh untuk cerita yang sesuai, bukan kewajiban.
 4. **Puncak dan twist (25-30 dtk):** putaran/temuan yang membalik arti cerita dari detail kecil di setup. Twist
    dijawab di dalam Short itu sendiri (bukan "tunggu part 2"), tetapi **dilarang keras over-explain** atau ceramah
    menjelaskan lore/mitos panjang lebar di paruh akhir (evaluasi *Jangan Jawab Panggilan Itu* vs *Kemenyan yang
    Menyala Sendiri*). Biarkan penonton menyambungkan petunjuknya sendiri supaya terpancing rewatch dan berteori di komentar.
-5. **Penutup potong ketat (3-5 dtk):** satu kalimat dingin yang memukul, potong maksimal 0,5-0,8 detik setelah kata
-   terakhir + SFX hit (tanpa ekor hening panjang, tanpa overlay). Pasangkan dengan 1 pinned comment berisi pilihan
-   teori spesifik dari detail twist tadi untuk memicu komentar organik.
+5. **Penutup potong ketat (3-5 dtk):** resolusi sesuai cerita; potongan 0,5–0,8 detik dan SFX hit hanya contoh jika tepat. Beri ruang bagi payoff emosional bila perlu; engagement organik tanpa memaksa formula.
 - Narasi orang pertama "aku", pacing natural/tegang tanpa jeda yang terlalu lambat (tempo ±115 wpm, 03).
 - Tiap beat punya fungsi yang jelas (tidak ada beat pengisi).
 - Judul relevan dengan isi, langsung premis/misteri tanpa membocorkan jawaban.
@@ -155,9 +119,7 @@ payoff, dan kausalitas terjaga.
 ## 8. Produksi (urutan kerja)
 - Tahap 0 (tanya Bil): cerita + narator (laki/perempuan), naskah sudah dikunci atau tulis dulu, blocking still
   sudah ada atau butuh dibuat, target upload + deadline.
-- Naskah dikunci dulu (kirim teks lengkap + jumlah kata ke Bil, tunggu OK) → Blender blocking + hero-frame →
-  TTS (Aoede / Varo) → generator video Muse semua beat (maks 6 klip/ronde) → sound → build
-  (blocking, 14 §5) → review → upload package.
+- Naskah disetujui → Visual Feasibility Review + master reference/spatial/prop lock sebelum audio lock → TTS (Aoede / Varo) → critical motion/payoff previews + maker self-review sebelum bulk generation → Muse (maks 6 klip per ronde) → editing/sound → final maker playback QC → independent QC + founder approval. Gunakan workflow existing.
 - SFX + ambience + music mengikuti 04 (music + ambience + ≥8 SFX; build menolak tanpa sound.yaml).
 
 ## 9. Scare / audio craft (menakutkan, bukan cuma sedih)
