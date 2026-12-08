@@ -12,8 +12,8 @@ Aturan cerita di dokumen ini (durasi, twist, no-label, gaya 1:1, makhluk diizink
 yang ganti hanya mesin render.
 
 ## 1. Bentuk
-- Satu cerita lengkap dalam SATU Short vertikal 9:16 — tidak ada part 2, tidak ada video panjang.
-- Durasi mengikuti part biasa (01): target 2:30–2:50 (guidance A01), batas teknis ≤ 2:55 (keras, batas YouTube Shorts), ±280–320 kata
+- Satu cerita lengkap dalam SATU Short vertikal 9:16, tidak ada part 2. Mulai arahan Bil 8 Des 2026, one-shot juga dibuat versi long 16:9 dari klip yang sama (pillarbox blur, seperti long episode); vertikal tetap yang utama.
+- Durasi mengikuti part biasa (01): estimasi 2:30–2:50 (guidance A01), BUKAN target. Durasi mengikuti naskah dan visual mengikuti narasi; tidak ada still/freeze untuk mengejar angka. Batas teknis ≤ 2:55 (keras, batas YouTube Shorts), ±280–320 kata
   (guidance A01) pada ±115 wpm. Bukan format Short Noir and Waffle (35–50 dtk).
 - Tayang Jumat–Sabtu 19:00 WIB (07). Satu file per slot; file yang sama ke YouTube Shorts + TikTok + IG Reels
   + FB Reels. Profil one-shot vs serial vs long-form dibedakan di SKILL.md (Profil produksi).
@@ -99,7 +99,7 @@ yang ganti hanya mesin render.
 - Culture lock tetap berlaku: pedesaan Jawa, tanpa elemen Eropa, tanpa teks di gambar.
 
 ## 6. Naskah/narasi: struktur 5 bagian (durasi) + twist yang bikin rewatch
-Struktur naskah (durasi dipilih supaya total mendarat di target 2:30-2:50, ±280-320 kata; keduanya guidance A01).
+Struktur naskah (durasi dipilih supaya total mendarat di estimasi 2:30-2:50, ±280-320 kata; keduanya guidance A01).
 Struktur 5 bagian ini SATU referensi, bukan formula wajib (A03): cerita boleh memakai struktur lain selama hook,
 payoff, dan kausalitas terjaga.
 1. **Hook 0-3 detik (wajib mandiri):** kalimat pertama dan visual pertama langsung konflik/anomali konkret POV "aku"
