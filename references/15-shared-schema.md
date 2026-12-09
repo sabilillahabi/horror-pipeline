@@ -43,6 +43,8 @@ Setiap temuan di setiap section wajib punya:
 | `evidence` | Bukti: frame, pengukuran, transkrip, atau angka (mis. offset detik, nilai LUFS). Bukan opini tanpa bukti. |
 | `decision` | Keputusan Sabil (tercatat; kosong = belum diputuskan → status section `PENDING_REVIEW`). |
 | `reviewer` | Nama reviewer. Reviewer bukan pembuat video (independent review). |
+| `verdict` | (Wave 2) Hasil penilaian reviewer atas temuan ini: kosong (belum dinilai) \| `confirmed` (temuan benar) \| `accepted` (temuan benar, diterima apa adanya oleh founder) \| `rejected` (temuan tidak benar). Verdict tidak mengubah severity atau status section; ia mencatat hasil penilaiannya. |
+| `resolution` | (Wave 2) Status tindak lanjut temuan: `open` (belum ditindaklanjuti) \| `fixed` (diperbaiki, perlu verifikasi ulang) \| `accepted` (diterima founder sebagai known limitation) \| `wontfix` (sengaja tidak diperbaiki, dengan alasan tercatat). Temuan material (`critical`/`major`) dengan resolution `open` memblokir publish. |
 
 Jangan klaim sudah menonton/mendengar jika belum.
 

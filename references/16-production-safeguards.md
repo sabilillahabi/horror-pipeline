@@ -164,16 +164,40 @@ Target: satu coherent hero prop identity per prop utama per episode.
 - **Regression case Jahitan:** gaya painted dan fotorealistis berganti antar
   shot, bahkan dalam satu beat (b09, b15).
 
-## 8. Kebijakan durasi (IMP-P1-04, revisi Jepeng)
+## 8. Kebijakan durasi (IMP-P1-04, revisi Jepeng, Wave 2 W2-05)
 
-Empat lapisan dipisahkan dan tidak boleh dicampur:
+Empat lapisan dipisahkan dan tidak boleh dicampur. Tiga lapisan yang
+punya angka dikunci sebagai key konfigurasi berikut. Nama key JANGAN
+diubah: kode Wave 2 membaca key ini persis seperti tertulis.
 
-| Lapisan | Nilai aktif | Arti |
-|---|---|---|
-| Creative duration | Ditentukan cerita | Durasi mengikuti naskah dan visual; bukan target yang dipaksakan |
-| Internal production guideline | 175 detik (2:55) | Guideline produksi aktif; final di atas angka ini butuh exception tercatat |
-| Platform technical limit | 180 detik (3:00) | Batas YouTube Shorts; final tidak boleh melewatinya |
-| Founder exception | Per episode, tercatat | Pengecualian yang disetujui founder, berlaku satu episode, dengan alasan |
+| Lapisan | Key | Default | Arti |
+|---|---|---|---|
+| Creative duration | (ditentukan cerita) | - | Durasi mengikuti naskah dan visual; bukan target yang dipaksakan |
+| Creative target | `creative_target_s` | `(150.0, 170.0)` | Rentang target kreatif 2:30-2:50 (13 §1); guidance, BUKAN target yang dipaksakan dan BUKAN gate PASS/FAIL |
+| Internal production guideline | `guideline_s` | `175.0` | Guideline produksi aktif (2:55); final di atas angka ini butuh exception tercatat |
+| Platform technical limit | `platform_limit_s` | `180.0` | Batas YouTube Shorts (3:00); final tidak boleh melewatinya |
+| Founder exception | (per episode, tercatat) | - | Pengecualian yang disetujui founder, berlaku satu episode, dengan alasan |
+
+Di mana policy dikonfigurasi:
+
+- **Default repo:** `channels/kemenyan-malam.yaml`, kunci
+  `duration_policy` dengan ketiga key di atas. Nilai default repo
+  sama dengan nilai pada tabel (guideline 175,0, limit 180,0,
+  target 150,0-170,0).
+- **Override per episode:** `script.yaml` episode, di bawah kunci
+  `render.duration_policy` (sejajar `crossfade`). Override per
+  episode hanya boleh mengubah `guideline_s` dan
+  `creative_target_s`; `platform_limit_s` per episode TIDAK boleh
+  melebihi default repo.
+- **Urutan baca kode Wave 2:** override per episode dulu, lalu
+  default repo, lalu nilai built-in pada tabel di atas. Bila tidak
+  ada konfigurasi di mana pun, kode memakai nilai tabel. Key ini dibaca
+  kode Wave 2 (`pipeline/common.py`: `channel_duration_policy()` +
+  `episode_duration_policy()` + `duration_policy()`); nilai default repo
+  di atas adalah nilai yang benar-benar terbaca dari
+  `channels/kemenyan-malam.yaml`.
+
+Aturan:
 
 - **Jangan hardcode 175 detik** di dokumen atau kode sebelum active
   production policy dan applicable platform limit dikonfirmasi ulang.
@@ -181,10 +205,41 @@ Empat lapisan dipisahkan dan tidak boleh dicampur:
 - **Jangan memaksakan target durasi tertentu pada seluruh cerita.**
   Jangan memperpanjang footage untuk mengejar target durasi. Jangan
   mempercepat narasi secara tidak natural. Jangan mengorbankan dramatic
-  silence tanpa alasan kreatif.
-- **Exception tercatat.** Final di atas guideline internal membutuhkan
-  exception record (alasan + approval founder + berlaku satu episode)
-  sebelum publish. Template: `references/templates/duration-exception-template.md`.
+  silence tanpa alasan kreatif. `creative_target_s` adalah guidance
+  kreatif, bukan gate: final di luar rentang target tapi di bawah
+  guideline tetap PASS tanpa exception.
+- **Guideline boleh dilanggar hanya dengan founder exception
+  tercatat.** Final di atas `guideline_s` membutuhkan exception
+  record sebelum publish: file `founder_exception.json` di folder
+  episode, mengikuti template
+  `references/templates/founder-exception-template.json` (field:
+  `episode`, `scope`, `reason`, `known_limitations`, `approved_by`,
+  `date`, `applies_to`, `original_verdict`, `exception_decision`).
+  Template manusia (form isian) tetap ada di
+  `references/templates/duration-exception-template.md`; file JSON
+  adalah record yang dibaca kode. Exception berlaku satu episode
+  saja dan terikat pada hash artefak di `applies_to`.
+- **Platform limit TIDAK PERNAH bisa di-exception menjadi PASS.**
+  Final di atas `platform_limit_s` adalah FAIL apa pun alasannya,
+  siapa pun yang menyetujuinya. Tidak ada founder exception untuk
+  platform limit. Final seperti itu harus dipendekkan sampai di
+  bawah limit, lalu QC ulang.
+- **Original QC verdict dan exception decision disimpan terpisah.**
+  Verdict QC asli (mis. duration check FAIL karena di atas
+  guideline) TETAP tercatat di laporan QC dan tidak ditimpa.
+  Keputusan exception (`exception_decision`, mis.
+  `APPROVED_WITH_ACCEPTED_LIMITATIONS`) dicatat di
+  `founder_exception.json` sebagai record terpisah. Publish dengan
+  exception berarti "FAIL guideline yang diterima founder", bukan
+  "PASS guideline". Keduanya harus terbaca di paket publish.
+- **Exception untuk window TIDAK menggantikan pemeriksaan footage**
+  (lihat §14). Exception durasi dan exception window adalah dua hal
+  berbeda; keduanya harus tercatat terpisah, masing-masing dengan
+  `scope` sendiri (`"duration"` atau `"window"`; `"creative"`
+  untuk exception kreatif lain). Exception window hanya mencatat
+  bahwa window di luar rentang sudah diperiksa dan disetujui
+  founder; footage yang belum diperiksa tetap tidak boleh dipakai,
+  dengan atau tanpa exception.
 - **Jahitan Terakhir adalah accepted historical exception:** 176,567 detik
   vs guideline 175 detik (+1,567 detik), berlaku satu kali, tidak mengubah
   guideline.
@@ -311,6 +366,14 @@ Aturan coverage:
 - **Item QC:** setiap shot berdurasi 8 detik atau lebih harus menunjukkan
   perkembangan (aksi, emosi, perspektif, bukti). Bila tidak, split atau
   tambah coverage.
+- **Fail-closed di kode (Wave 2 W2-04).** `plan_shots` di `pipeline/blocking.py`
+  tidak lagi mengisi cover Ken Burns otomatis bila klip lebih pendek dari
+  slot: beat itu gagal dengan PipelineError. Cover hanya dibuat bila maker
+  menjalankan `horror.py blocking ... --allow-cover --cover-justification
+  "..."`; justification tercatat di note shot cover pertama supaya review
+  manifest bisa melihat alasannya. Tanpa justification, command menolak
+  berjalan. Aturan yang sama berlaku untuk jalur one-shot: cover tanpa
+  justification di manifest adalah temuan filler (major) di review.
 - **Regression case Jahitan:** 14,533 detik (8,2% runtime) tayang-ulang
   punch-in 2,0x di 6 beat; hold tanpa perkembangan b08 13,6 detik, b04
   8,7 detik, b09 ~8,5 detik. Analisis 1.059 frame TIDAK membuktikan exact
@@ -335,13 +398,30 @@ Critical safeguard sebelum produksi berikutnya. Template:
   generasi (hero-frame ID, blocking still, face-crop atau bukan).
   Sidecar yang tidak mencatat image input tidak dihitung sebagai bukti
   pemakaian hero-frame.
-- **Approved source window validation.** Window assembly harus berada dalam
-  rentang "Pakai" yang tervalidasi (PROGRESS.md / shot-list). Assembly
-  TIDAK boleh memakai footage di luar approved source window tanpa review
-  dan validasi ulang terhadap rentang tersebut.
-- **Founder exception bukan pengganti validasi** footage yang belum diperiksa.
-  Exception durasi dan exception window adalah dua hal berbeda; keduanya
-  harus tercatat terpisah.
+- **Approved source window validation: alur 4 langkah.** Window assembly
+  harus berada dalam rentang "Pakai" yang tervalidasi (PROGRESS.md /
+  shot-list). Bila assembly memakai footage di luar approved source window,
+  ikuti alur ini; jangan langsung lanjut assembly.
+  1. **Tandai status awal.** Shot yang window assembly-nya di luar approved
+     source window mendapat status awal FAIL atau NOT_VALIDATED di manifest.
+     Status ini berarti footage belum boleh dipakai, bukan berarti footage
+     pasti buruk.
+  2. **Review actual footage window.** Tonton rentang aktual yang dipakai
+     assembly (bukan hanya rentang yang tervalidasi), dan nilai apakah ada
+     defect, freeze, replay, atau perubahan identitas di rentang tambahan
+     itu.
+  3. **Catat hasil dan update approved range.** Tulis hasil review di
+     manifest (rentang aktual yang diperiksa, temuan, keputusan) dan update
+     approved source window bila rentang aktual lolos review.
+  4. **Assembly baru diterima hanya bila rentang aktual sudah diperiksa.**
+     Shot boleh masuk assembly final hanya setelah langkah 2 dan 3 selesai
+     dan status berubah dari FAIL/NOT_VALIDATED menjadi tervalidasi.
+- **Founder exception bukan pengganti pemeriksaan footage.** Founder
+  exception tidak menghapus langkah 2 di atas: footage tetap harus
+  ditonton dan dinilai sebelum dipakai. Exception durasi dan exception
+  window adalah dua hal berbeda dan tercatat terpisah; exception durasi
+  tidak otomatis memberi izin memakai window di luar approved range, dan
+  sebaliknya.
 - **Acceptance (target):** manifest lengkap 100% shot; 0 window di luar
   rentang validasi tanpa catatan pengecualian; 100% klip punya sidecar
   dengan image input tercatat.
@@ -390,6 +470,23 @@ lewat repo gate sama sekali, hanya file MD manual; (M2) cek visual repo
 presence-based, bukan content-based, tanpa item narrative/editorial QC;
 (M3) sampling 16 frame (~1 per 11 detik) dan terima-di-klip tidak diuji
 ulang di assembly.
+
+**Pemisahan status bukti (lima jenis bukti dipisah).** Lima jenis bukti
+berikut tidak boleh dicampur atau saling menggantikan:
+1. checklist coverage: checklist menanyakan pemeriksaan yang benar;
+2. negative-case walkthrough: kasus defect yang diketahui berperilaku
+   sesuai harapan saat diuji di atas kertas;
+3. automated test: suite unit/regression berjalan dan hasilnya tercatat
+   (passed/skipped/failed terpisah);
+4. production validation: safeguard terbukti menangkap atau mencegah
+   defect di episode baru yang tayang;
+5. independent creative assessment: penilaian Independent QC atas episode
+   yang sudah diproduksi.
+Checklist coverage 18/18 bukan bukti seluruh defect akan terdeteksi di
+produksi nyata. Coverage hanya membuktikan checklist menanyakan hal yang
+benar; apakah maker manusia menandai FAIL di bawah tekanan waktu dan
+apakah defect sungguhan tertangkap, baru terbukti lewat production
+validation (4) dan independent creative assessment (5).
 
 ## 16. Reference input configuration (IMP-P1-05, revisi Jepeng)
 
@@ -442,23 +539,36 @@ Kontrak jalur one-shot (pola `build_jahitan.py`, 581 baris):
   Perubahan apa pun pada shared code diuji terhadap E2E serial ep01
   sebelum dipakai.
 
+Kontrak produksi bersama (serial dan one-shot) yang mengikat jalur ini
+ada di `references/17-production-contract.md` (W2-01): production mode,
+source manifest, actual timeline, approved source ranges, editing
+operations, final artifact identity, integrasi QC dan founder approval,
+serta larangan driver ad-hoc dan jalur produksi ketiga. Template
+konfigurasi reusable driver one-shot ada di
+`references/templates/oneshot-config-template.yaml`.
+
 ## 18. Yang TIDAK berubah di Wave 1 (defer ke Wave 2/3)
 
-- Perubahan kode C-01 sampai C-12 (assessment D13), termasuk: flag
-  `--allow-cover` dan fail-closed cover di `blocking.py`; cek durasi
+Yang di bawah ini didefer di Wave 1; sebagian selesai di Wave 2 (lihat §20),
+sisanya tetap defer.
+
+- Perubahan kode C-01 sampai C-12 (assessment D13). **Selesai di Wave 2:**
+  flag `--allow-cover` dan fail-closed cover di `blocking.py`; cek durasi
   maksimum di `verify_piece`; dukungan artefak blocking/one-shot di
-  `review.py` dan `qc-gate`; content-based parsing di `review.py`;
-  editorial one-shot di `blocking.py`/`plan_shots`; jendela hening total
-  di `sound.mix`; subtitle dari mix final; field `transition` di
-  `blocking.py`; generator motion-prompt; validasi `characters_in_scene`
-  / `props` / `location_time` di `check`; filter upscale; generate
-  manifest otomatis dari `plan.json`.
+  `review.py` dan `qc-gate` (oneshot-gate). **Tetap defer ke Wave 3:**
+  content-based parsing di `review.py`; editorial one-shot di
+  `blocking.py`/`plan_shots`; jendela hening total di `sound.mix`; subtitle
+  dari mix final; field `transition` di `blocking.py`; generator
+  motion-prompt; validasi `characters_in_scene` / `props` / `location_time`
+  di `check`; filter upscale; generate manifest otomatis dari `plan.json`.
 - `references/15-shared-schema.md` tetap LOCKED; perubahan hanya lewat
-  decision log dengan approval Sabil.
+  decision log dengan approval Sabil. **Wave 2 mengubahnya satu kali** (field
+  `verdict` + `resolution` di §1.3) lewat decision log baris 24 di
+  `IMPROVEMENT_PLAN.md` dengan ACC founder 10 Des 2026 01:17 WIB.
 - Audio pipeline tidak diubah.
 - `pipeline/blocking.py` masih berisi jalur cover Ken Burns yang dilarang
-  untuk produksi baru. Larangan tetap docs-only di Wave 1; fail-closed di
-  kode masuk evaluasi Wave 2 ("filler prevention").
+  untuk produksi baru. Larangan tetap docs-only di Wave 1; **fail-closed di
+  kode masuk Wave 2 (selesai)** dan berlaku untuk produksi berikutnya.
 - Tidak ada sistem duplikat yang dibuat di Wave 1.
 
 ## 19. Status implementasi Wave 1
@@ -487,3 +597,23 @@ TESTED: regression test checklist Wave 1 diterapkan pada Jahitan Terakhir
 sebagai baseline (lihat Wave 1 implementation report). PRODUCTION_VALIDATED:
 belum ada (tidak ada episode baru yang diproduksi dengan safeguards ini);
 status ini hanya bisa diisi setelah episode berikutnya tayang dan diaudit.
+
+## 20. Status implementasi Wave 2 (Shared Pipeline Reliability)
+
+| Item Wave 2 | Status | Bukti |
+|---|---|---|
+| F-W1-01 test reporting | IMPLEMENTED + TESTED | Laporan Wave 1 §5: 182 executed, 174 passed, 8 skipped, 0 failed; alasan skip + release validation coverage dicatat |
+| F-W1-02 checklist count | IMPLEMENTED + TESTED | Template aktual 38 item (C8+P5+E6+S10+D9); laporan Wave 1 disinkronkan ke 38 |
+| F-W1-03 working tree isolation | IMPLEMENTED + TESTED | `pipeline/sound.py` tetap staged, tidak disentuh dan tidak masuk commit Wave 2; baseline regresi dibedakan dari working tree |
+| F-W1-04 approved window policy | IMPLEMENTED + TESTED | 16 §14 alur 4 langkah; exception window tanpa revalidation tidak berlaku (`exception_covers`, test_wave2 13) |
+| F-W1-05 validation status separation | IMPLEMENTED + TESTED | Laporan Wave 1 §5/§7 dan 16 §15: 5 jenis bukti dipisah; 18/18 coverage bukan bukti deteksi di produksi |
+| W2-01 one-shot production path (opsi B) | IMPLEMENTED + TESTED | `references/17-production-contract.md`, oneshot-config template, `validate_oneshot_assembly()` + `horror.py oneshot-gate`; 18 test Wave 2 |
+| W2-02 shared QC gate | IMPLEMENTED + TESTED | `review.py` + `qc-gate` diperluas (Maker/Independent records, founder gate, verdict/resolution di 15 §1.3); decision matrix di `references/18-qc-gate-decision-matrix.md` |
+| W2-03 assembly window enforcement | IMPLEMENTED + TESTED | `validate_windows()` di `review.py`; manifest hilang/rusak = blocking; test_wave2 03-06 |
+| W2-04 filler prevention | IMPLEMENTED + TESTED | `detect_filler()` + cover fail-closed di `plan_shots`/`cmd_blocking`; test_wave2 07-08, test_blocking cover tests |
+| W2-05 duration & exception mechanism | IMPLEMENTED + TESTED | `duration_policy()` di `common.py` (episode -> repo -> built-in), `check_duration()`; test_wave2 12/14/15 |
+| Release integrity (§4 review) | IMPLEMENTED + TESTED | `qc_binding()`/`parts_binding()` extra (record QC, founder, manifest) + verifikasi di `qc_gate()`; test_wave2 16, test_qc founder tests |
+
+PRODUCTION_VALIDATED: belum ada (tidak ada episode baru yang diproduksi
+dengan Wave 2); status ini hanya bisa diisi setelah episode berikutnya
+tayang dan diaudit. Wave 3 HOLD.

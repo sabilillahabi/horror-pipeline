@@ -1,0 +1,131 @@
+# One-shot config template (Wave 2, W2-01)
+# Template konfigurasi reusable untuk driver one-shot Kemenyan Malam.
+# Field didasarkan pada input AKTUAL build_jahitan.py (581 baris) dan
+# blocking.yaml Jahitan Terakhir. Contoh nilai di bawah adalah nilai
+# Jahitan Terakhir yang sebenarnya.
+#
+# STATUS: kontrak untuk driver reusable Wave 2. Driver Jahitan saat ini
+# masih hardcode path di badan script (ROOT, WORK, EP_DIR, CLIPS,
+# WHISPER_BIN, NAME); file ini BELUM dibaca oleh kode apa pun. Jangan
+# mengklaim driver sudah memakai template ini sebelum kode Wave 2
+# benar-benar membacanya.
+#
+# Cara pakai: salin file ini ke folder episode sebagai
+# oneshot-config.yaml, isi semua field, lalu jalankan driver dengan
+# config tersebut. Satu config per episode; jangan pakai config episode
+# lain tanpa mengubah episode, paths, dan blocking map.
+
+# ---------------------------------------------------------------- identitas
+episode: jahitan-terakhir      # nama cerita, dipakai sebagai NAME output
+episode_number: 1              # nomor episode dalam story
+production_mode: one-shot      # WAJIB: one-shot (kontrak 17 §1)
+story: jahitan-terakhir        # story.yaml yang memuat render default
+title: "Jahitan Terakhir"     # judul tampil (watermark hanya "Kemenyan Malam")
+
+# ---------------------------------------------------------------- paths
+# Semua path absolut. Driver Jahitan memakai path absolut di badan script;
+# template ini mendokumentasikannya supaya episode berikutnya tinggal isi.
+paths:
+  repo_root: /home/hatch/workspace/skill-repos/horror-pipeline
+  episode_dir: /home/hatch/workspace/skill-repos/horror-pipeline/stories/jahitan-terakhir/episodes/ep01
+  script_yaml: /home/hatch/workspace/skill-repos/horror-pipeline/stories/jahitan-terakhir/episodes/ep01/script.yaml
+  sound_yaml: /home/hatch/workspace/skill-repos/horror-pipeline/stories/jahitan-terakhir/episodes/ep01/sound.yaml
+  blocking_yaml: /home/hatch/workspace/skill-repos/horror-pipeline/stories/jahitan-terakhir/episodes/ep01/blocking.yaml
+  clips_dir: /home/hatch/workspace/jahitan-terakhir-3d-blocking/clips/upscaled
+  stills_dir: /home/hatch/workspace/jahitan-terakhir-3d-blocking/stills
+  audio_dir: /home/hatch/workspace/skill-repos/horror-pipeline/stories/jahitan-terakhir/episodes/ep01/audio/gemini
+  work_dir: /home/hatch/workspace/jahitan-terakhir-3d-blocking/assembly/work
+  output_dir: /home/hatch/workspace/skill-repos/horror-pipeline/stories/jahitan-terakhir/episodes/ep01/output
+  whisper_bin: /home/hatch/workspace/claude-project/.venv/bin/whisper
+
+# ---------------------------------------------------------------- blocking
+# Peta klip beat -> file, dibaca dari blocking.yaml episode. Jangan tulis
+# ulang di sini; bagian ini hanya merujuk ke blocking.yaml dan mencatat
+# aturannya. Klip yang dilarang dipakai (mis. wajah salah, PARTIAL)
+# dicatat di blocking.yaml sebagai komentar, bukan di sini.
+blocking:
+  file: blocking_yaml          # kunci: pakai blocking_yaml di paths di atas
+  clip_source_seconds: 10.0    # durasi tiap klip sumber (Jahitan: 10,0 detik)
+  clip_native_size: [704, 1248]  # resolusi native generator, 24 fps
+  forbidden_notes: "JANGAN pakai file probe b06 (PARTIAL) dan b12c/b13 original (wajah salah)"
+
+# ---------------------------------------------------------------- render
+# ep.render = gabungan story.yaml render + script.yaml render
+# (pipeline/common.py: Episode.render). Nilai default dari DEFAULT_RENDER.
+render:
+  fps: 30                      # frame rate final
+  width: 1080                  # lebar final vertikal 9:16
+  height: 1920                 # tinggi final vertikal 9:16
+  crossfade: 0.5               # detik; target segmen = slot + crossfade
+  label: ""                    # one-shot: label KOSONG, hanya watermark "Kemenyan Malam"
+  fade_out_seconds: 0.4        # fade-out video di akhir (build_piece_custom)
+  loudness_lufs: -14           # target loudness, toleransi +/-1 (16 §2)
+  true_peak_dbtp_max: -1.5     # TP maksimum
+
+# ---------------------------------------------------------------- audio
+# Stage audio: build_timeline -> write_narration -> sound.mix ->
+# jendela hening -> work/mix.wav. Jendela hening menolkan mix (musik,
+# ambience, SFX ikut diam) dengan ramp di tiap tepi.
+audio:
+  silence_rms_db: -60.0        # target RMS jendela hening, driver gagal bila di atas ini
+  silence_ramp_seconds: 0.05   # ramp 50 ms di tiap tepi jendela hening
+  silence_windows:             # daftar jendela hening total (beat + durasi)
+    - beat: b11
+      seconds: 2.0             # slot b11 penuh hening, tanpa narasi
+    - beat: b15
+      after_whisper_seconds: 1.0  # 1,0 detik hening setelah bisikan di akhir audio b15
+  narration_control_beat: b12  # kontrol: narasi di luar jendela harus terdengar (RMS > -40 dB)
+
+# ---------------------------------------------------------------- whisper
+# Stage whisper: transkripsi mix.wav (bukan WAV per beat), lalu
+# measured_cues. Subtitle dari word timing terukur pada FINAL MIX.
+whisper:
+  model: small                 # model Whisper
+  language: id                 # bahasa transkripsi
+  word_timestamps: true        # wajib true untuk measured_cues
+  fp16: false                  # false di driver Jahitan
+  min_timed_beats_pct: 95.0    # target minimal % beat Whisper-timed
+  whisper_cue:                 # cue tambahan di luar teks beat (bisikan)
+    text: "Terima kasih."      # bisikan b15, bukan bagian teks beat b15
+    beat: b15
+  onset_correction_beats: [b12, b16]  # koreksi onset kata pertama setelah hening (RMS per 10 ms, ambang -50 dB)
+
+# ---------------------------------------------------------------- video
+# Stage video: shot plan kustom per beat -> build_segments ->
+# check_replay -> detect_freeze -> build_piece_custom -> fix_true_peak.
+video:
+  shot_plan: custom            # one-shot memakai shot plan kustom per beat di driver, bukan plan_shots generik
+  shot_plan_source: build_plan # fungsi di driver yang membangun plan per beat
+  punch_in_crop: detail        # nama crop punch-in (jendela 9:16 tengah, zoom 1.3x)
+  punch_in_zoom: 1.3           # zoom punch-in "detail"
+  default_crop: wide           # crop default tiap shot
+  max_shots_per_beat: null     # tidak ada batas jumlah shot per beat; target durasi yang mengikat
+  plan_tolerance_seconds: 0.01 # jumlah durasi shot per beat harus sama dengan target dalam toleransi ini
+  cover_allowed: false         # TANPA cover beku, TANPA replay identik (kontrak 17 §5)
+
+# ---------------------------------------------------------------- stages
+# Tiap stage menulis outputnya ke work_dir dan bisa diulang terpisah
+# (--stage audio|whisper|video|verify|report|all, default all).
+stages: [audio, whisper, video, verify, report]
+
+# ---------------------------------------------------------------- QC
+# Gate yang mengikat jalur ini (kontrak 17 §7, 16 §2). QC tidak boleh
+# dilewati lewat jalur produksi alternatif.
+qc:
+  manifest_path: references/templates/footage-manifest-template.md
+  # Path manifest episode yang sudah diisi (satu baris per shot final).
+  # Isi dengan path aktual episode, mis:
+  # stories/jahitan-terakhir/episodes/ep01/footage-manifest.md
+  approved_windows_source: shot-list / PROGRESS.md
+  # Sumber rentang "Pakai" tervalidasi per klip (kontrak 17 §4).
+  founder_exception_path: ""
+  # Path founder_exception.json episode bila ada exception; kosong bila
+  # tidak ada exception. File dibaca dari folder episode (lihat template
+  # references/templates/founder-exception-template.json).
+  duration_policy:
+    guideline_s: 175.0        # guideline internal (16 §8); final di atas ini butuh founder exception
+    platform_limit_s: 180.0   # batas YouTube Shorts 3:00; TIDAK PERNAH bisa di-exception menjadi PASS
+    creative_target_s: [150.0, 170.0]  # target kreatif 2:30-2:50, BUKAN target yang dipaksakan
+  # Konfigurasi durasi: override per-episode di sini; bila kosong, pakai
+  # default repo di channels/kemenyan-malam.yaml; bila itu pun kosong,
+  # pakai nilai di atas. Nama key JANGAN diubah, kode Wave 2 membacanya.

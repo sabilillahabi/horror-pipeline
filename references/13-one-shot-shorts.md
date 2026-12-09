@@ -1,4 +1,4 @@
-# 13 — Short sekali tamat (one-shot)
+# 13 - Short sekali tamat (one-shot)
 
 Keputusan Bil, 2 Des 2026. Berlaku untuk semua cerita sekali tamat Kemenyan Malam. Aturan lengkap ada di
 sini; 01 (durasi), 02 1c (gambar 9:16), 03 (tempo/suara), 04 (sound), 12-B (narator/tokoh) tetap berlaku
@@ -21,7 +21,7 @@ yang ganti hanya mesin render.
   + FB Reels. Profil one-shot vs serial vs long-form dibedakan di SKILL.md (Profil produksi).
 - Baris pertama = hook (2–3 detik pertama), baris terakhir = akhir yang tajam (temuan/cliffhanger). Tidak ada
   "Bersambung", tidak ada kartu penutup/outro (outro channel hanya di video panjang, 03).
-- Pinned comment dan Related video sama-sama mengarah ke Juru Kunci Part 1 — one-shot adalah pintu masuk
+- Pinned comment dan Related video sama-sama mengarah ke Juru Kunci Part 1 - one-shot adalah pintu masuk
   ke serial.
 
 ## 2. Gambar: blocking still 9:16 langsung (14)
@@ -31,7 +31,7 @@ yang ganti hanya mesin render.
 - Subjek utama terbaca di frame 9:16, headroom dan safe area subtitle terjaga; subject placement mengikuti komposisi.
 
 ## 2c. Judul atas (watermark)
-- Judul channel "Kemenyan Malam" di atas memakai teks polos dengan drop shadow halus — tanpa kotak
+- Judul channel "Kemenyan Malam" di atas memakai teks polos dengan drop shadow halus - tanpa kotak
   hitam transparan di belakangnya (kotak kelihatan kaku; drop shadow sudah terbukti terbaca jelas di
   atas jendela terang maupun langit fajar).
 - Aturan no-label (Bil, 5 Des 2026): one-shot TIDAK memakai label atas (judul episode / eps / part)
@@ -40,18 +40,18 @@ yang ganti hanya mesin render.
   via `*_nolabel.ass`, tanpa re-render.
 
 ## 2b. Gaya visual: 1:1 sama dengan video Kemenyan Malam lain
-- Gaya visual one-shot HARUS 1:1 sama dengan video Kemenyan Malam lain (episode Juru Kunci) — bukan gaya
+- Gaya visual one-shot HARUS 1:1 sama dengan video Kemenyan Malam lain (episode Juru Kunci) - bukan gaya
   lain (bukan kartun terang, bukan fotorealistis, bukan anime).
 - Pakai `style_block` yang SAMA persis dengan episode (dari `story.yaml` Juru Kunci / `style_kit.yaml`):
   *"Dark semi-realistic digital painting, muted colors, cinematic lighting."* Satu-satunya yang berubah
-  adalah `composition_block` versi vertikal (02, 1c) — gaya lukisnya tidak berubah.
+  adalah `composition_block` versi vertikal (02, 1c) - gaya lukisnya tidak berubah.
 - Gaya dijaga lewat `style_block` verbatim di prompt generate + hero-frame karakter (14 §3), bukan
   lampiran Flow. Culture lock sama: pedesaan Jawa, gapura batu, kijing/nisan Jawa, tanpa elemen Eropa, tanpa teks di gambar.
 - Culture lock sama: pedesaan Jawa, gapura batu, kijing/nisan Jawa, tanpa elemen Eropa, tanpa teks di gambar.
-- Suara, tempo (±115 wpm), sound, dan loudness (−14 LUFS) juga sama dengan episode — yang beda hanya yang
+- Suara, tempo (±115 wpm), sound, dan loudness (−14 LUFS) juga sama dengan episode - yang beda hanya yang
   tertulis di 13 ini (9:16, 3D blocking + generator video Muse, makhluk diizinkan).
 - Cek visual: bandingkan gambar one-shot berdampingan dengan gambar episode (b001 / character sheet) sebelum
-  diterima — wajah, baju, gaya harus sama, bukan cuma komposisi.
+  diterima - wajah, baju, gaya harus sama, bukan cuma komposisi.
 
 ## 3. Animasi: 3D blocking + generator video Muse, klip 10 detik, tanpa chaining (format lock, Bil 8 Des 2026)
 - SEMUA beat dianimasikan dengan **generator video Muse**, bukan hanya hook/klimaks/final. Cara kerja sama
@@ -73,11 +73,11 @@ Gunakan `rules/cinematography.md` dan `rules/editorial-pacing.md` sebagai standa
 
 ## 5. Makhluk/setan lokal Indonesia sebagai tokoh (diizinkan)
 - One-shot BOLEH memakai makhluk/setan lokal Indonesia sebagai tokoh (kuntilanak, pocong, genderuwo, tuyul,
-  wewe gombel, dan sejenisnya) — cerita bersambung Juru Kunci tetap memakai tokoh yang sudah ditetapkan di
+  wewe gombel, dan sejenisnya) - cerita bersambung Juru Kunci tetap memakai tokoh yang sudah ditetapkan di
   outline.
-- Syarat: tidak melanggar aturan platform (YouTube/IG/TikTok) — tanpa kekerasan grafis (darah berlebihan,
+- Syarat: tidak melanggar aturan platform (YouTube/IG/TikTok) - tanpa kekerasan grafis (darah berlebihan,
   penyiksaan, pembunuhan eksplisit), tanpa konten seksual, tanpa ujaran kebencian. Horor lewat suasana,
-  sugesti, dan suara — bukan lewat gambar sadis.
+  sugesti, dan suara - bukan lewat gambar sadis.
 - Makhluk baru = tokoh baru (12-B): tambah di `story.yaml` (character_block + voice + style, satu voice satu
   tokoh dalam satu cerita) + satu gambar referensi karakter di style kit. Maks 4 peran bersuara per one-shot
   (termasuk narator); tokoh tanpa dialog tidak dihitung.
@@ -132,7 +132,7 @@ payoff, dan kausalitas terjaga.
   Jangan narator yang membacakan dialog hantu dengan suara yang sama. Daftarkan voice itu sebagai tokoh
   di `story.yaml` (12-B); maks 4 peran bersuara per one-shot.
 - Ancaman harus nyata dan dekat: tokoh dalam bahaya langsung (bukan cuma sedih/melankolis), tapi tetap
-  dalam aturan platform — tanpa kekerasan grafis, tanpa konten seksual, tanpa ujaran kebencian. Horor
+  dalam aturan platform - tanpa kekerasan grafis, tanpa konten seksual, tanpa ujaran kebencian. Horor
   lewat suasana, sugesti, dan suara.
 
 ## 10. Jalur produksi one-shot yang didukung (Wave 1, 10 Des 2026)
@@ -163,3 +163,9 @@ episode):
 - **Serial compatibility:** jalur one-shot memakai fungsi shared dari
   `pipeline/blocking.py` dan tidak mengubah perilaku jalur serial. Perubahan
   apa pun pada shared code diuji terhadap E2E serial ep01 sebelum dipakai.
+
+Kontrak produksi bersama (serial dan one-shot) yang mengikat jalur ini
+ada di `references/17-production-contract.md`: production mode, source
+manifest, actual timeline, approved source ranges, editing operations,
+final artifact identity, integrasi QC dan founder approval, serta
+larangan driver ad-hoc dan jalur produksi ketiga.
