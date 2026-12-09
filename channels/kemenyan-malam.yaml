@@ -27,6 +27,15 @@ structure:
 # over the signature (bold serif, proportionally smaller)
 text_color: "#E8E2D6"
 
+# Duration policy (Wave 2 W2-05; 16 §8, kontrak 17 §3). Default repo untuk
+# semua episode channel ini; episode boleh override guideline_s dan
+# creative_target_s di script.yaml `render.duration_policy`. platform_limit_s
+# per episode TIDAK boleh melebihi nilai repo ini.
+duration_policy:
+  guideline_s: 175.0
+  platform_limit_s: 180.0
+  creative_target_s: [150.0, 170.0]
+
 # Watermark on every video (approved 24 Nov 2026): channel name in the signature font, ~60% opacity.
 # Vertical parts: centred just under the "Title · Eps N · Part N/M" label. Long video: bottom-right, hidden
 # during the outro. `watermark: false` turns it off.

@@ -73,6 +73,71 @@ DEFAULT_PACE = "Tempo tenang, mengalir, tidak terburu-buru."
 WORDS_MIN, WORDS_MAX = 1100, 1300       # words per episode
 PARTS_MIN, PARTS_MAX = 3, 4             # parts per episode
 PART_MAX_S, PART_TARGET = 175.0, (150.0, 170.0)   # <= 2:55 (YouTube Shorts), target 2:30-2:50
+# Duration policy (Wave 2, W2-05; 16 §8): empat lapisan terpisah, configurable
+# per episode lewat script.yaml `duration_policy:`. 175 detik adalah internal
+# guideline (bukan hardcode universal); 180 detik adalah platform limit
+# YouTube Shorts (tidak pernah bisa di-exception menjadi PASS).
+DURATION_POLICY_DEFAULT = {"guideline_s": 175.0, "platform_limit_s": 180.0,
+                           "creative_target_s": (150.0, 170.0)}
+
+
+def channel_duration_policy() -> dict:
+    """Default repo dari channels/kemenyan-malam.yaml kunci `duration_policy`
+    (kontrak 17 §3, 16 §8). File/kunci tidak ada -> {} (pakai built-in)."""
+    p = ROOT / "channels" / "kemenyan-malam.yaml"
+    if not p.exists():
+        return {}
+    try:
+        with open(p, encoding="utf-8") as f:
+            cfg = yaml.safe_load(f) or {}
+    except yaml.YAMLError as e:
+        raise PipelineError(f"YAML tidak valid di {p}:\n{e}")
+    over = cfg.get("duration_policy") or {}
+    if not isinstance(over, dict):
+        raise PipelineError("channels/kemenyan-malam.yaml `duration_policy:` harus berupa mapping")
+    return over
+
+
+def duration_policy(overrides: dict | None = None) -> dict:
+    """Kebijakan durasi aktif: built-in default + override. Urutan baca
+    (kontrak 17 §3, 16 §8): override episode (`render.duration_policy` di
+    script.yaml, sudah tergabung di ep.render) -> default repo
+    (channels/kemenyan-malam.yaml) -> built-in. `overrides` adalah dict hasil
+    penggabungan episode + channel yang disiapkan pemanggil (lihat
+    `episode_duration_policy`); None berarti built-in saja. Nilai tidak valid
+    -> PipelineError (fail closed: policy yang rusak tidak boleh diam-diam
+    jadi tanpa batas)."""
+    pol = {"guideline_s": DURATION_POLICY_DEFAULT["guideline_s"],
+           "platform_limit_s": DURATION_POLICY_DEFAULT["platform_limit_s"],
+           "creative_target_s": DURATION_POLICY_DEFAULT["creative_target_s"]}
+    over = overrides or {}
+    if not isinstance(over, dict):
+        raise PipelineError("duration_policy override harus berupa mapping")
+    for k in ("guideline_s", "platform_limit_s"):
+        if k in over:
+            v = over[k]
+            if isinstance(v, bool) or not isinstance(v, (int, float)) or v <= 0:
+                raise PipelineError(f"duration_policy.{k} harus angka > 0, dapat {v!r}")
+            pol[k] = float(v)
+    if "creative_target_s" in over:
+        t = over["creative_target_s"]
+        if (not isinstance(t, (list, tuple)) or len(t) != 2
+                or any(isinstance(x, bool) or not isinstance(x, (int, float)) for x in t)):
+            raise PipelineError("duration_policy.creative_target_s harus [min, max] angka")
+        pol["creative_target_s"] = (float(t[0]), float(t[1]))
+    if pol["guideline_s"] > pol["platform_limit_s"]:
+        raise PipelineError(
+            f"duration_policy tidak valid: guideline {pol['guideline_s']}s > "
+            f"platform limit {pol['platform_limit_s']}s")
+    return pol
+
+
+def episode_duration_policy(ep) -> dict:
+    """Policy aktif untuk satu episode serial: render.duration_policy episode
+    (script.yaml, sudah tergabung story+script di ep.render) menimpa default
+    channel, yang menimpa built-in."""
+    over = {**channel_duration_policy(), **(ep.render.get("duration_policy") or {})}
+    return duration_policy(over)
 # Pace = ep01 final (approved by Bil 24 Nov 2026): ~115 wpm. Target 110-130; review flags < 105 or > 135.
 WPM_LOW, WPM_HIGH, WPM_TARGET = 105, 135, (110, 130)
 
