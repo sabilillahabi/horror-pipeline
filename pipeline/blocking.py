@@ -155,11 +155,18 @@ def resolve_cover_frame(manifest: dict, beat, clip: Path, clip_dur: float) -> Pa
 
 
 # ------------------------------------------------------------------ shot plan
-def plan_shots(ep: Episode, segs: list[Segment], manifest: dict) -> dict[str, list[Shot]]:
+def plan_shots(ep: Episode, segs: list[Segment], manifest: dict,
+               allow_cover: bool = False, cover_justification: str = "") -> dict[str, list[Shot]]:
     """One shot list per beat. Every second of every slot is covered by a
     MOVING shot (clip, Ken Burns cover, card fade, or black with a line).
     Raises on: missing clip, missing cover still, or two beats whose shot
-    lists are identical (that would be an identical replay)."""
+    lists are identical (that would be an identical replay).
+    Wave 2 (W2-04): covers are FAIL-CLOSED by default. A beat whose clip is
+    shorter than its slot raises PipelineError instead of silently padding
+    with a Ken Burns cover - the maker must either use a longer clip or
+    pass allow_cover=True WITH a creative justification (CLI
+    --allow-cover + --cover-justification), which is recorded on the cover
+    shot's note so the manifest review can see why the cover exists."""
     crossfade = float(ep.render.get("crossfade", 0.5))
     durs: dict[str, float] = {}
     plan: dict[str, list[Shot]] = {}
@@ -207,12 +214,21 @@ def plan_shots(ep: Episode, segs: list[Segment], manifest: dict) -> dict[str, li
                 shots.append(Shot("clip", clip, 0.0, take,
                                   crop="wide", beat_key=b.key))
             rest = target - take
+            if rest > 0.001 and not allow_cover:
+                raise PipelineError(
+                    f"beat '{b.key}': klip {clip.name} ({clip_dur:.1f}s) lebih pendek "
+                    f"dari slot {target:.1f}s - kekurangan {rest:.1f}s. Cover Ken Burns "
+                    "TIDAK diisi otomatis (fail-closed, Wave 2 W2-04): pakai klip yang "
+                    "lebih panjang, atau jalankan dengan --allow-cover dan tulis "
+                    "--cover-justification (alasan kreatif kenapa cover ini perlu).")
             n = 0
             while rest > 0.001:
                 chunk = min(rest, COVER_MAX)
                 cover = resolve_cover_frame(manifest, b, clip, clip_dur)
                 shots.append(Shot("cover", cover, 0.0, chunk, beat_key=b.key,
-                                  direction=COVER_DIRECTIONS[n % len(COVER_DIRECTIONS)]))
+                                  direction=COVER_DIRECTIONS[n % len(COVER_DIRECTIONS)],
+                                  note=(f"cover justification: {cover_justification}"
+                                        if n == 0 and cover_justification else "")))
                 rest -= chunk
                 n += 1
         # Identical-replay guard (audit AC 5): only picture shots count. Two
@@ -693,19 +709,24 @@ def _read_subtitle_sidecar(outdir: Path, name: str) -> dict:
 
 def verify_piece(out: Path, expected_dur: float, cue_report: dict,
                  spans: list[tuple[float, float, str]] | None = None,
-                 size: tuple[int, int] = (W, H)) -> dict:
+                 size: tuple[int, int] = (W, H),
+                 policy: dict | None = None, exception: dict | None = None) -> dict:
     """Final-output verification for one blocking piece: geometry, duration,
     loudness on the FINAL file (A08), subtitle coverage (A06), freeze on
     the rendered video (AC 4). `spans` (part-relative (start, end, visual)
     per beat) excuses still runs inside intentionally-static black/card
     beats. `size` is the expected frame size: (1080, 1920) vertical,
     (1920, 1080) for the 16:9 long. Read-only: imports review, never edits it.
+    Wave 2 (W2-05): bila `policy` diberikan, durasi aktual piece juga dicek
+    terhadap duration policy (guideline -> gagal bila lewat kecuali ada
+    exception yang cocok; platform limit -> selalu gagal). Bila None, cek
+    durasi policy dilewati (dipakai full/long yang bukan deliverable Shorts).
 
     Duration is read from the VIDEO stream, never the container: a file
     whose video track ends early still reports the full container duration
     (the audio track), and run 3 passed a 16.73 s video inside a 193.33 s
     container on exactly that mistake."""
-    from .review import loudness
+    from .review import check_duration, file_hash, loudness
 
     info = subprocess.run(
         ["ffprobe", "-v", "error",
@@ -735,15 +756,22 @@ def verify_piece(out: Path, expected_dur: float, cue_report: dict,
         "subtitle_timed_ge_95pct": cue_report.get("pct", 0.0) >= 95.0,
         "no_freeze": fr["ok"],
     }
-    return {"file": out.name, "duration": round(dur, 2), "expected": round(expected_dur, 2),
+    policy_note = None
+    if policy is not None:
+        _dst, _dnote = check_duration(dur, policy, exception, file_hash(out))
+        checks["duration_within_policy"] = _dst in ("ok", "guideline_accepted")
+        policy_note = _dnote if _dst != "ok" else None
+    return {**{"file": out.name, "duration": round(dur, 2), "expected": round(expected_dur, 2),
             "video_frames": n_frames, "loudness": L, "freeze": fr, "subtitle": cue_report,
-            "checks": checks, "ok": all(checks.values())}
+            "checks": checks, "ok": all(checks.values())},
+            **({"duration_policy": policy_note} if policy_note else {})}
 
 
 # ------------------------------------------------------------------ command
 def cmd_blocking(ep: Episode, args) -> None:
     """`horror.py blocking <story> <ep> [--part N|all|full|full16x9] [--plan-only]
-    [--verify-only] [--mix PATH] [--work-dir PATH] [--force]`."""
+    [--verify-only] [--mix PATH] [--work-dir PATH] [--force] [--allow-cover]
+    [--cover-justification TEXT]`."""
     from .vertical import part_ranges
 
     manifest = load_manifest(ep)
@@ -753,7 +781,13 @@ def cmd_blocking(ep: Episode, args) -> None:
     outdir.mkdir(parents=True, exist_ok=True)
     segdir.mkdir(parents=True, exist_ok=True)
     segs = build_timeline(ep)
-    plan = plan_shots(ep, segs, manifest)
+    allow_cover = bool(getattr(args, "allow_cover", False))
+    cover_just = str(getattr(args, "cover_justification", "") or "")
+    if allow_cover and not cover_just.strip():
+        raise PipelineError("--allow-cover wajib disertai --cover-justification "
+                            "(alasan kreatif kenapa cover diperlukan).")
+    plan = plan_shots(ep, segs, manifest, allow_cover=allow_cover,
+                      cover_justification=cover_just)
     summ = plan_summary(plan)
     step(f"Blocking {ep.slug} {ep.ep}: {summ['beats']} beat · "
          f"{summ['overflow_beats']} beat overflow ({summ['cover_seconds']}s cover) · "
@@ -793,6 +827,20 @@ def cmd_blocking(ep: Episode, args) -> None:
                             "di blocking.yaml (file mix yang sudah ada, bukan render baru).")
     r = {**ep.render, "width": W, "height": H, "_size": (W, H)}
     need = [s for s in segs if s.kind == "beat"]
+    # Wave 2 (W2-05): duration policy hanya untuk part vertikal (deliverable
+    # Shorts). Full vertikal dan long 16:9 bukan deliverable Shorts - durasinya
+    # diatur oleh part split, bukan guideline 175 detik.
+    from .common import episode_duration_policy
+    from .review import load_founder_exception
+    _pol = episode_duration_policy(ep)
+    try:
+        _exc = load_founder_exception(ep.dir)
+    except ValueError:
+        _exc = None
+
+    def _piece_policy(name: str) -> dict | None:
+        return _pol if "_part" in name else None
+
     if getattr(args, "verify_only", False):
         report = {"pieces": [], "ok": True}
         for name, _label, psegs, aspect in targets:
@@ -801,7 +849,8 @@ def cmd_blocking(ep: Episode, args) -> None:
                 raise PipelineError(f"verify-only: {out} tidak ada — build dulu")
             res = verify_piece(out, sum(s.slot for s in psegs),
                                _read_subtitle_sidecar(outdir, name),
-                               size=(W16, H16) if aspect == "16:9" else (W, H))
+                               size=(W16, H16) if aspect == "16:9" else (W, H),
+                               policy=_piece_policy(name), exception=_exc)
             report["pieces"].append(res)
             report["ok"] = report["ok"] and res["ok"]
             # Final-audit closure item 3: verify-only TIDAK PERNAH menimpa
@@ -847,7 +896,8 @@ def cmd_blocking(ep: Episode, args) -> None:
                             "fallback": res["subtitle_fallback"],
                             "total": len(psegs)},
                            spans=res["spans"],
-                           size=(W16, H16) if aspect == "16:9" else (W, H))
+                           size=(W16, H16) if aspect == "16:9" else (W, H),
+                           policy=_piece_policy(name), exception=_exc)
         res["verification"] = ver
         report["pieces"].append(res)
         report["ok"] = report["ok"] and ver["ok"]
