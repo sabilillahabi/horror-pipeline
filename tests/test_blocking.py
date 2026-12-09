@@ -44,7 +44,10 @@ class BlockingPlanTest(unittest.TestCase):
         cls.ep = Episode("juru-kunci", 1)
         cls.manifest = B.load_manifest(cls.ep)
         cls.segs = build_timeline(cls.ep)
-        cls.plan = B.plan_shots(cls.ep, cls.segs, cls.manifest)
+        # Fixture ep01 punya overflow beats yang memakai cover (perilaku lama);
+        # Wave 2 fail-closed: cover harus diizinkan eksplisit + berjustifikasi.
+        cls.plan = B.plan_shots(cls.ep, cls.segs, cls.manifest, allow_cover=True,
+                                cover_justification="fixture ep01: overflow beats memakai cover")
 
     def test_manifest_covers_all_image_beats(self):
         self.assertEqual(len(self.manifest["clips"]), 58)
@@ -172,8 +175,26 @@ class BlockingPlanTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as td:
             m = dict(self.manifest)
             m["stills_dir"] = Path(td)  # empty: no still anywhere
-            plan = B.plan_shots(self.ep, self.segs, m)
+            plan = B.plan_shots(self.ep, self.segs, m, allow_cover=True,
+                                cover_justification="fixture: overflow beats memakai cover")
         self.assertEqual(plan["b002"][1].src.name, "cover_b002.png")
+
+    def test_cover_fail_closed_without_allow_cover(self):
+        # Wave 2 W2-04: tanpa --allow-cover, beat yang klipnya lebih pendek
+        # dari slot harus gagal (bukan diam-diam diisi cover Ken Burns).
+        with self.assertRaises(PipelineError) as cm:
+            B.plan_shots(self.ep, self.segs, self.manifest)
+        self.assertIn("cover", str(cm.exception).lower())
+
+    def test_allow_cover_without_justification_fails_in_cmd(self):
+        # --allow-cover tanpa --cover-justification ditolak cmd_blocking.
+        from types import SimpleNamespace
+        args = SimpleNamespace(part="1", plan_only=True, verify_only=False,
+                               mix=None, work_dir=None, force=False,
+                               allow_cover=True, cover_justification="")
+        with self.assertRaises(PipelineError) as cm:
+            B.cmd_blocking(self.ep, args)
+        self.assertIn("justification", str(cm.exception).lower())
 
     def test_crop_filters(self):
         self.assertNotIn("crop=", B._clip_filter(B.Shot("clip", crop="wide")))
@@ -311,6 +332,30 @@ class FreezeReplayTest(unittest.TestCase):
         self.assertFalse(ver["checks"]["video_frames_complete"])
         self.assertAlmostEqual(ver["duration"], 16.73, delta=0.1)
         self.assertEqual(ver["video_frames"], 502)
+
+    def test_verify_piece_duration_policy(self):
+        # Wave 2 W2-05: dengan policy, durasi aktual piece dicek terhadap
+        # guideline/platform limit. Tanpa policy, cek dilewati (perilaku lama).
+        from pipeline.common import duration_policy
+        out = self.dir / "policy6.mp4"
+        _run_ffmpeg(["-f", "lavfi", "-i", "testsrc2=s=1080x1920:r=30:d=6",
+                     "-f", "lavfi", "-i", "sine=frequency=440:d=6",
+                     "-t", "6", "-c:v", "libx264", "-preset", "veryfast",
+                     "-pix_fmt", "yuv420p", "-c:a", "aac", "-shortest", str(out)],
+                    "policy6")
+        rep = {"pct": 100.0, "fallback": [], "total": 1}
+        ver = B.verify_piece(out, 6.0, rep, policy=duration_policy())
+        self.assertIn("duration_within_policy", ver["checks"])
+        self.assertTrue(ver["checks"]["duration_within_policy"])
+        ver2 = B.verify_piece(out, 6.0, rep)
+        self.assertNotIn("duration_within_policy", ver2["checks"])
+        # Piece 193 detik (fixture ep01 part 1) di atas platform limit 180:
+        # cek policy gagal walau cek lain lolos.
+        out193 = (WORK / "assembly" / "work" / "acceptance" / "out"
+                  / "ep01_blocking_part1.mp4")
+        ver3 = B.verify_piece(out193, 193.333, rep, policy=duration_policy())
+        self.assertFalse(ver3["checks"]["duration_within_policy"])
+        self.assertIn("platform limit", ver3.get("duration_policy", ""))
 
     def test_check_replay_flags_different_source_identical_content(self):
         # Release-audit finding 6, case (c): two beats from DIFFERENT
@@ -469,8 +514,16 @@ class VerifyOnlyReportFileTest(unittest.TestCase):
         before = hashlib.sha256(report_path.read_bytes()).hexdigest()
         ep = Episode("juru-kunci", 1)
         args = SimpleNamespace(part="1", verify_only=True, plan_only=False,
-                               mix=None, work_dir=str(self.WORKDIR), force=False)
-        B.cmd_blocking(ep, args)
+                               mix=None, work_dir=str(self.WORKDIR), force=False,
+                               allow_cover=True,
+                               cover_justification="fixture: part 1 memakai cover")
+        # Wave 2 W2-05: part 1 fixture ep01 berdurasi 193,33 detik, di atas
+        # platform limit 180 detik, jadi acceptance run GAGAL pada cek
+        # duration_within_policy (dulu cek ini tidak ada di verify_piece).
+        # Yang diuji di sini tetap berlaku: laporan verify-only ditulis ke
+        # file terpisah dan acceptance_report.json (build) tidak berubah.
+        with self.assertRaises(PipelineError):
+            B.cmd_blocking(ep, args)
         after = hashlib.sha256(report_path.read_bytes()).hexdigest()
         self.assertEqual(before, after,
                          "verify-only menimpa acceptance_report.json (build)")
@@ -478,7 +531,9 @@ class VerifyOnlyReportFileTest(unittest.TestCase):
         self.assertTrue(vo.exists(), "laporan verify-only tidak ditulis")
         res = json.loads(vo.read_text(encoding="utf-8"))
         self.assertEqual(res["file"], "ep01_blocking_part1.mp4")
-        self.assertTrue(res["ok"])
+        self.assertFalse(res["ok"])
+        self.assertFalse(res["checks"]["duration_within_policy"])
+        self.assertIn("platform limit", res.get("duration_policy", ""))
         self.assertEqual(res["subtitle"]["pct"], 100.0)
         self.assertEqual(res["subtitle"]["fallback"], [])
 
@@ -491,7 +546,8 @@ class BuildIntegrationTest(unittest.TestCase):
         ep = Episode("juru-kunci", 1)
         manifest = B.load_manifest(ep)
         segs = build_timeline(ep)
-        plan = B.plan_shots(ep, segs, manifest)
+        plan = B.plan_shots(ep, segs, manifest, allow_cover=True,
+                            cover_justification="fixture: b002 memakai cover")
         r = {**ep.render, "width": B.W, "height": B.H, "_size": (B.W, B.H)}
         with tempfile.TemporaryDirectory() as td:
             segdir = Path(td)
@@ -524,7 +580,8 @@ class BuildIntegrationTest(unittest.TestCase):
         ep = Episode("juru-kunci", 1)
         manifest = B.load_manifest(ep)
         segs = build_timeline(ep)
-        plan = B.plan_shots(ep, segs, manifest)
+        plan = B.plan_shots(ep, segs, manifest, allow_cover=True,
+                            cover_justification="fixture: b002 memakai cover")
         r = {**ep.render, "width": B.W, "height": B.H, "_size": (B.W, B.H)}
         with tempfile.TemporaryDirectory() as td:
             segdir = Path(td)

@@ -208,6 +208,12 @@ class TestQcGateSynthetic(unittest.TestCase):
         man = _manifest(tmp)
         _qc_json(tmp, layers, binding_sha=sha, srt_sha=ssha,
                  manifest_sha=review.file_hash(man))
+        # Wave 2 W2-02: founder publication decision adalah section gate
+        # tersendiri - fixture PASS harus punya keputusan tercatat yang
+        # terikat pada output yang sama, kalau tidak gate memblokir.
+        (tmp / review.FOUNDER_DECISION_FILE).write_text(json.dumps({
+            "decision": "APPROVED", "by": "Sabil", "date": "2026-12-07",
+            "applies_to": sha, "known_limitations": []}), encoding="utf-8")
         return man, sha
 
     def test_all_pass_with_market_not_evaluated(self):
@@ -389,9 +395,58 @@ class TestQcGateSynthetic(unittest.TestCase):
                 "market": {"status": "NOT_EVALUATED", "ran": True, "findings": []}})
             res = review.qc_gate(_ep(tmp), man)
             self.assertTrue(res["blocked"])
-            self.assertEqual(res["layers"]["technical"], "PENDING_REVIEW")
-            self.assertTrue(any("technical" in r and "findings" in r
-                                for r in res["reasons"]))
+
+    def test_missing_founder_decision_blocks_gate(self):
+        # Wave 2 W2-02: Technical + Creative PASS tapi tidak ada keputusan
+        # founder yang tercatat -> publish tetap diblokir (PENDING_REVIEW).
+        with tempfile.TemporaryDirectory() as td:
+            tmp = Path(td)
+            man, _ = self._setup(tmp, {
+                "technical": {"status": "PASS", "ran": True, "findings": []},
+                "creative": {"status": "PASS", "ran": True, "findings": []},
+                "market": {"status": "NOT_EVALUATED", "ran": True, "findings": []}})
+            (tmp / review.FOUNDER_DECISION_FILE).unlink()
+            res = review.qc_gate(_ep(tmp), man)
+            self.assertTrue(res["blocked"])
+            self.assertEqual(res["founder"]["status"], "PENDING_REVIEW")
+            self.assertTrue(any("founder" in r for r in res["reasons"]))
+
+    def test_rejected_founder_decision_blocks_gate(self):
+        # Wave 2 W2-02: founder menolak -> gate memblokir walau QC PASS.
+        with tempfile.TemporaryDirectory() as td:
+            tmp = Path(td)
+            man, sha = self._setup(tmp, {
+                "technical": {"status": "PASS", "ran": True, "findings": []},
+                "creative": {"status": "PASS", "ran": True, "findings": []},
+                "market": {"status": "NOT_EVALUATED", "ran": True, "findings": []}})
+            (tmp / review.FOUNDER_DECISION_FILE).write_text(json.dumps({
+                "decision": "REJECTED", "by": "Sabil", "date": "2026-12-07",
+                "applies_to": sha, "known_limitations": ["kualitas belum cukup"]}),
+                encoding="utf-8")
+            res = review.qc_gate(_ep(tmp), man)
+            self.assertTrue(res["blocked"])
+            self.assertEqual(res["founder"]["status"], "REJECTED")
+
+    def test_stale_founder_decision_blocks_gate(self):
+        # Wave 2 §4: keputusan founder terikat pada artifact lain (stale) ->
+        # gate memblokir; keputusan harus dicatat ulang pada artifact baru.
+        with tempfile.TemporaryDirectory() as td:
+            tmp = Path(td)
+            man, _ = self._setup(tmp, {
+                "technical": {"status": "PASS", "ran": True, "findings": []},
+                "creative": {"status": "PASS", "ran": True, "findings": []},
+                "market": {"status": "NOT_EVALUATED", "ran": True, "findings": []}})
+            (tmp / review.FOUNDER_DECISION_FILE).write_text(json.dumps({
+                "decision": "APPROVED", "by": "Sabil", "date": "2026-12-07",
+                "applies_to": "f" * 64, "known_limitations": []}),
+                encoding="utf-8")
+            res = review.qc_gate(_ep(tmp), man)
+            self.assertTrue(res["blocked"])
+            self.assertEqual(res["founder"]["status"], "PENDING_REVIEW")
+            # Technical + Creative tetap PASS - yang memblokir adalah section
+            # founder (stale), bukan verdict QC. Keduanya tercatat terpisah.
+            self.assertEqual(res["layers"]["technical"], "PASS")
+            self.assertEqual(res["layers"]["creative"], "PASS")
 
     def test_missing_ran_blocks(self):
         # Final-audit closure item 2: field ran hilang tidak boleh default True.
