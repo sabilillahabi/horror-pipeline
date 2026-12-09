@@ -139,3 +139,23 @@
     bayangan dan senyum baru muncul di klip t=9, segmen final yang lebih pendek kehilangan keduanya. QC harus
     verifikasi frame final di detik cue narasi yang tepat, dan assembly harus mendukung offset segmen (klip[4-10],
     bukan klip[0-6]).
+
+## Dari one-shot Jahitan Terakhir (Wave 1, 9-10 Des 2026)
+56. **Jangan merekomendasikan naskah yang bergantung pada hitungan orang yang tepat dalam satu frame.**
+    Generator paling lemah di hitungan orang yang tepat (Foto Keluarga: 7 vs 8 orang). Bila cerita butuh
+    reveal hitungan, flag risikonya di depan atau ubah revealnya jadi wajah, bayangan, atau benda, bukan
+    hitungan. Crowd yang jumlah pastinya tidak penting tetap boleh. (Bil, 9 Des 2026.)
+57. **Hero-frame dulu, generasi kemudian.** Darman pecah jadi 7 varian wajah dalam 176 detik karena
+    hero-frame dibuat dari b10 setelah klip awal selesai. Hero-frame wajah + profil + tangan dibuat dan
+    disetujui SEBELUM generasi klip pertama; tiap klip wajah dibandingkan side-by-side dengan hero-frame
+    dan klip sebelumnya (16 §3).
+58. **Face-crop bukan image input ke generator video.** Face-crop sebagai image input kedua gagal dua
+    kali (b12c/b13: output 800x960 dan wajah salah). Konfigurasi yang didukung: blocking still +
+    hero-frame utuh 704x1248; blocking still saja sebagai fallback. Face-crop hanya referensi verifikasi
+    visual (16 §16, 14 §3, 02 §6).
+59. **Assembly tidak boleh memakai window di luar rentang validasi.** Jahitan memakai window di luar
+    rentang "Pakai" pada 10 beat tanpa gate (b10 divalidasi 0-6 detik tetapi dipakai 0-10 detik).
+    Manifest + window validation wajib sebelum assembly final (16 §14).
+60. **Punch-in re-show bukan coverage.** 14,533 detik (8,2% runtime) tayang-ulang punch-in 2,0x di 6
+    beat terasa seperti replay. Slot panjang direncanakan coverage distinct-nya sebelum generasi;
+    punch-in hanya untuk detail yang memang tidak ada di wide (16 §13).

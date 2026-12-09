@@ -15,7 +15,7 @@ yang ganti hanya mesin render.
 
 ## 1. Bentuk
 - Satu cerita lengkap dalam SATU Short vertikal 9:16, tidak ada part 2. Mulai arahan Bil 8 Des 2026, one-shot juga dibuat versi long 16:9, tapi DIPRODUKSI ULANG dari awal untuk format long, termasuk naskah baru. Jangan pakai naskah yang sudah dipakai, baik vertikal maupun long, dan bukan diambil dari klip vertikal. Durasi long mengikuti long episode (kisaran 10-14 menit, estimasi). Vertikal tetap yang utama.
-- Durasi mengikuti part biasa (01): estimasi 2:30–2:50 (guidance A01), BUKAN target. Durasi mengikuti naskah dan visual mengikuti narasi; tidak ada still/freeze untuk mengejar angka. Batas teknis ≤ 2:55 (keras, batas YouTube Shorts), ±280–320 kata
+- Durasi mengikuti part biasa (01): estimasi 2:30–2:50 (guidance A01), BUKAN target. Durasi mengikuti naskah dan visual mengikuti narasi; tidak ada still/freeze untuk mengejar angka. Guideline internal ≤ 2:55; batas platform YouTube Shorts 3:00 (kebijakan durasi empat lapis, 16 §8), ±280–320 kata
   (guidance A01) pada ±115 wpm. Bukan format Short Noir and Waffle (35–50 dtk).
 - Tayang Jumat–Sabtu 19:00 WIB (07). Satu file per slot; file yang sama ke YouTube Shorts + TikTok + IG Reels
   + FB Reels. Profil one-shot vs serial vs long-form dibedakan di SKILL.md (Profil produksi).
@@ -119,7 +119,7 @@ payoff, dan kausalitas terjaga.
 ## 8. Produksi (urutan kerja)
 - Tahap 0 (tanya Bil): cerita + narator (laki/perempuan), naskah sudah dikunci atau tulis dulu, blocking still
   sudah ada atau butuh dibuat, target upload + deadline.
-- Naskah disetujui → Visual Feasibility Review + master reference/spatial/prop lock sebelum audio lock → TTS (Aoede / Varo) → critical motion/payoff previews + maker self-review sebelum bulk generation → Muse (maks 6 klip per ronde) → editing/sound → final maker playback QC → independent QC + founder approval. Gunakan workflow existing.
+- Naskah disetujui → Visual Feasibility Review + master reference/spatial/prop lock sebelum audio lock → TTS (Aoede / Varo) → critical motion/payoff previews + maker self-review sebelum bulk generation → Muse (maks 6 klip per ronde) → editing/sound → final maker playback QC → independent QC + founder approval. Gunakan workflow existing. Template dan checklist Wave 1: 16 dan `references/templates/`.
 - SFX + ambience + music mengikuti 04 (music + ambience + ≥8 SFX; build menolak tanpa sound.yaml).
 
 ## 9. Scare / audio craft (menakutkan, bukan cuma sedih)
@@ -134,3 +134,32 @@ payoff, dan kausalitas terjaga.
 - Ancaman harus nyata dan dekat: tokoh dalam bahaya langsung (bukan cuma sedih/melankolis), tapi tetap
   dalam aturan platform — tanpa kekerasan grafis, tanpa konten seksual, tanpa ujaran kebencian. Horor
   lewat suasana, sugesti, dan suara.
+
+## 10. Jalur produksi one-shot yang didukung (Wave 1, 10 Des 2026)
+
+Keputusan Wave 1: **opsi B:** driver one-shot yang ada didokumentasikan
+melalui kontrak input/output, reusable configuration, dan shared QC
+integration (16 §17). Risiko regresi paling rendah. Opsi A (extend
+`blocking.py`) dievaluasi di Wave 2; migrasi kode tidak dilakukan di Wave 1.
+Jangan membuat driver ad-hoc baru untuk setiap episode.
+
+Kontrak jalur one-shot (pola `build_jahitan.py`, 581 baris, folder kerja
+episode):
+
+- **Input:** `script.yaml` + `sound.yaml` episode; `blocking.yaml` (peta
+  klip: beat ke file, `clips_dir`, `stills_dir`, `work_dir`); shot plan
+  kustom (multi-shot per beat, punch-in crop "detail" sebagai pengganti
+  cover, jendela hening total, label kosong, fade-out); WAV narasi per beat;
+  mix dan subtitle dari measured Whisper word timing pada mix final.
+- **Stage:** audio, whisper, video, verify, report. Tiap stage menulis
+  outputnya ke `work/` dan bisa diulang. Stage video memakai
+  `build_segments`, `check_replay`, `detect_freeze`, `verify_piece` dari
+  `pipeline/blocking.py` (shared code, bukan duplikat).
+- **Output:** final MP4 + SRT + `assembly_report.json` +
+  `verify_report.json` + `video_report.json` + contact sheet.
+- **Gate yang mengikat jalur ini:** footage manifest (16 §14), window
+  validation (16 §14), Maker QC content-based (16 §15), Independent QC,
+  founder approval. QC tidak boleh dilewati lewat jalur produksi alternatif.
+- **Serial compatibility:** jalur one-shot memakai fungsi shared dari
+  `pipeline/blocking.py` dan tidak mengubah perilaku jalur serial. Perubahan
+  apa pun pada shared code diuji terhadap E2E serial ep01 sebelum dipakai.
