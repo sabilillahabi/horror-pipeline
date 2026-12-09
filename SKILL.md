@@ -10,7 +10,7 @@ Kamu (agen Muse) menjalankan perintahnya, memeriksa hasilnya, dan berhenti pada 
 Semua path di bawah relatif ke folder skill ini (`$SKILL`), mis. `~/workspace/skills/horror-serial/`.
 
 ## Creative production standards — wajib dibaca (9 Des 2026)
-Baca `rules/cinematography.md`, `rules/editorial-pacing.md`, `rules/motion-prompts.md` dan `references/06-review.md` sebelum shot planning. Standar ini berlaku pada serial dan one-shot dan menggantikan aturan kreatif lama yang mekanis (satu beat/satu klip, gerakan kamera wajib, durasi/cut tetap, ekspresi seragam). Tidak mengubah brand, V3 release gate, format teknis, atau keputusan jadwal founder. Durasi source Muse sekitar 10 detik bukan durasi shot final. Validasi aksi kritis dan payoff sebelum generation massal; review playback aktual dan perbaiki masalah rutin sendiri. Brief per cerita hanya berlaku pada cerita tersebut; untuk Jahitan Terakhir baca `stories/jahitan-terakhir/production-brief.md`. Saat ini tugasnya one-shot Shorts saja; jangan restart remake Juru Kunci atau Foto Keluarga.
+Baca `rules/cinematography.md`, `rules/editorial-pacing.md`, `rules/motion-prompts.md` dan `references/06-review.md` sebelum shot planning. Production safeguards Wave 1 (lock, feasibility review, manifest, window validation, Maker QC content-based): `references/16-production-safeguards.md` + template di `references/templates/`. Standar ini berlaku pada serial dan one-shot dan menggantikan aturan kreatif lama yang mekanis (satu beat/satu klip, gerakan kamera wajib, durasi/cut tetap, ekspresi seragam). Tidak mengubah brand, V3 release gate, format teknis, atau keputusan jadwal founder. Durasi source Muse sekitar 10 detik bukan durasi shot final. Validasi aksi kritis dan payoff sebelum generation massal; review playback aktual dan perbaiki masalah rutin sendiri. Brief per cerita hanya berlaku pada cerita tersebut; untuk Jahitan Terakhir baca `stories/jahitan-terakhir/production-brief.md`. Saat ini tugasnya one-shot Shorts saja; jangan restart remake Juru Kunci atau Foto Keluarga.
 
 ## Tahap 0 — Wajib sebelum apa pun
 1. Setup sekali: ikuti `references/00-setup.md` (venv, ffmpeg, font, `.env` berisi `GEMINI_API_KEYS`).
@@ -40,8 +40,9 @@ aturan durable lessons ada di `references/14-3d-blocking.md`.
   label teks di still mana pun.
 - Hero-frame adalah metode referensi standar: frame dari klip yang sudah
   disetujui jadi image input utama + blocking still; character sheet TIDAK
-  dipakai sebagai image input di mode ini. Close-up ketat selalu pakai
-  hero-frame versi crop-wajah + negasi latar eksplisit.
+  dipakai sebagai image input di mode ini. Close-up ketat pakai hero-frame
+  utuh sebagai image input; file crop-wajah hanya referensi verifikasi,
+  bukan image input ke generator (16 §16, 14 §3).
 - Generator video Muse: image-to-video dari blocking still + hero-frame + prompt gerak; **maks 6 klip
   per ronde**; klip bisu (*"No speech, no narration, no dialogue. Characters do not speak or lip-sync.
   Ambient sound only."*); native ~704x1248 24 fps 10,0 detik; upscale ffmpeg lanczos ke 1080x1920;
@@ -58,7 +59,7 @@ aturan durable lessons ada di `references/14-3d-blocking.md`.
 ## Format (diperbarui 3 Des 2026) — patuhi tanpa diminta
 - Panjang cerita: 1 jilid = 4 episode (1 bulan; Juru Kunci jilid 1 = 6), nomor episode mulai lagi dari 1 tiap jilid (jilid baru = folder `stories/<slug>-jilid2/`), penonton tidak pernah diberi
   tahu posisi dalam jilid (hanya "Eps N" dan "Part N/M"); outline wajib di `stories/<slug>/outline.yaml` (10).
-- Episode = **3-4 part** di `script.yaml` (`parts:`), tiap part 2:30-2:50 (guidance A01), **batas teknis <= 2:55**; 1.100-1.300 kata per
+- Episode = **3-4 part** di `script.yaml` (`parts:`), tiap part 2:30-2:50 (guidance A01), **guideline internal <= 2:55** (batas platform 3:00, lihat 16 §8); 1.100-1.300 kata per
   episode (guidance A01). Gunakan kunci retensi (01) sebagai craft guidance: hook yang kuat, perkembangan tensi, ending tepat, engagement organik. Jangan paksa timestamp atau formula; ikuti durasi dan kebutuhan cerita.
 - Tempo = **ep01 final, ±115 wpm** (target 110-130): style default + "tempo tenang, mengalir, tidak terburu-buru";
   klip lama yang lambat `repace --tempo 1.2 --max-gap 0.8`. Ikuti aturan keputusan di 03 (jangan tanya Bil soal tempo);
@@ -88,7 +89,7 @@ Profil dibedakan supaya batas teknis tidak tertukar dengan preferensi kreatif:
 
 | Kelompok | Isi | Sifat |
 |---|---|---|
-| Batas teknis (keras) | part vertikal ≤ 2:55 (batas YouTube Shorts); 1 Short per hari, jeda min 24 jam; format 1080x1920 / 1920x1080 | Wajib dipenuhi, bukan target naratif |
+| Batas teknis (keras) | part vertikal ≤ 2:55 (guideline internal; batas platform YouTube Shorts 3:00, lihat 16 §8); 1 Short per hari, jeda min 24 jam; format 1080x1920 / 1920x1080 | Wajib dipenuhi, bukan target naratif |
 | Standar yang diputuskan Bil | tempo 105-135 wpm (target 110-130, patokan ep01 ±115); 4 kunci retensi (01); culture lock pedesaan Jawa | Diputuskan, dievaluasi di review; bukan preferensi bebas |
 | Preferensi kreatif (guidance) | target 2:30-2:50 per part; ±280-320 kata per part; 1.100-1.300 kata per episode; target ±55–65 klip baru per episode; pacing 3-4 detik; pilihan struktur cerita | Mengikuti kebutuhan cerita (A01/A03/A04) |
 

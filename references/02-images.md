@@ -120,10 +120,10 @@ mengklaim Flow Characters kosong) adalah kegagalan verifikasi manusia, bukan bug
   dari satu frame spesifik (mode 3D blocking). Untuk still Flow serial, sheet tokoh tetap
   referensi di ingredients picker (bagian 5). Hero-frame yang berlaku (di folder kerja
   3D-blocking, bukan di repo):
-  - Bayu: `hero_bayu.png` (frame t=5 klip b010); close-up ketat: `hero_bayu_face.png`
-    (660x1180, crop wajah)
-  - Sekar: `hero_sekar.png` (frame t=5 klip b016); close-up ketat: `hero_sekar_face.png`
-    (320x560, crop wajah)
+  - Bayu: `hero_bayu.png` (frame t=5 klip b010); file crop wajah
+    `hero_bayu_face.png` (660x1180) hanya referensi verifikasi, bukan image input
+  - Sekar: `hero_sekar.png` (frame t=5 klip b016); file crop wajah
+    `hero_sekar_face.png` (320x560) hanya referensi verifikasi, bukan image input
   - Mbah Karto: `hero_mbahkarto.png` (frame t=5 klip b030)
 - **Batas hero-frame (sudah terbukti, jangan dilanggar):**
   - Hero-frame menangis membawa emosinya: frame menangis sebagai input menghasilkan karakter
@@ -135,10 +135,17 @@ mengklaim Flow Characters kosong) adalah kegagalan verifikasi manusia, bukan bug
     black hair worn loose, not braided".
   - Pakai hero-frame VERTIKAL untuk klip vertikal. Semua character sheet 1376x768 LANDSCAPE;
     sheet sebagai image input menarik output jadi landscape.
-  - Close-up ketat SELALU pakai hero-frame versi crop-wajah. Latar hero-frame utuh bisa bocor
-    dan mendominasi awal klip (b026 v1: 3-4 detik pertama di kantor karena latar hero_bayu
-    bocor). Perbaikan: crop hero ke wajah saja + negasi latar eksplisit di prompt ("no office,
-    no interior, no meeting room, no bulletin board, no desk").
+  - Close-up ketat: pakai hero-frame utuh sebagai image input, bukan
+    crop-wajah. Konfigurasi input referensi yang didukung didokumentasikan
+    di 16 §16. Latar hero-frame utuh bisa bocor dan mendominasi awal klip
+    (b026 v1: 3-4 detik pertama di kantor karena latar hero_bayu bocor).
+    Di remake ep01, b026 v2 lolos dengan crop hero ke wajah saja + negasi
+    latar eksplisit ("no office, no interior, no meeting room, no bulletin
+    board, no desk"). Namun di Jahitan, face-crop sebagai image input kedua
+    gagal dua kali (b12c/b13: output 800x960 dan wajah salah). Hasil tidak
+    konsisten antar workflow; karena itu face-crop BUKAN konfigurasi default
+    yang didukung. Face-crop hanya dipakai sebagai referensi verifikasi
+    visual (mata manusia).
   - Tangan generator default tua/keriput. Periksa tangan di frame cek; jangan terima tangan
     keriput untuk karakter muda tanpa keputusan tercatat.
   - Generator bisa mengarang teks di layar meski prompt bilang tanpa teks. Verifikasi tiap

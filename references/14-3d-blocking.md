@@ -94,9 +94,9 @@ Hero-frame yang berlaku (di `stills/` folder kerja, bukan di repo):
 | File | Sumber | Untuk |
 |---|---|---|
 | `hero_bayu.png` (734.011 B) | frame t=5 `clips/b010.mp4` | Semua klip Bayu |
-| `hero_bayu_face.png` (660x1180) | crop wajah dari `hero_bayu.png` | Close-up ketat Bayu |
+| `hero_bayu_face.png` (660x1180) | crop wajah dari `hero_bayu.png` | Verifikasi close-up Bayu (bukan image input) |
 | `hero_sekar.png` (378x672) | frame t=5 `clips/b016_native.mp4` | Semua klip Sekar |
-| `hero_sekar_face.png` (320x560) | crop wajah dari `hero_sekar.png` | Close-up ketat Sekar |
+| `hero_sekar_face.png` (320x560) | crop wajah dari `hero_sekar.png` | Verifikasi close-up Sekar (bukan image input) |
 | `hero_mbahkarto.png` (440x700) | frame t=5 `clips/b030_native.mp4` | Semua klip Mbah Karto |
 
 Aturan hero-frame (durable lessons, sudah terbukti):
@@ -118,13 +118,19 @@ Aturan hero-frame (durable lessons, sudah terbukti):
   berukuran 1376x768 LANDSCAPE; sheet sebagai image input menarik output
   jadi landscape (b016/b018d v1 native 1216x672). Solusi: hero-frame
   vertikal sebagai input utama, sheet tidak dipakai sama sekali.
-- **Close-up ketat SELALU pakai hero-frame versi crop-wajah.** Latar
-  hero-frame utuh bisa bocor dan mendominasi awal klip (b026 v1: 3-4 detik
-  pertama di kantor karena latar hero_bayu bocor; blocking still close-up
-  memberi sinyal scene yang lemah). Perbaikan yang terbukti: crop hero ke
-  wajah saja + negasi latar eksplisit di prompt ("no office, no interior,
-  no meeting room, no bulletin board, no desk"). b026 v2 lolos dengan cara
-  ini.
+- **Close-up ketat: pakai hero-frame utuh sebagai image input, bukan
+  crop-wajah.** Konfigurasi input referensi yang didukung didokumentasikan
+  di 16 §16. Latar hero-frame utuh bisa bocor dan mendominasi awal klip
+  (b026 v1: 3-4 detik pertama di kantor karena latar hero_bayu bocor).
+  Di remake ep01, b026 v2 lolos dengan crop hero ke wajah saja + negasi
+  latar eksplisit ("no office, no interior, no meeting room, no bulletin
+  board, no desk"). Namun di Jahitan, face-crop sebagai image input kedua
+  gagal dua kali (b12c/b13: output 800x960 dan wajah salah). Hasil tidak
+  konsisten antar workflow; karena itu face-crop BUKAN konfigurasi default
+  yang didukung. Face-crop hanya dipakai sebagai referensi verifikasi visual
+  (mata manusia). Bila latar hero-frame utuh bocor, pakai blocking still
+  close-up sebagai start image + hero-frame utuh sebagai image input, dan
+  verifikasi frame t=1/5/9.
 - **Tangan generator default tua/keriput.** Periksa tangan di frame cek;
   jangan terima tangan keriput untuk karakter muda tanpa keputusan tercatat.
 - **Hero-frame baru dibuat dari klip yang sudah disetujui.** Pilih frame
