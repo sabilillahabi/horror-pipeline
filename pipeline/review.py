@@ -14,11 +14,12 @@ import shutil
 import subprocess
 import tempfile
 from pathlib import Path
+from types import SimpleNamespace
 
 from PIL import Image, ImageDraw, ImageFont
 
-from .common import (PART_MAX_S, ROOT, WPM_HIGH, WPM_LOW, Episode, PipelineError, fmt_ts, info, ok,
-                     step, warn)
+from .common import (ROOT, WPM_HIGH, WPM_LOW, Episode, PipelineError,
+                     duration_policy, episode_duration_policy, fmt_ts, info, ok, step, warn)
 
 LUFS_TARGET, LUFS_TOL, TP_MAX = -14.0, 1.0, -1.5   # V3 A08: final file, LUFS -14 ±1, TP <= -1.5 dBTP
 BED_MAX_GAP, BED_MIN_GAP = 26.0, 12.0     # bed (music+ambience) in pauses vs voice during speech
@@ -35,22 +36,45 @@ SUB_STYLE = ("FontName=Arial,FontSize=17,PrimaryColour=&H00FFFFFF,OutlineColour=
 # NOT_EVALUATED tidak memblokir. Kegagalan teknis tidak punya override (audit correction 4).
 QC_STATUSES = ("PASS", "PENDING_REVIEW", "NEEDS_FIX", "NOT_EVALUATED")
 SEVERITIES = ("critical", "major", "minor")
+# Wave 2 (W2-02, 15 §1.3 diperluas lewat decision log IMPROVEMENT_PLAN):
+# verdict = penilaian reviewer atas temuan; resolution = status penyelesaian.
+VERDICTS = ("", "confirmed", "accepted", "rejected")
+RESOLUTIONS = ("open", "fixed", "accepted", "wontfix")
 LAYER_TECHNICAL, LAYER_CREATIVE, LAYER_MARKET = "technical", "creative", "market"
 DECISIONS_FILE = "qc_decisions.json"   # di dir episode; keputusan Sabil per finding
+# Wave 2 (W2-02): structured Creative QC records + founder decision/exception.
+# Maker dan Independent adalah DUA record terpisah (bukan satu layer gabungan);
+# keduanya wajib ada sebelum publish. Founder decision adalah section gate
+# tersendiri, terpisah dari verdict QC asli.
+CREATIVE_QC_FILES = {"maker": "qc_creative_maker.json",
+                     "independent": "qc_creative_independent.json"}
+FOUNDER_DECISION_FILE = "founder_decision.json"
+FOUNDER_EXCEPTION_FILE = "founder_exception.json"
+FOOTAGE_MANIFEST_FILE = "footage_manifest.json"
+EXCEPTION_SCOPES = ("duration", "window", "creative")
 
 
 def make_finding(layer: str, timestamp: str, severity: str, evidence: str,
-                 reviewer: str = "pipeline") -> dict:
+                 reviewer: str = "pipeline", verdict: str = "",
+                 resolution: str = "open") -> dict:
     """Satu temuan QC (schema §1.3): timestamp, severity, evidence, decision, reviewer.
     `id` stabil (sha1 8-hex dari layer|timestamp|evidence) supaya keputusan Sabil yang
-    tercatat di qc_decisions.json tetap menunjuk temuan yang sama di review berikutnya."""
+    tercatat di qc_decisions.json tetap menunjuk temuan yang sama di review berikutnya.
+    Wave 2: `verdict` (penilaian reviewer: confirmed/accepted/rejected) dan
+    `resolution` (open/fixed/accepted/wontfix) adalah field tambahan yang wajib ada
+    di structured Creative QC records; `decision` tetap keputusan Sabil."""
     if layer not in (LAYER_TECHNICAL, LAYER_CREATIVE, LAYER_MARKET):
         raise ValueError(f"layer QC tidak dikenal: {layer!r}")
     if severity not in SEVERITIES:
         raise ValueError(f"severity QC tidak dikenal: {severity!r}")
+    if verdict not in VERDICTS:
+        raise ValueError(f"verdict temuan tidak dikenal: {verdict!r}")
+    if resolution not in RESOLUTIONS:
+        raise ValueError(f"resolution temuan tidak dikenal: {resolution!r}")
     fid = hashlib.sha1(f"{layer}|{timestamp}|{evidence}".encode("utf-8")).hexdigest()[:8]
     return {"id": fid, "layer": layer, "timestamp": timestamp, "severity": severity,
-            "evidence": evidence, "decision": "", "decided_by": "", "reviewer": reviewer}
+            "evidence": evidence, "decision": "", "decided_by": "", "reviewer": reviewer,
+            "verdict": verdict, "resolution": resolution}
 
 
 def layer_status(layer: str, findings: list, ran: bool, decisions: dict | None = None) -> str:
@@ -139,11 +163,379 @@ def file_hash(path) -> str | None:
         return None
 
 
-def qc_binding(out: Path, srt: Path | None, manifest: Path | None = None) -> dict:
+# ------------------------------------------------------------------ Wave 2: structured QC records
+# Maker Creative QC dan Independent Creative QC adalah dua record JSON terpisah
+# di dir episode (17-production-contract.md §7). Record yang hilang, rusak,
+# atau terikat pada output yang sudah berubah TIDAK PERNAH dihitung sebagai
+# PASS: file exists bukan visually correct (W2-02). Founder decision dan
+# founder exception adalah record terpisah yang juga terikat hash artifact.
+def _load_json_record(path: Path, what: str) -> dict:
+    """Dict dari file JSON record; ValueError bila hilang/rusak/bukan object.
+    Pemanggil mengubah ValueError menjadi blocking finding (fail closed)."""
+    if not path.exists():
+        raise ValueError(f"{what} tidak ada: {path.name}")
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (json.JSONDecodeError, OSError) as e:
+        raise ValueError(f"{what} rusak: {path.name}: {e}")
+    if not isinstance(data, dict):
+        raise ValueError(f"{what} bukan object JSON: {path.name}")
+    return data
+
+
+def load_creative_qc_record(ep_dir, kind: str) -> dict | None:
+    """Structured Creative QC record (`maker` atau `independent`) dari dir episode.
+    None bila file tidak ada; ValueError bila rusak. Field wajib: reviewer,
+    reviewed_at, output_sha256, verdict (PASS/NEEDS_FIX/PENDING_REVIEW),
+    findings (list temuan schema §1.3 + verdict/resolution)."""
+    if kind not in CREATIVE_QC_FILES:
+        raise ValueError(f"jenis Creative QC tidak dikenal: {kind!r}")
+    p = Path(ep_dir) / CREATIVE_QC_FILES[kind]
+    if not p.exists():
+        return None
+    data = _load_json_record(p, f"Creative QC {kind}")
+    for k in ("reviewer", "reviewed_at", "output_sha256", "verdict", "findings"):
+        if k not in data:
+            raise ValueError(f"Creative QC {kind} tidak punya field {k}: {p.name}")
+    if data["verdict"] not in ("PASS", "NEEDS_FIX", "PENDING_REVIEW"):
+        raise ValueError(f"Creative QC {kind} verdict invalid: {data['verdict']!r}")
+    if not isinstance(data["findings"], list):
+        raise ValueError(f"Creative QC {kind} findings bukan list: {p.name}")
+    for f in data["findings"]:
+        if not isinstance(f, dict):
+            raise ValueError(f"Creative QC {kind} punya temuan bukan object: {p.name}")
+        for k in ("timestamp", "severity", "evidence", "reviewer"):
+            if k not in f:
+                raise ValueError(f"Creative QC {kind} temuan tidak punya field {k}: {p.name}")
+        if f["severity"] not in SEVERITIES:
+            raise ValueError(f"Creative QC {kind} severity invalid: {f['severity']!r}")
+        if f.get("verdict", "") not in VERDICTS:
+            raise ValueError(f"Creative QC {kind} verdict temuan invalid: {f.get('verdict')!r}")
+        if f.get("resolution", "open") not in RESOLUTIONS:
+            raise ValueError(f"Creative QC {kind} resolution temuan invalid: {f.get('resolution')!r}")
+    return data
+
+
+def creative_qc_findings(ep_dir, output_sha256: str | None,
+                         reviewer: str = "pipeline") -> tuple[list[dict], list[str]]:
+    """(temuan, catatan) dari kedua Creative QC record. Missing record, record
+    rusak, record terikat pada output lain (stale), atau verdict NEEDS_FIX
+    menjadi temuan Creative major (memblokir publish). Temuan dari record
+    yang valid digabung apa adanya (reviewer asli dipertahankan); status
+    layer dihitung dari gabungan itu oleh layer_status()."""
+    out, notes = [], []
+    for kind in ("maker", "independent"):
+        label = "Maker" if kind == "maker" else "Independent"
+        try:
+            rec = load_creative_qc_record(ep_dir, kind)
+        except ValueError as e:
+            out.append(make_finding(LAYER_CREATIVE, "00:00 (seluruh file)", "major",
+                                    f"Creative QC {label} tidak bisa dipakai: {e}", reviewer))
+            continue
+        if rec is None:
+            out.append(make_finding(
+                LAYER_CREATIVE, "00:00 (seluruh file)", "major",
+                f"Creative QC {label} belum ada ({CREATIVE_QC_FILES[kind]}) - "
+                "QC kreatif tanpa record terstruktur tidak boleh PASS", reviewer))
+            continue
+        if output_sha256 and rec["output_sha256"] not in (None, "", output_sha256):
+            out.append(make_finding(
+                LAYER_CREATIVE, "00:00 (seluruh file)", "major",
+                f"Creative QC {label} stale: terikat pada output {str(rec['output_sha256'])[:12]} "
+                "sementara output saat ini berbeda - QC harus diulang pada output baru", reviewer))
+            continue
+        for f in rec["findings"]:
+            out.append(make_finding(
+                LAYER_CREATIVE, f["timestamp"], f["severity"], f["evidence"],
+                f.get("reviewer", rec["reviewer"]),
+                verdict=f.get("verdict", ""), resolution=f.get("resolution", "open")))
+            out[-1]["decision"] = f.get("decision", "")
+            out[-1]["decided_by"] = f.get("decided_by", "")
+        if rec["verdict"] == "NEEDS_FIX":
+            out.append(make_finding(
+                LAYER_CREATIVE, "00:00 (seluruh file)", "major",
+                f"Creative QC {label} verdict NEEDS_FIX (reviewer {rec['reviewer']}, "
+                f"{rec['reviewed_at']}) - perbaiki temuan atau catat keputusan founder", reviewer))
+        elif rec["verdict"] == "PENDING_REVIEW":
+            out.append(make_finding(
+                LAYER_CREATIVE, "00:00 (seluruh file)", "major",
+                f"Creative QC {label} verdict PENDING_REVIEW (reviewer {rec['reviewer']})",
+                reviewer))
+        else:
+            notes.append(f"Creative QC {label} PASS (reviewer {rec['reviewer']}, "
+                         f"{rec['reviewed_at']}, {len(rec['findings'])} temuan tercatat)")
+    return out, notes
+
+
+def load_founder_exception(ep_dir) -> dict | None:
+    """Founder exception record (founder_exception.json) dari dir episode.
+    None bila tidak ada; ValueError bila rusak. Field wajib: episode, scope
+    (duration/window/creative), reason, known_limitations, approved_by,
+    date, applies_to (hash artifact), original_verdict, exception_decision.
+    Exception TIDAK PERNAH mengubah original_verdict: keduanya disimpan
+    terpisah (W2-05)."""
+    p = Path(ep_dir) / FOUNDER_EXCEPTION_FILE
+    if not p.exists():
+        return None
+    data = _load_json_record(p, "founder exception")
+    for k in ("episode", "scope", "reason", "known_limitations", "approved_by",
+              "date", "applies_to", "original_verdict", "exception_decision"):
+        if k not in data:
+            raise ValueError(f"founder exception tidak punya field {k}: {p.name}")
+    if data["scope"] not in EXCEPTION_SCOPES:
+        raise ValueError(f"founder exception scope invalid: {data['scope']!r}")
+    if not isinstance(data["known_limitations"], list):
+        raise ValueError("founder exception known_limitations harus list")
+    return data
+
+
+def load_founder_decision(ep_dir) -> dict | None:
+    """Founder publication decision (founder_decision.json) dari dir episode.
+    None bila tidak ada; ValueError bila rusak. Field wajib: decision
+    (APPROVED / APPROVED_WITH_ACCEPTED_LIMITATIONS / REJECTED), by, date,
+    applies_to (hash artifact), known_limitations (list). Keputusan ini adalah
+    section gate tersendiri (W2-02): publish butuh keputusan founder yang
+    tercatat, bukan hanya QC PASS."""
+    p = Path(ep_dir) / FOUNDER_DECISION_FILE
+    if not p.exists():
+        return None
+    data = _load_json_record(p, "founder decision")
+    for k in ("decision", "by", "date", "applies_to", "known_limitations"):
+        if k not in data:
+            raise ValueError(f"founder decision tidak punya field {k}: {p.name}")
+    if data["decision"] not in ("APPROVED", "APPROVED_WITH_ACCEPTED_LIMITATIONS", "REJECTED"):
+        raise ValueError(f"founder decision invalid: {data['decision']!r}")
+    if not isinstance(data["known_limitations"], list):
+        raise ValueError("founder decision known_limitations harus list")
+    return data
+
+
+def exception_covers(exception: dict | None, scope: str, artifact_sha: str | None) -> bool:
+    """Apakah exception berlaku untuk scope + artifact ini. Exception yang
+    scope-nya tidak cocok, applies_to-nya tidak cocok dengan hash artifact,
+    atau tanpa applies_to -> TIDAK berlaku (fail closed). Exception scope
+    window TIDAK PERNAH menggantikan pemeriksaan footage (F-W1-04): ia hanya
+    berlaku bila revalidasi tercatat (field `revalidation` dengan approved
+    range yang sudah diperiksa); tanpa itu exception window tidak berlaku."""
+    if not exception or exception.get("scope") != scope:
+        return False
+    applies = exception.get("applies_to")
+    if not applies or (artifact_sha and applies != artifact_sha):
+        return False
+    if scope == "window":
+        rev = exception.get("revalidation") or {}
+        if not isinstance(rev, dict) or not rev.get("approved_range") or not rev.get("by"):
+            return False
+    return True
+
+
+def check_duration(duration_s: float, policy: dict, exception: dict | None = None,
+                   artifact_sha: str | None = None) -> tuple[str, str | None]:
+    """Validasi durasi terhadap configurable policy (W2-05, 16 §8). Kembali
+    (status, catatan): "ok" | "guideline_exceeded" | "guideline_accepted" |
+    "platform_exceeded". Guideline boleh dilanggar hanya dengan founder
+    exception scope duration yang berlaku untuk artifact ini; platform limit
+    TIDAK PERNAH bisa di-exception (final harus dipendekkan + QC ulang).
+    `exception` yang rusak scope-nya diperlakukan sebagai tidak ada."""
+    plat = policy["platform_limit_s"]
+    guide = policy["guideline_s"]
+    if duration_s > plat + 0.05:
+        return ("platform_exceeded",
+                f"durasi {fmt_ts(duration_s)} > platform limit {fmt_ts(plat)} "
+                "(founder exception tidak bisa mengubah platform incompatibility menjadi PASS)")
+    if duration_s > guide + 0.05:
+        if exception_covers(exception, "duration", artifact_sha):
+            return ("guideline_accepted",
+                    f"durasi {fmt_ts(duration_s)} > guideline {fmt_ts(guide)} - diterima founder "
+                    f"(exception tercatat: {exception['reason']}; original verdict tetap tercatat terpisah)")
+        return ("guideline_exceeded",
+                f"durasi {fmt_ts(duration_s)} > guideline {fmt_ts(guide)} "
+                "(butuh founder exception tercatat sebelum publish)")
+    return ("ok", None)
+
+
+# ------------------------------------------------------------------ Wave 2: footage manifest (W2-03/W2-04)
+# Satu baris per shot final. Kolom mengikuti template manifest (16 §14):
+# beat, source_video, source_image, approved_in, approved_out, asm_in,
+# asm_out, op, speed, crop, reuse, justification, narrative_function.
+# `op` yang dikenali: clip, trim, speed, punch-in, crop, reverse, reuse,
+# cover, black, card, freeze, loop. Window memakai toleransi 0,05 detik
+# (kuantisasi frame 30 fps).
+MANIFEST_OPS = ("clip", "trim", "speed", "punch-in", "crop", "reverse", "reuse",
+                "cover", "black", "card", "freeze", "loop")
+WINDOW_EPS = 0.05
+
+
+def load_footage_manifest(ep_dir) -> list[dict] | None:
+    """Baris manifest dari dir episode. None bila file tidak ada; ValueError
+    bila rusak/bukan list/baris bukan object."""
+    p = Path(ep_dir) / FOOTAGE_MANIFEST_FILE
+    if not p.exists():
+        return None
+    data = _load_json_record(p, "footage manifest")
+    rows = data.get("rows")
+    if not isinstance(rows, list):
+        raise ValueError(f"footage manifest tidak punya rows (list): {p.name}")
+    for r in rows:
+        if not isinstance(r, dict):
+            raise ValueError(f"footage manifest punya baris bukan object: {p.name}")
+    return rows
+
+
+def validate_windows(rows: list[dict], reviewer: str = "pipeline") -> list[dict]:
+    """Validasi actual assembly in/out terhadap approved source in/out (W2-03).
+    Setiap baris: approved_in/out wajib ada (missing provenance = blocking
+    finding critical); window assembly harus berada dalam [approved_in,
+    approved_out]; op wajib dikenal; speed harus numerik. Window di luar
+    rentang = status awal FAIL (critical); revalidasi dilakukan dengan
+    memperbarui approved range di manifest + catatan `revalidation`
+    (F-W1-04), bukan dengan exception. Mengembalikan temuan Technical."""
+    out = []
+    for i, r in enumerate(rows):
+        beat = str(r.get("beat") or f"baris {i + 1}")
+        ts = f"{beat}"
+        ai, ao = r.get("approved_in"), r.get("approved_out")
+        si, so = r.get("asm_in"), r.get("asm_out")
+        if ai is None or ao is None:
+            out.append(make_finding(
+                LAYER_TECHNICAL, ts, "critical",
+                f"Manifest {beat}: missing provenance - approved source window tidak tercatat "
+                "(assembly window tidak bisa divalidasi; blocking finding)", reviewer))
+            continue
+        if si is None or so is None:
+            out.append(make_finding(
+                LAYER_TECHNICAL, ts, "critical",
+                f"Manifest {beat}: actual assembly in/out tidak tercatat (blocking finding)",
+                reviewer))
+            continue
+        op = str(r.get("op") or "clip")
+        if op not in MANIFEST_OPS:
+            out.append(make_finding(
+                LAYER_TECHNICAL, ts, "major",
+                f"Manifest {beat}: editing operation tidak dikenal: {op!r} "
+                f"(harus salah satu dari {', '.join(MANIFEST_OPS)})", reviewer))
+        if si < float(ai) - WINDOW_EPS or so > float(ao) + WINDOW_EPS:
+            out.append(make_finding(
+                LAYER_TECHNICAL, ts, "critical",
+                f"Manifest {beat}: assembly window {si:.2f}-{so:.2f} di luar approved range "
+                f"{ai:.2f}-{ao:.2f} (source {r.get('source_video') or '-'}) - status awal FAIL; "
+                "review actual footage window, catat hasil + updated approved range di manifest "
+                "sebelum assembly diterima", reviewer))
+        speed = r.get("speed", 1.0)
+        try:
+            speed = float(speed)
+        except (TypeError, ValueError):
+            out.append(make_finding(LAYER_TECHNICAL, ts, "major",
+                                    f"Manifest {beat}: speed tidak valid: {speed!r}", reviewer))
+        # speed != 1.0 adalah op yang tercatat, bukan temuan: efeknya pada
+        # durasi final sudah tercakup cek durasi total + freeze/replay pada
+        # output render. Yang divalidasi di sini adalah window-nya.
+    return out
+
+
+def detect_filler(rows: list[dict], reviewer: str = "pipeline") -> list[dict]:
+    """Deteksi objective editing operation filler dari manifest (W2-04).
+    Yang dicegah: identical replay, reframed replay, punch-in replay tanpa
+    justification, reverse, artificial loop, freeze-frame padding, unmotivated
+    cover. Intentional artistic repetition / dramatic hold DENGAN justification
+    tercatat bukan temuan (dicatat sebagai intentional). Ini deteksi operasi
+    dari manifest, BUKAN semantic similarity (tidak ada sistem AI visual di
+    Wave 2); semantic repetition tetap dinilai manual di Maker QC."""
+    out = []
+
+    def _just(r):
+        return str(r.get("justification") or "").strip()
+
+    def _win(r):
+        try:
+            return (float(r.get("asm_in", 0.0)), float(r.get("asm_out", 0.0)))
+        except (TypeError, ValueError):
+            return (0.0, 0.0)
+
+    def _same_win(a, b):
+        return abs(a[0] - b[0]) <= WINDOW_EPS and abs(a[1] - b[1]) <= WINDOW_EPS
+
+    def _overlap(a, b):
+        return a[0] < b[1] - WINDOW_EPS and b[0] < a[1] - WINDOW_EPS
+
+    for i, r in enumerate(rows):
+        beat = str(r.get("beat") or f"baris {i + 1}")
+        op = str(r.get("op") or "clip")
+        src = str(r.get("source_video") or "")
+        if op == "reverse" and not _just(r):
+            out.append(make_finding(
+                LAYER_TECHNICAL, beat, "major",
+                f"Filler: {beat} memakai reverse playback tanpa creative justification tercatat",
+                reviewer))
+        if op == "loop" and not _just(r):
+            out.append(make_finding(
+                LAYER_TECHNICAL, beat, "critical",
+                f"Filler: {beat} memakai artificial loop tanpa creative justification tercatat",
+                reviewer))
+        if op == "freeze" and not _just(r):
+            out.append(make_finding(
+                LAYER_TECHNICAL, beat, "critical",
+                f"Filler: {beat} memakai freeze-frame padding tanpa creative justification tercatat",
+                reviewer))
+        if op == "cover" and not _just(r):
+            out.append(make_finding(
+                LAYER_TECHNICAL, beat, "major",
+                f"Filler: {beat} memakai cover tanpa creative justification tercatat "
+                "(unmotivated cover; cover yang disengaja wajib punya alasan)", reviewer))
+        for j in range(i):
+            q = rows[j]
+            qbeat = str(q.get("beat") or f"baris {j + 1}")
+            if str(q.get("source_video") or "") != src or not src:
+                continue
+            wa, wq = _win(r), _win(q)
+            if _same_win(wa, wq) and (r.get("crop") or "wide") == (q.get("crop") or "wide"):
+                if not _just(r) and not _just(q):
+                    out.append(make_finding(
+                        LAYER_TECHNICAL, beat, "critical",
+                        f"Filler: {beat} identical replay dari {qbeat} (source + window + crop sama) "
+                        "tanpa creative justification tercatat", reviewer))
+            elif _same_win(wa, wq) and (r.get("crop") or "wide") != (q.get("crop") or "wide"):
+                if not _just(r) and not _just(q):
+                    out.append(make_finding(
+                        LAYER_TECHNICAL, beat, "critical",
+                        f"Filler: {beat} reframed replay dari {qbeat} (window sama, crop berbeda) "
+                        "tanpa creative justification tercatat", reviewer))
+            elif _overlap(wa, wq) and (r.get("crop") or "wide") != "wide":
+                if op in ("punch-in", "crop") and not _just(r):
+                    out.append(make_finding(
+                        LAYER_TECHNICAL, beat, "major",
+                        f"Filler: {beat} punch-in re-show dari {qbeat} (window tumpang tindih, "
+                        "crop detail) tanpa creative justification tercatat", reviewer))
+    return out
+
+
+def manifest_findings(ep_dir, reviewer: str = "pipeline") -> list[dict]:
+    """Temuan Technical dari footage manifest (W2-03 + W2-04): manifest hilang
+    atau rusak = blocking finding; bila ada, jalankan window validation +
+    filler detection."""
+    try:
+        rows = load_footage_manifest(ep_dir)
+    except ValueError as e:
+        return [make_finding(LAYER_TECHNICAL, "00:00 (seluruh file)", "critical",
+                             f"Footage manifest tidak bisa dipakai: {e}", reviewer)]
+    if rows is None:
+        return [make_finding(
+            LAYER_TECHNICAL, "00:00 (seluruh file)", "major",
+            f"Footage manifest belum ada ({FOOTAGE_MANIFEST_FILE}) - manifest wajib sebelum "
+            "assembly final (16 §14, kontrak 17); tanpa manifest, window dan reuse tidak "
+            "bisa divalidasi", reviewer)]
+    return validate_windows(rows, reviewer) + detect_filler(rows, reviewer)
+
+
+def qc_binding(out: Path, srt: Path | None, manifest: Path | None = None,
+               extra: dict | None = None) -> dict:
     """QC terikat pada versi/hash output final (audit AC 1): perubahan media, audio,
     subtitle, atau visual setelah QC membatalkan QC terkait. Release audit ae989d2
     temuan 4: binding juga mencatat manifest render yang dipakai review (path + hash).
-    Manifest berubah (atau laporan lama yang tidak mencatatnya) membatalkan QC."""
+    Manifest berubah (atau laporan lama yang tidak mencatatnya) membatalkan QC.
+    Wave 2 (§4 release integrity): `extra` mengikat file QC lain ke artifact yang
+    sama - {nama: path} (mis. maker/independent QC record, founder decision,
+    founder exception, footage manifest). Hash berubah/dihapus setelah QC -> stale."""
     b = {"output": str(out), "output_sha256": file_hash(out),
          "output_size": out.stat().st_size if out.exists() else None,
          "srt": str(srt) if srt else None,
@@ -151,6 +543,10 @@ def qc_binding(out: Path, srt: Path | None, manifest: Path | None = None) -> dic
     if manifest is not None:
         b["manifest"] = str(manifest)
         b["manifest_sha256"] = file_hash(manifest)
+    for name, p in (extra or {}).items():
+        pp = Path(p)
+        b[f"{name}"] = str(pp)
+        b[f"{name}_sha256"] = file_hash(pp) if pp.exists() else None
     return b
 
 
@@ -307,10 +703,13 @@ def visual_findings(ep: Episode, outdir: Path, base: str, reviewer: str = "pipel
     return [], f"cek visual tercatat di {notes.name} (diputar oleh {who}, {when})"
 
 
-def parts_binding(outdir: Path, parts: list[dict], manifest: Path | None = None) -> dict:
+def parts_binding(outdir: Path, parts: list[dict], manifest: Path | None = None,
+                  extra: dict | None = None) -> dict:
     """Binding QC untuk output multi-file (vertical parts): sha256 gabungan per part + SRT-nya.
     Satu part berubah -> binding tidak cocok -> QC harus diulang. Release audit ae989d2
-    temuan 4: manifest render yang dipakai review ikut dicatat (path + hash)."""
+    temuan 4: manifest render yang dipakai review ikut dicatat (path + hash).
+    Wave 2 (§4): `extra` mengikat file QC lain (record Maker/Independent,
+    founder decision/exception, footage manifest) ke hash gabungan yang sama."""
     per, srt_hashes = {}, []
     for p in parts or []:
         f = Path(outdir) / p.get("file", "")
@@ -328,6 +727,10 @@ def parts_binding(outdir: Path, parts: list[dict], manifest: Path | None = None)
     if manifest is not None:
         b["manifest"] = str(manifest)
         b["manifest_sha256"] = file_hash(manifest)
+    for name, p in (extra or {}).items():
+        pp = Path(p)
+        b[f"{name}"] = str(pp)
+        b[f"{name}_sha256"] = file_hash(pp) if pp.exists() else None
     return b
 
 
@@ -380,6 +783,37 @@ def _finding_lines(findings: list[dict]) -> list[str]:
 def _latest_manifest(ep: Episode) -> Path | None:
     cands = sorted(ep.cache.glob("render*.json"), key=lambda p: p.stat().st_mtime)
     return cands[-1] if cands else None
+
+
+def _founder_gate(ep: Episode, output_sha256: str | None) -> tuple[bool, dict]:
+    """Section gate founder publication decision (W2-02). Kembali
+    (blocked, info). Keputusan hilang -> PENDING_REVIEW (memblokir);
+    REJECTED -> memblokir; APPROVED / APPROVED_WITH_ACCEPTED_LIMITATIONS
+    dengan applies_to yang cocok dengan hash output saat ini -> lolos;
+    applies_to tidak cocok -> stale, memblokir. Keputusan founder TIDAK
+    mengubah verdict QC asli (yang tetap tercatat di layers)."""
+    info_d: dict = {"decision": None, "by": None, "date": None, "status": "PENDING_REVIEW"}
+    try:
+        dec = load_founder_decision(ep.dir)
+    except ValueError as e:
+        return True, {**info_d, "reason": f"founder decision rusak: {e}"}
+    if dec is None:
+        return True, {**info_d, "reason": "keputusan publikasi founder belum tercatat "
+                      f"({FOUNDER_DECISION_FILE}) - publish butuh ACC founder yang tercatat"}
+    info_d.update({"decision": dec["decision"], "by": dec["by"], "date": dec["date"]})
+    if dec["decision"] == "REJECTED":
+        return True, {**info_d, "status": "REJECTED",
+                      "reason": f"founder menolak publikasi ({dec['by']}, {dec['date']})"}
+    applies = dec.get("applies_to")
+    if output_sha256 and applies not in (None, "", output_sha256):
+        return True, {**info_d, "status": "PENDING_REVIEW",
+                      "reason": "founder decision stale: terikat pada artifact lain, "
+                      "keputusan harus dicatat ulang pada artifact saat ini"}
+    info_d["status"] = "PASS"
+    info_d["reason"] = (f"founder {dec['decision']} ({dec['by']}, {dec['date']})"
+                        + (f" - known limitations: {', '.join(dec['known_limitations'])}"
+                           if dec["known_limitations"] else ""))
+    return False, info_d
 
 
 def qc_gate(ep: Episode, manifest: Path | None = None) -> dict:
@@ -460,6 +894,24 @@ def qc_gate(ep: Episode, manifest: Path | None = None) -> dict:
         elif cur_man != bound_man:
             reasons.append("manifest render berubah sejak QC (hash tidak cocok), QC harus diulang")
             binding_ok = False
+    # Wave 2 (§4 release integrity): file QC lain yang terikat di binding
+    # (maker/independent record, founder decision/exception, footage manifest)
+    # harus masih ada dan hash-nya cocok; file yang muncul setelah QC tanpa
+    # terikat juga membatalkan QC (stale PASS tidak boleh dipakai).
+    for key in sorted(b):
+        if not key.endswith("_sha256") or key in ("output_sha256", "srt_sha256", "manifest_sha256"):
+            continue
+        name = key[: -len("_sha256")]
+        bound_path = b.get(name)
+        if bound_path is None:
+            continue
+        cur = file_hash(Path(bound_path))
+        if cur is None:
+            reasons.append(f"file terikat QC tidak ada lagi: {bound_path} ({name}), QC harus diulang")
+            binding_ok = False
+        elif cur != b[key]:
+            reasons.append(f"file terikat QC berubah sejak QC ({name}), QC harus diulang")
+            binding_ok = False
     if vertical_parts:
         cur = parts_binding(out, m.get("parts") or [])
         if b.get("output_sha256") != cur["output_sha256"]:
@@ -489,6 +941,11 @@ def qc_gate(ep: Episode, manifest: Path | None = None) -> dict:
         elif srt is not None and srt.exists() and file_hash(srt) is not None:
             reasons.append("subtitle muncul setelah QC (tidak terikat), QC harus diulang")
             binding_ok = False
+    # Wave 2 (W2-02): founder publication decision adalah section gate
+    # tersendiri. Publish butuh keputusan founder yang tercatat dan terikat
+    # pada artifact saat ini; keputusan hilang, ditolak, atau stale memblokir.
+    # Original QC verdict TIDAK ditimpa oleh keputusan ini (disimpan terpisah).
+    founder_blocked, founder_info = _founder_gate(ep, b.get("output_sha256"))
     decisions = load_decisions(ep)
     layers = {}
     for layer in (LAYER_TECHNICAL, LAYER_CREATIVE, LAYER_MARKET):
@@ -505,10 +962,184 @@ def qc_gate(ep: Episode, manifest: Path | None = None) -> dict:
         else:
             layers[layer] = layer_status(layer, sec["findings"], sec["ran"], decisions)
     blocked, greasons = gate_status(layers)
-    return {"blocked": blocked or not binding_ok or not report_ok, "missing_qc": False,
-            "layers": layers,
-            "binding_ok": binding_ok, "reasons": reasons + greasons,
+    reasons = reasons + greasons
+    if founder_blocked:
+        reasons.append(f"founder: {founder_info.get('reason')}")
+    return {"blocked": blocked or not binding_ok or not report_ok or founder_blocked,
+            "missing_qc": False,
+            "layers": layers, "founder": founder_info,
+            "binding_ok": binding_ok, "reasons": reasons,
             "report": str(qpath), "output": str(out)}
+
+
+def load_oneshot_plans(work_dir: Path) -> dict[str, list[dict]]:
+    """Shot plan satu-shot dari segments/seg_*.plan.json (format driver v3):
+    {"v": 3, "shots": [[kind, source, src_in, dur, crop, "", ""], ...],
+    "target": float}. Kembali {beat: [{kind, source, src_in, dur, crop}]}.
+    File hilang/rusak -> ValueError (fail closed)."""
+    segdir = Path(work_dir) / "segments"
+    plans: dict[str, list[dict]] = {}
+    if not segdir.is_dir():
+        raise ValueError(f"folder segments tidak ada: {segdir}")
+    for p in sorted(segdir.glob("seg_*.plan.json")):
+        # seg_b01.plan.json -> beat "b01" (stem masih menyimpan ".plan").
+        beat = p.name[len("seg_"):-len(".plan.json")]
+        try:
+            data = json.loads(p.read_text(encoding="utf-8"))
+        except (json.JSONDecodeError, OSError) as e:
+            raise ValueError(f"plan {p.name} rusak: {e}")
+        shots = []
+        for sh in data.get("shots") or []:
+            if not isinstance(sh, (list, tuple)) or len(sh) < 5:
+                raise ValueError(f"plan {p.name} punya shot bukan list 5+ elemen: {sh!r}")
+            shots.append({"kind": str(sh[0]), "source": str(sh[1]),
+                          "src_in": float(sh[2]), "dur": float(sh[3]),
+                          "crop": str(sh[4] or "wide")})
+        plans[beat] = shots
+    if not plans:
+        raise ValueError(f"tidak ada seg_*.plan.json di {segdir}")
+    return plans
+
+
+def validate_oneshot_assembly(work_dir, output_mp4, srt=None,
+                             policy_overrides: dict | None = None,
+                             record_dir=None, reviewer: str = "pipeline") -> dict:
+    """Gate QC untuk assembly one-shot (W2-01, kontrak 17 §7): driver
+    memanggil fungsi ini (atau `horror.py oneshot-gate`) sebelum publish.
+    Memvalidasi, tanpa me-render ulang: timeline + durasi (policy +
+    exception), footage manifest vs seg plan aktual (setiap shot plan harus
+    punya baris manifest; setiap baris harus cocok dengan shot plan),
+    window enforcement, filler detection, structured Maker + Independent
+    Creative QC records, founder decision. Mengembalikan dict gate
+    {blocked, reasons, layers, founder, findings, binding} - sama bentuknya
+    dengan qc_gate() supaya satu decision matrix berlaku untuk kedua mode."""
+    work = Path(work_dir)
+    record = Path(record_dir) if record_dir is not None else work
+    findings: dict[str, list[dict]] = {LAYER_TECHNICAL: [], LAYER_CREATIVE: []}
+    reasons: list[str] = []
+    out = Path(output_mp4)
+    out_sha = file_hash(out)
+    if out_sha is None:
+        return {"blocked": True, "missing_qc": True, "layers": {}, "founder": {},
+                "findings": findings, "binding_ok": False,
+                "reasons": [f"output final tidak ada: {out}"], "report": None,
+                "output": str(out)}
+    # Timeline + durasi.
+    total = None
+    try:
+        tline = json.loads((work / "timeline.json").read_text(encoding="utf-8"))
+        total = float(tline.get("total", 0.0))
+    except (OSError, ValueError, TypeError) as e:
+        findings[LAYER_TECHNICAL].append(make_finding(
+            LAYER_TECHNICAL, "00:00 (seluruh file)", "critical",
+            f"timeline.json tidak bisa dibaca: {e} - durasi dan segmen tidak bisa divalidasi",
+            reviewer))
+    _exc = None
+    try:
+        _exc = load_founder_exception(record)
+    except ValueError as e:
+        findings[LAYER_TECHNICAL].append(make_finding(
+            LAYER_TECHNICAL, "00:00 (seluruh file)", "major",
+            f"Founder exception rusak: {e}", reviewer))
+    if total:
+        _dst, _dnote = check_duration(total, duration_policy(policy_overrides),
+                                      _exc, out_sha)
+        if _dst == "platform_exceeded":
+            findings[LAYER_TECHNICAL].append(make_finding(
+                LAYER_TECHNICAL, "00:00 (seluruh file)", "critical",
+                f"Durasi total: {_dnote}", reviewer))
+        elif _dst == "guideline_exceeded":
+            findings[LAYER_TECHNICAL].append(make_finding(
+                LAYER_TECHNICAL, "00:00 (seluruh file)", "major",
+                f"Durasi total: {_dnote}", reviewer))
+    # Seg plans vs manifest.
+    try:
+        plans = load_oneshot_plans(work)
+    except ValueError as e:
+        findings[LAYER_TECHNICAL].append(make_finding(
+            LAYER_TECHNICAL, "00:00 (seluruh file)", "critical",
+            f"Shot plan tidak bisa dibaca: {e}", reviewer))
+        plans = {}
+    rows = None
+    try:
+        rows = load_footage_manifest(record)
+    except ValueError as e:
+        findings[LAYER_TECHNICAL].append(make_finding(
+            LAYER_TECHNICAL, "00:00 (seluruh file)", "critical",
+            f"Footage manifest tidak bisa dipakai: {e}", reviewer))
+    if rows is None:
+        findings[LAYER_TECHNICAL].append(make_finding(
+            LAYER_TECHNICAL, "00:00 (seluruh file)", "major",
+            f"Footage manifest belum ada ({FOOTAGE_MANIFEST_FILE}) - manifest wajib "
+            "sebelum assembly final (kontrak 17)", reviewer))
+    else:
+        findings[LAYER_TECHNICAL] += validate_windows(rows, reviewer)
+        findings[LAYER_TECHNICAL] += detect_filler(rows, reviewer)
+        # Cross-check: setiap shot plan harus punya baris manifest; setiap
+        # baris harus cocok dengan satu shot plan (source + window).
+        by_beat: dict[str, list[dict]] = {}
+        for r in rows:
+            by_beat.setdefault(str(r.get("beat") or ""), []).append(r)
+        for beat, shots in plans.items():
+            for sh in shots:
+                if sh["kind"] not in ("clip",):
+                    continue
+                matched = False
+                for r in by_beat.get(beat, []):
+                    if str(r.get("source_video") or "") != sh["source"]:
+                        continue
+                    try:
+                        ai, ao = float(r.get("asm_in", -1)), float(r.get("asm_out", -1))
+                    except (TypeError, ValueError):
+                        continue
+                    if abs(ai - sh["src_in"]) <= WINDOW_EPS and \
+                       abs(ao - (sh["src_in"] + sh["dur"])) <= WINDOW_EPS:
+                        matched = True
+                        break
+                if not matched:
+                    findings[LAYER_TECHNICAL].append(make_finding(
+                        LAYER_TECHNICAL, beat, "critical",
+                        f"Shot plan {beat} ({sh['source']}, {sh['src_in']:.2f}-"
+                        f"{sh['src_in'] + sh['dur']:.2f}) tidak punya baris manifest yang cocok "
+                        "(missing provenance - blocking finding)", reviewer))
+        plan_keys = set(plans)
+        for r in rows:
+            if str(r.get("beat") or "") not in plan_keys:
+                findings[LAYER_TECHNICAL].append(make_finding(
+                    LAYER_TECHNICAL, str(r.get("beat") or ""), "major",
+                    f"Baris manifest {r.get('beat')} tidak cocok dengan shot plan mana pun "
+                    "(baris tanpa footage)", reviewer))
+    # Creative QC records + founder decision.
+    cq, _cnotes = creative_qc_findings(record, out_sha, reviewer)
+    findings[LAYER_CREATIVE] += cq
+    _rec_ep = SimpleNamespace(dir=record)
+    decisions = load_decisions(_rec_ep)
+    layers = {layer: layer_status(layer, findings[layer], True, decisions)
+              for layer in (LAYER_TECHNICAL, LAYER_CREATIVE)}
+    _fb, _finfo = _founder_gate(_rec_ep, out_sha)
+    blocked, greasons = gate_status(layers)
+    reasons = greasons
+    if _fb:
+        blocked = True
+        reasons = reasons + [f"founder: {_finfo.get('reason')}"]
+    # Binding: output + SRT + timeline + manifest + record QC + founder.
+    _extra = {}
+    for name, fname in (("maker_qc", CREATIVE_QC_FILES["maker"]),
+                        ("independent_qc", CREATIVE_QC_FILES["independent"]),
+                        ("founder_decision", FOUNDER_DECISION_FILE),
+                        ("founder_exception", FOUNDER_EXCEPTION_FILE),
+                        ("footage_manifest", FOOTAGE_MANIFEST_FILE)):
+        p = record / fname
+        if p.exists():
+            _extra[name] = p
+    tline_p = work / "timeline.json"
+    if tline_p.exists():
+        _extra["timeline"] = tline_p
+    binding = qc_binding(out, Path(srt) if srt else None, None, extra=_extra)
+    return {"blocked": blocked, "missing_qc": False, "layers": layers,
+            "founder": _finfo, "findings": findings,
+            "binding_ok": True, "reasons": reasons,
+            "report": None, "output": str(out), "binding": binding}
 
 
 def _ff(args: list, cwd=None) -> str:
@@ -993,6 +1624,13 @@ def review_parts(ep: Episode, m: dict, reviewer: str = "pipeline",
     qc = _QC(reviewer)
     T = LAYER_TECHNICAL
     rows = []
+    # Wave 2 (W2-05): policy + exception dimuat sekali untuk semua part.
+    _pol = episode_duration_policy(ep)
+    _exc = None
+    try:
+        _exc = load_founder_exception(ep.dir)
+    except ValueError as e:
+        qc.add(T, "00:00 (seluruh file)", "major", f"Founder exception rusak: {e}")
     for p in m["parts"]:
         f = outdir / p["file"]
         if not f.is_file():
@@ -1008,9 +1646,18 @@ def review_parts(ep: Episode, m: dict, reviewer: str = "pipeline",
         db1 = _first_second_db(f)
         wpm = p["words"] / (dur / 60) if dur else 0
         iss = []
-        if dur > PART_MAX_S + 0.05:
-            qc.add(T, ts, "critical", f"Part {p['n']}: durasi {fmt_ts(dur)} > 2:55 (batas YouTube Shorts)")
-            iss.append(f"durasi {fmt_ts(dur)} > 2:55")
+        # Wave 2 (W2-05): durasi part terhadap configurable policy, bukan
+        # hardcode PART_MAX_S. Guideline -> major (bisa di-exception);
+        # platform limit -> critical (tidak bisa di-exception).
+        _dst, _dnote = check_duration(dur, _pol, _exc, file_hash(f))
+        if _dst == "platform_exceeded":
+            qc.add(T, ts, "critical", f"Part {p['n']}: {_dnote}")
+            iss.append(f"durasi {fmt_ts(dur)} > platform limit")
+        elif _dst == "guideline_exceeded":
+            qc.add(T, ts, "major", f"Part {p['n']}: {_dnote}")
+            iss.append(f"durasi {fmt_ts(dur)} > guideline")
+        elif _dst == "guideline_accepted":
+            qc.ok(f"Part {p['n']}: {_dnote}")
         if dark:
             qc.add(LAYER_CREATIVE, ts, "major",
                    f"Part {p['n']}: 3 detik pertama gelap (luma {min(y for _, y in dark):.0f} < {LUMA_MIN:.0f} "
@@ -1062,17 +1709,14 @@ def review_parts(ep: Episode, m: dict, reviewer: str = "pipeline",
     if not vf:
         qc.ok(vnote)
     market = market_qc(ep)
-    decisions = load_decisions(ep)
-    for layer, fs in qc.findings.items():
-        for f in fs:
-            if f["id"] in decisions and not f.get("decision"):
-                f["decision"] = decisions[f["id"]].get("decision", "")
-                f["decided_by"] = decisions[f["id"]].get("by", "")
-    statuses = qc.statuses(decisions, market)
-    blocked, greasons = gate_status(statuses)
     if manifest is None:
         manifest = _latest_manifest(ep)  # best effort; tanpa manifest, binding tak lengkap
-    binding = parts_binding(outdir, m.get("parts") or [], manifest)
+    binding = parts_binding(outdir, m.get("parts") or [], manifest,
+                            extra=_binding_extra(ep.dir))
+    # Wave 2: Creative QC records, manifest (window + filler), founder
+    # decision - durasi total dilewati di sini (durasi dicek per part).
+    binding, statuses, blocked, greasons, _finfo = _wave2_checks(
+        ep, qc, m, outdir, manifest, reviewer, total=0.0, binding=binding)
 
     rep = [f"# Review — part vertikal {m['base']}", "",
            f"{dt.datetime.now():%Y-%m-%d %H:%M} · {len(rows)} part · first frames: first_frames.png", "",
@@ -1100,6 +1744,9 @@ def review_parts(ep: Episode, m: dict, reviewer: str = "pipeline",
     rep += _finding_lines(qc.findings[LAYER_CREATIVE]) or ["- tidak ada temuan"]
     rep += ["", "## QC — Market", "", f"Status: **{statuses[LAYER_MARKET]}**", "",
             f"- {market[1]}"]
+    rep += ["", "## Founder publication decision", "",
+            f"- Status: **{_finfo.get('status')}**",
+            f"- {_finfo.get('reason')}"]
     rep += ["", "## Gate publish", "",
             f"**{'DIBLOKIR — jangan publish' if blocked else 'LOLOS — boleh publish'}**"]
     rep += [f"- {x}" for x in greasons] or ["- Technical PASS, Creative PASS"]
@@ -1121,12 +1768,88 @@ def review_parts(ep: Episode, m: dict, reviewer: str = "pipeline",
                    for layer in (LAYER_TECHNICAL, LAYER_CREATIVE)}
                   | {LAYER_MARKET: {"status": statuses[LAYER_MARKET], "ran": True,
                                    "findings": [], "note": market[1]}},
+        "founder": _finfo,
         "gate": {"blocked": blocked, "reasons": greasons},
     }, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     ok(f"Review: {_rel(path)} · {sheet.name if sheet else '-'} · "
        f"Technical {statuses[LAYER_TECHNICAL]}, Creative {statuses[LAYER_CREATIVE]}, "
        f"Market {statuses[LAYER_MARKET]} · gate {'DIBLOKIR' if blocked else 'LOLOS'}")
     return path
+
+
+def _binding_extra(ep_dir) -> dict:
+    """File QC yang ikut terikat di binding (Wave 2 §4): record Maker dan
+    Independent, founder decision/exception, footage manifest - hanya yang
+    ada di dir episode saat review dijalankan."""
+    extra = {}
+    for name, fname in (("maker_qc", CREATIVE_QC_FILES["maker"]),
+                        ("independent_qc", CREATIVE_QC_FILES["independent"]),
+                        ("founder_decision", FOUNDER_DECISION_FILE),
+                        ("founder_exception", FOUNDER_EXCEPTION_FILE),
+                        ("footage_manifest", FOOTAGE_MANIFEST_FILE)):
+        p = Path(ep_dir) / fname
+        if p.exists():
+            extra[name] = p
+    return extra
+
+
+def _wave2_checks(ep: Episode, qc: _QC, m: dict, out: Path, manifest,
+                  reviewer: str, exception="__load__", total=None,
+                  binding: dict | None = None) -> tuple[dict, dict, bool, list, dict]:
+    """Checks Wave 2 bersama untuk review() dan review_parts(): binding
+    (dihitung dulu supaya record QC + exception terikat pada hash output
+    yang sama), structured Creative QC records, footage manifest
+    (window + filler), duration policy, founder decision. Kembali
+    (binding, statuses, blocked, greasons, founder_info). `statuses`
+    dihitung di sini dari temuan yang sudah lengkap; pemanggil hanya
+    menulis laporan. `exception`: dict yang sudah dimuat pemanggil, None
+    (tanpa exception), atau "__load__" (muat dari dir episode).
+    `total`: durasi total yang divalidasi; None berarti pakai m["total"],
+    0 berarti lewati cek durasi total (dipakai review_parts yang mengecek
+    durasi per part). `binding`: bila diberikan (review_parts memakai
+    parts_binding), dipakai apa adanya; bila None, dihitung qc_binding."""
+    T = LAYER_TECHNICAL
+    ALL = "00:00 (seluruh file)"
+    if binding is None:
+        _extra = _binding_extra(ep.dir)
+        binding = qc_binding(out, Path(m["srt"]) if m.get("srt") else None, manifest,
+                             extra=_extra)
+    cq, cnotes = creative_qc_findings(ep.dir, binding["output_sha256"], reviewer)
+    qc.findings[LAYER_CREATIVE] += cq
+    for n in cnotes:
+        qc.ok(n)
+    qc.findings[LAYER_TECHNICAL] += manifest_findings(ep.dir, reviewer)
+    if exception == "__load__":
+        try:
+            exception = load_founder_exception(ep.dir)
+        except ValueError as e:
+            qc.add(T, ALL, "major", f"Founder exception rusak: {e}")
+            exception = None
+    _total = m.get("total", 0.0) if total is None else total
+    if _total:
+        _dst, _dnote = check_duration(_total, episode_duration_policy(ep),
+                                      exception, binding["output_sha256"])
+        if _dst == "platform_exceeded":
+            qc.add(T, ALL, "critical", f"Durasi total: {_dnote}")
+        elif _dst == "guideline_exceeded":
+            qc.add(T, ALL, "major", f"Durasi total: {_dnote}")
+        elif _dst == "guideline_accepted":
+            qc.ok(f"Durasi total: {_dnote}")
+        else:
+            qc.ok(f"Durasi total {fmt_ts(_total)} dalam guideline")
+    _fblocked, _finfo = _founder_gate(ep, binding["output_sha256"])
+    decisions = load_decisions(ep)
+    for layer, fs in qc.findings.items():
+        for f in fs:
+            if f["id"] in decisions and not f.get("decision"):
+                f["decision"] = decisions[f["id"]].get("decision", "")
+                f["decided_by"] = decisions[f["id"]].get("by", "")
+    statuses = qc.statuses(decisions, market_qc(ep))
+    blocked, greasons = gate_status(statuses)
+    if _fblocked:
+        blocked = True
+        greasons.append(f"founder: {_finfo.get('reason')}")
+    return binding, statuses, blocked, greasons, _finfo
 
 
 def review(ep: Episode, manifest: Path | None = None, reviewer: str = "pipeline") -> Path:
@@ -1172,6 +1895,14 @@ def review(ep: Episode, manifest: Path | None = None, reviewer: str = "pipeline"
                                     f"(batas {BED_MIN_GAP:.0f}–{BED_MAX_GAP:.0f})")
 
     W_ = wpm_by_part(ep, m)
+    # Wave 2 (W2-05): exception dimuat sekali di sini supaya dipakai cek
+    # durasi per part dan cek durasi total (_wave2_checks).
+    _exc = None
+    try:
+        _exc = load_founder_exception(ep.dir)
+    except ValueError as e:
+        qc.add(T, ALL, "major", f"Founder exception rusak: {e}")
+    _out_hash = file_hash(out)
     for w in W_:
         ok_ = WPM_LOW <= w["wpm"] <= WPM_HIGH
         if ok_:
@@ -1181,9 +1912,19 @@ def review(ep: Episode, manifest: Path | None = None, reviewer: str = "pipeline"
             qc.add(T, f"{fmt_ts(w['a'])} (Part {w['n']})", "major",
                    f"Tempo part {w['n']}: {w['wpm']:.0f} wpm ({w['words']} kata / "
                    f"{fmt_ts(w['dur'])}; batas {WPM_LOW}–{WPM_HIGH})")
-        if w["dur"] > PART_MAX_S + 0.05:
+        # Wave 2 (W2-05): durasi part terhadap configurable policy, bukan
+        # hardcode PART_MAX_S. Guideline -> major (bisa di-exception);
+        # platform limit -> critical (tidak bisa di-exception).
+        _dst, _dnote = check_duration(w["dur"], episode_duration_policy(ep),
+                                      _exc, _out_hash)
+        if _dst == "platform_exceeded":
             qc.add(T, f"{fmt_ts(w['a'])} (Part {w['n']})", "critical",
-                   f"Part {w['n']} {fmt_ts(w['dur'])} > 2:55 (batas YouTube Shorts)")
+                   f"Part {w['n']} {fmt_ts(w['dur'])}: {_dnote}")
+        elif _dst == "guideline_exceeded":
+            qc.add(T, f"{fmt_ts(w['a'])} (Part {w['n']})", "major",
+                   f"Part {w['n']} {fmt_ts(w['dur'])}: {_dnote}")
+        elif _dst == "guideline_accepted":
+            qc.ok(f"Part {w['n']} {fmt_ts(w['dur'])}: {_dnote}")
 
     LS = long_shots(m)
     if LS:
@@ -1286,15 +2027,8 @@ def review(ep: Episode, manifest: Path | None = None, reviewer: str = "pipeline"
     if not vf:
         qc.ok(vnote)
     market = market_qc(ep)
-    decisions = load_decisions(ep)
-    for layer, fs in qc.findings.items():
-        for f in fs:
-            if f["id"] in decisions and not f.get("decision"):
-                f["decision"] = decisions[f["id"]].get("decision", "")
-                f["decided_by"] = decisions[f["id"]].get("by", "")
-    statuses = qc.statuses(decisions, market)
-    blocked, greasons = gate_status(statuses)
-    binding = qc_binding(out, Path(m["srt"]) if m.get("srt") else None, manifest)
+    binding, statuses, blocked, greasons, _finfo = _wave2_checks(
+        ep, qc, m, out, manifest, reviewer, exception=_exc)
 
     info("Membuat contact sheet (1 frame / 4 s, subtitle ikut dibakar)")
     sheets = contact_sheets(m, ep)
@@ -1380,6 +2114,9 @@ def review(ep: Episode, manifest: Path | None = None, reviewer: str = "pipeline"
     r += _finding_lines(qc.findings[LAYER_CREATIVE]) or ["- tidak ada temuan"]
     r += ["", "## QC — Market", "", f"Status: **{statuses[LAYER_MARKET]}**", "",
           f"- {market[1]}"]
+    r += ["", "## Founder publication decision", "",
+          f"- Status: **{_finfo.get('status')}**",
+          f"- {_finfo.get('reason')}"]
     r += ["", "## Gate publish", "",
           f"**{'DIBLOKIR — jangan publish' if blocked else 'LOLOS — boleh publish'}**"]
     r += [f"- {x}" for x in greasons] or ["- Technical PASS, Creative PASS"]
@@ -1403,14 +2140,13 @@ def review(ep: Episode, manifest: Path | None = None, reviewer: str = "pipeline"
                    for layer in (LAYER_TECHNICAL, LAYER_CREATIVE)}
                   | {LAYER_MARKET: {"status": statuses[LAYER_MARKET], "ran": True,
                                    "findings": [], "note": market[1]}},
+        "founder": _finfo,
         "gate": {"blocked": blocked, "reasons": greasons},
     }, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     ok(f"Review: {_rel(path)} · {len(sheets)} contact sheet · "
        f"Technical {statuses[LAYER_TECHNICAL]}, Creative {statuses[LAYER_CREATIVE]}, "
        f"Market {statuses[LAYER_MARKET]} · gate {'DIBLOKIR' if blocked else 'LOLOS'}")
     return path
-
-
 def cmd_review(ep: Episode, args) -> None:
     path = review(ep, reviewer=getattr(args, "reviewer", None) or "pipeline")
     res = qc_gate(ep)
@@ -1433,6 +2169,35 @@ def cmd_gate(ep: Episode, args) -> None:
     if res["blocked"]:
         raise PipelineError("Publish DIBLOKIR:\n" + "\n".join(f"- {r}" for r in res["reasons"]))
     ok("Gate publish LOLOS — boleh publish")
+
+
+def cmd_oneshot_gate(args) -> None:
+    """`horror.py oneshot-gate <work_dir> <output> [--srt ...] [--record-dir ...]
+    [--guideline ...] [--platform-limit ...] [--reviewer ...]`: gate QC untuk
+    assembly one-shot (W2-01). Exit non-zero (PipelineError) bila publish
+    diblokir. Tulis ringkasan gate ke <work_dir>/oneshot_gate.json supaya
+    driver dan audit punya jejak yang sama bentuknya dengan review_report.json."""
+    overrides = {}
+    if getattr(args, "guideline", None) is not None:
+        overrides["guideline_s"] = float(args.guideline)
+    if getattr(args, "platform_limit", None) is not None:
+        overrides["platform_limit_s"] = float(args.platform_limit)
+    srt = getattr(args, "srt", None)
+    if srt is None:
+        cand = Path(args.output).with_suffix(".srt")
+        srt = str(cand) if cand.exists() else None
+    res = validate_oneshot_assembly(args.work_dir, args.output, srt=srt,
+                                   policy_overrides=overrides or None,
+                                   record_dir=getattr(args, "record_dir", None),
+                                   reviewer=getattr(args, "reviewer", None) or "pipeline")
+    info(f"One-shot gate {args.output}")
+    info(f"Technical {res['layers'].get(LAYER_TECHNICAL)} · Creative {res['layers'].get(LAYER_CREATIVE)} · "
+         f"Founder {res['founder'].get('status')} · binding {'OK' if res['binding_ok'] else 'TIDAK COCOK'}")
+    (Path(args.work_dir) / "oneshot_gate.json").write_text(
+        json.dumps(res, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    if res["blocked"]:
+        raise PipelineError("Publish DIBLOKIR:\n" + "\n".join(f"- {r}" for r in res["reasons"]))
+    ok("One-shot gate LOLOS - boleh publish")
 
 
 def cmd_decide(ep: Episode, args) -> None:

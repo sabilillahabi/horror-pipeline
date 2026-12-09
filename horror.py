@@ -130,6 +130,21 @@ def main(argv=None) -> int:
     sp.add_argument("--mix", help="file mix episode (default: mix di blocking.yaml)")
     sp.add_argument("--work-dir", help="folder kerja (default: work_dir di blocking.yaml)")
     sp.add_argument("--force", action="store_true", help="render ulang semua segmen")
+    sp.add_argument("--allow-cover", action="store_true",
+                    help="izinkan cover Ken Burns untuk beat yang klipnya lebih pendek dari slot "
+                         "(fail-closed default, Wave 2 W2-04; wajib disertai --cover-justification)")
+    sp.add_argument("--cover-justification", default="",
+                    help="alasan kreatif kenapa cover diperlukan (wajib bila --allow-cover)")
+    sp = sub.add_parser("oneshot-gate", help="Wave 2 W2-01: gate QC assembly one-shot dari work dir "
+                                             "driver (timeline + seg plan + manifest + record QC + founder) - "
+                                             "tanpa story/ep, bekerja langsung dari folder kerja driver")
+    sp.add_argument("work_dir", help="folder kerja one-shot (berisi timeline.json, segments/)")
+    sp.add_argument("output", help="file MP4 final one-shot")
+    sp.add_argument("--srt", help="file SRT final (default: <output>.srt bila ada)")
+    sp.add_argument("--record-dir", help="folder record QC/founder (default: work_dir)")
+    sp.add_argument("--guideline", type=float, help="override durasi guideline detik (default: dari config)")
+    sp.add_argument("--platform-limit", type=float, help="override durasi platform limit detik")
+    sp.add_argument("--reviewer", help="nama reviewer independen (default: pipeline/otomatis)")
     sp = add("repace", "percepat klip TTS yang sudah ada (atempo, pitch tetap) tanpa request TTS baru")
     sp.add_argument("--tempo", type=float, default=1.2, help="faktor kecepatan (setelan ep01 final: 1.2)")
     sp.add_argument("--max-gap", type=float, default=0.8,
@@ -175,6 +190,15 @@ def main(argv=None) -> int:
     sp.add_argument("--out", help="nama file output (default thumbnail_epXX.png)")
 
     args = p.parse_args(argv)
+    if args.cmd == "oneshot-gate":
+        # Tanpa story/ep: gate bekerja langsung dari folder kerja driver.
+        from pipeline.review import cmd_oneshot_gate
+        try:
+            cmd_oneshot_gate(args)
+        except PipelineError as e:
+            print(f"✗ {e}", file=sys.stderr)
+            return 1
+        return 0
     try:
         ep = Episode(args.story, args.ep)
         if getattr(args, "engine", None):
