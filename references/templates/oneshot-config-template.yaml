@@ -4,10 +4,15 @@
 # blocking.yaml Jahitan Terakhir. Contoh nilai di bawah adalah nilai
 # Jahitan Terakhir yang sebenarnya.
 #
-# STATUS: kontrak untuk driver reusable Wave 2. Driver Jahitan saat ini
-# masih hardcode path di badan script (ROOT, WORK, EP_DIR, CLIPS,
-# WHISPER_BIN, NAME); file ini BELUM dibaca oleh kode apa pun. Jangan
-# mengklaim driver sudah memakai template ini sebelum kode Wave 2
+# STATUS (final hardening, F-W2-03): kontrak untuk driver reusable Wave 2.
+# Loader-nya sudah ada: `load_oneshot_config()` di `pipeline/review.py`
+# membaca file ini (validasi episode, production_mode == "one-shot", paths
+# wajib; path relatif di-resolve terhadap folder config) dan terbukti
+# bekerja untuk episode berbeda lewat fixture sintetis
+# (`tests/test_hardening.py`, TestFW203). Driver Jahitan saat ini masih
+# hardcode path di badan script (ROOT, WORK, EP_DIR, CLIPS, WHISPER_BIN,
+# NAME); migrasi driver ke template TIDAK dilakukan di final hardening.
+# Jangan mengklaim driver sudah memakai template ini sebelum kode driver
 # benar-benar membacanya.
 #
 # Cara pakai: salin file ini ke folder episode sebagai

@@ -19,6 +19,18 @@ record QC di work dir). Kontrak produksi bersama ada di
 - Keputusan founder adalah section gate tersendiri: ia **tidak mengubah**
   verdict QC asli. Technical/Creative yang NEEDS_FIX tetap NEEDS_FIX di
   laporan walau founder menyetujui publish dengan accepted limitations.
+- **Otoritas keputusan (F-W2-04).** Yang menutup temuan hanya keputusan
+  founder yang tercatat di `qc_decisions.json` (via `qc-decide`) atau
+  founder exception scope `creative` (`finding_ids` + hash artefak cocok).
+  `decision` / `decided_by` yang ditulis di dalam QC record, dan
+  `resolution: accepted` / `verdict: accepted` di record, tidak pernah
+  menutup temuan. `resolution: fixed` tidak menutup temuan sampai ada
+  re-review baru yang tidak lagi mencantumkannya, atau keputusan founder.
+- **Exception fail closed (F-W2-01).** Exception yang butuh artifact
+  binding tidak berlaku bila hash artefak tidak tersedia atau tidak cocok.
+- **Segment plan integrity (F-W2-02).** Perubahan `seg_*.plan.json` setelah
+  QC membatalkan approval lama; aggregate SHA-256 plan terikat di binding
+  gate (`seg_plans_sha256`).
 - File exists atau review note exists **tidak pernah** menghasilkan PASS.
   Yang dihitung: record terstruktur yang terikat pada hash artifact saat
   ini, dengan reviewer tercatat dan verdict eksplisit.
@@ -41,9 +53,9 @@ record QC di work dir). Kontrak produksi bersama ada di
 | 11 | Creative QC (Independent) | Record hilang, rusak, atau stale | DIBLOKIR |
 | 12 | Creative QC (Independent) | Verdict `NEEDS_FIX` atau `PENDING_REVIEW` | DIBLOKIR |
 | 13 | Creative finding | Temuan `critical`/`major` dengan `resolution: open` di record yang valid | DIBLOKIR (status layer `PENDING_REVIEW`/`NEEDS_FIX`) |
-| 14 | Creative finding | Temuan `critical`/`major` dengan keputusan Sabil tercatat (`decision` terisi) | LOLOS (baris ini) - keputusan membuka blokir Creative saja, bukan Technical |
-| 15 | Creative finding | Temuan dengan `verdict: rejected` (temuan tidak benar menurut reviewer) | Bukan temuan material; tidak memblokir (tetap tercatat di record) |
-| 16 | Creative finding | Temuan dengan `resolution: accepted` + `verdict: accepted` (diterima founder sebagai known limitation) | LOLOS (baris ini) - tercatat sebagai known limitation di founder decision |
+| 14 | Creative finding | Temuan `critical`/`major` dengan keputusan founder tercatat di `qc_decisions.json` untuk temuan itu (BUKAN `decision` yang ditulis di dalam record) | LOLOS (baris ini) - keputusan membuka blokir Creative saja, bukan Technical |
+| 15 | Creative finding | Temuan dengan `verdict: rejected` (temuan tidak benar menurut reviewer) | DIBLOKIR - verdict tidak mengubah status section (15 §1.3); temuan tetap dihitung sampai re-review baru tidak lagi mencantumkannya, atau keputusan founder menutupnya |
+| 16 | Creative finding | Temuan dengan `resolution: accepted` + `verdict: accepted` di record saja, tanpa keputusan founder tercatat | DIBLOKIR - resolution/verdict di record tidak pernah meloloskan baris ini; hanya keputusan founder tercatat (qc_decisions.json, atau founder exception scope `creative` dengan `finding_ids` + hash artefak cocok) yang meloloskan (F-W2-04) |
 | 17 | Founder decision | `founder_decision.json` hilang | DIBLOKIR (`PENDING_REVIEW` - publish butuh ACC founder tercatat) |
 | 18 | Founder decision | `decision: REJECTED` | DIBLOKIR |
 | 19 | Founder decision | `decision: APPROVED` atau `APPROVED_WITH_ACCEPTED_LIMITATIONS`, `applies_to` cocok dengan hash output saat ini | LOLOS (baris ini) |
@@ -65,6 +77,11 @@ record QC di work dir). Kontrak produksi bersama ada di
 | 35 | Release integrity | File terikat QC (record Maker/Independent, founder decision/exception, footage manifest) berubah atau hilang setelah QC | DIBLOKIR (binding tidak cocok, QC harus diulang) |
 | 36 | Release integrity | File baru muncul setelah QC tanpa terikat (mis. SRT muncul setelah QC) | DIBLOKIR (QC harus diulang) |
 | 37 | Market QC | `NOT_EVALUATED` / `PENDING_REVIEW` / `NEEDS_FIX` | **Tidak memblokir** (dijalankan setelah publish; dicatat terpisah) |
+| 38 | Creative finding | Temuan dengan `resolution: fixed` (diperbaiki, belum verifikasi ulang) | DIBLOKIR - status temuan tetap OPEN sampai re-review baru tidak lagi mencantumkannya, atau keputusan founder menutupnya; perbaikan tanpa verifikasi ulang tidak cukup (F-W2-04) |
+| 39 | Creative finding | Founder exception scope `creative` dengan `finding_ids` terdaftar + `applies_to` hash artefak cocok | LOLOS (baris ini) - exception menutup temuan yang terdaftar saja; temuan lain tetap memblokir; original QC verdict tidak berubah (F-W2-04) |
+| 40 | Creative finding | Founder exception scope `creative` tanpa `finding_ids`, atau hash artefak tidak cocok / tidak tersedia | DIBLOKIR - exception yang tidak terikat temuan + artefak tidak menutup apa pun (F-W2-01, F-W2-04) |
+| 41 | Segment plan | `seg_*.plan.json` berubah setelah QC (aggregate SHA-256 tidak cocok dengan stored `oneshot_gate.json`) | DIBLOKIR - approval lama tidak berlaku; QC ulang / gate ulang atas plan baru (`horror.py oneshot-gate --verify-only` untuk memeriksa) (F-W2-02) |
+| 42 | Exception | Exception butuh artifact binding, hash artefak tidak tersedia (None) | DIBLOKIR - `exception_covers()` fail closed: matching hash = eligible, missing/mismatched hash = BLOCK (F-W2-01) |
 
 ## 3. Filler: objective vs subjective
 

@@ -41,10 +41,20 @@ Setiap temuan di setiap section wajib punya:
 | `timestamp` | Waktu di video (mis. `01:19` atau `mm:ss`, plus nomor beat bila ada). |
 | `severity` | `critical` \| `major` \| `minor`. |
 | `evidence` | Bukti: frame, pengukuran, transkrip, atau angka (mis. offset detik, nilai LUFS). Bukan opini tanpa bukti. |
-| `decision` | Keputusan Sabil (tercatat; kosong = belum diputuskan → status section `PENDING_REVIEW`). |
+| `decision` | Keputusan Sabil (tercatat; kosong = belum diputuskan → status section `PENDING_REVIEW`). Keputusan hanya dibaca dari store founder (`qc_decisions.json` atau founder exception scope `creative`); `decision` / `decided_by` yang ditulis di dalam QC record tidak punya pengaruh (F-W2-04). |
 | `reviewer` | Nama reviewer. Reviewer bukan pembuat video (independent review). |
-| `verdict` | (Wave 2) Hasil penilaian reviewer atas temuan ini: kosong (belum dinilai) \| `confirmed` (temuan benar) \| `accepted` (temuan benar, diterima apa adanya oleh founder) \| `rejected` (temuan tidak benar). Verdict tidak mengubah severity atau status section; ia mencatat hasil penilaiannya. |
-| `resolution` | (Wave 2) Status tindak lanjut temuan: `open` (belum ditindaklanjuti) \| `fixed` (diperbaiki, perlu verifikasi ulang) \| `accepted` (diterima founder sebagai known limitation) \| `wontfix` (sengaja tidak diperbaiki, dengan alasan tercatat). Temuan material (`critical`/`major`) dengan resolution `open` memblokir publish. |
+| `verdict` | (Wave 2) Hasil penilaian reviewer atas temuan ini: kosong (belum dinilai) \| `confirmed` (temuan benar) \| `accepted` (temuan benar, diterima apa adanya oleh founder) \| `rejected` (temuan tidak benar). Verdict tidak mengubah severity atau status section; ia mencatat hasil penilaiannya. `verdict: accepted` di record saja tidak menutup temuan (F-W2-04). |
+| `resolution` | (Wave 2) Status tindak lanjut temuan: `open` (belum ditindaklanjuti) \| `fixed` (diperbaiki, perlu verifikasi ulang) \| `accepted` (diterima founder sebagai known limitation) \| `wontfix` (sengaja tidak diperbaiki, dengan alasan tercatat). Temuan material (`critical`/`major`) dengan resolution `open` memblokir publish. `resolution: fixed` tetap dihitung sampai ada record baru (re-review) yang tidak lagi mencantumkannya, atau ada keputusan founder; `resolution: accepted` hanya berlaku bila keputusan founder tercatat di store founder (F-W2-04). |
+
+**Otoritas keputusan (F-W2-04).** Tiga status temuan: OPEN (belum diselesaikan),
+RESOLVED (diperbaiki dan diverifikasi ulang lewat record baru yang tidak lagi
+mencantumkannya), ACCEPTED (known limitation yang secara eksplisit diterima
+founder). Yang menutup temuan hanya keputusan founder di `qc_decisions.json`
+atau founder exception scope `creative` dengan `finding_ids` + `applies_to`
+hash artefak yang cocok. Founder acceptance tidak mengubah original QC verdict,
+tidak mengizinkan footage yang belum diperiksa, tidak mengabaikan platform
+technical incompatibility, dan tidak berlaku lintas artefak. Rujukan final
+untuk kombinasi verdict/resolution/keputusan: matriks 18.
 
 Jangan klaim sudah menonton/mendengar jika belum.
 

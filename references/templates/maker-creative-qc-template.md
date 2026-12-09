@@ -85,6 +85,13 @@ Item FAIL wajib masuk tabel temuan §2 dengan severity.
 |---|---|---|---|---|---|
 | | | | | | |
 
+Catatan: kolom Decision Sabil diisi dari keputusan founder yang tercatat
+(`qc_decisions.json` / founder exception), bukan ditulis maker di template
+ini; `decision` yang ditulis maker di sini tidak punya pengaruh pada gate
+(F-W2-04). `resolution: accepted` di template ini juga tidak meloloskan
+temuan tanpa keputusan founder tercatat; `resolution: fixed` tetap
+membutuhkan re-review yang tidak lagi mencantumkan temuan itu.
+
 ## Verdict
 
 - Technical QC (terpisah, `verify_piece`): PASS / FAIL

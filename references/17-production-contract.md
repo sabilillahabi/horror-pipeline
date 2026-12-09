@@ -259,6 +259,22 @@ Aturan penandatanganan:
   NEEDS_FIX, founder APPROVED WITH ACCEPTED LIMITATIONS, tanpa revisi).
 - Setiap laporan QC menyebut hash SHA-256 artefak yang dinilai.
   Laporan tanpa hash tidak mengikat artefak mana pun.
+- **Otoritas penerimaan Creative (F-W2-04).** Yang menutup temuan hanya
+  keputusan founder di `qc_decisions.json` atau founder exception scope
+  `creative` (`finding_ids` + hash artefak cocok). `resolution: accepted`
+  / `verdict: accepted` / `decision` yang ditulis di dalam QC record
+  tidak pernah menutup temuan. `resolution: fixed` menutup temuan hanya
+  lewat re-review baru yang tidak lagi mencantumkannya (atau keputusan
+  founder). Founder acceptance tidak mengubah original QC verdict, tidak
+  mengizinkan footage yang belum diperiksa, tidak mengabaikan platform
+  technical incompatibility, dan tidak berlaku lintas artefak.
+- **Segment plan integrity (F-W2-02).** Perubahan `seg_*.plan.json` setelah
+  QC membatalkan approval lama: aggregate SHA-256 seluruh segment plan
+  (`seg_plans_hash()`) terikat di binding gate (`seg_plans_sha256`) dan
+  dicek ulang terhadap stored `oneshot_gate.json`. Periksa dengan
+  `horror.py oneshot-gate --verify-only <work_dir> <output>`.
+- **Exception fail closed (F-W2-01).** Exception yang butuh artifact
+  binding tidak berlaku bila hash artefak tidak tersedia atau tidak cocok.
 - Exception (durasi, window, creative) dicatat di
   `founder_exception.json` di folder episode (lihat §8 dan template
   `references/templates/founder-exception-template.json`). Verdict
@@ -303,6 +319,11 @@ Butir ini dicatat sebagai batas kontrak, bukan sebagai aturan:
   driver one-shot.
 - Template konfigurasi one-shot
   (`references/templates/oneshot-config-template.yaml`) adalah
-  kontrak untuk driver reusable Wave 2. Driver Jahitan saat ini
+  kontrak untuk driver reusable Wave 2. Loader-nya sudah ada
+  (`load_oneshot_config()` di `pipeline/review.py`, F-W2-03) dan
+  terbukti bekerja untuk episode berbeda lewat fixture sintetis
+  (`tests/test_hardening.py`, TestFW203). Driver Jahitan saat ini
   masih hardcode path di badan script (ROOT, WORK, EP_DIR, CLIPS,
-  WHISPER_BIN, NAME); template belum dibaca oleh kode apa pun.
+  WHISPER_BIN, NAME); migrasi driver ke template TIDAK dilakukan di
+  final hardening (risiko regresi; bukan prerequisite produksi
+  episode baru).

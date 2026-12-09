@@ -422,6 +422,10 @@ Critical safeguard sebelum produksi berikutnya. Template:
   window adalah dua hal berbeda dan tercatat terpisah; exception durasi
   tidak otomatis memberi izin memakai window di luar approved range, dan
   sebaliknya.
+- **Segment plan integrity (F-W2-02).** Aggregate SHA-256 seluruh
+  `seg_*.plan.json` terikat di binding gate (`seg_plans_sha256`);
+  perubahan plan setelah QC membatalkan approval lama. Periksa stored
+  gate dengan `horror.py oneshot-gate --verify-only <work_dir> <output>`.
 - **Acceptance (target):** manifest lengkap 100% shot; 0 window di luar
   rentang validasi tanpa catatan pengecualian; 100% klip punya sidecar
   dengan image input tercatat.
@@ -488,6 +492,29 @@ benar; apakah maker manusia menandai FAIL di bawah tekanan waktu dan
 apakah defect sungguhan tertangkap, baru terbukti lewat production
 validation (4) dan independent creative assessment (5).
 
+**Otoritas penerimaan Creative (F-W2-04).** Yang menutup temuan hanya
+keputusan founder di `qc_decisions.json` atau founder exception scope
+`creative` (`finding_ids` + hash artefak cocok). `resolution: accepted` /
+`verdict: accepted` / `decision` yang ditulis di dalam QC record tidak
+pernah menutup temuan. `resolution: fixed` menutup temuan hanya lewat
+re-review baru yang tidak lagi mencantumkannya (atau keputusan founder).
+Lihat 15 §1.3 dan matriks 18 baris 14-16, 38-40.
+
+**Skipped tests (F-W2-05).** Pelaporan suite selalu memisah
+executed/passed/skipped/failed. 8 test di-skip karena fixture regression
+yang butuh `HORROR_RUN_REGRESSION=1` + Whisper venv + cached transcripts
+(ep01 3D-blocking): `test_narration.TestFixtureRegression` 2 test
+(`test_b026b_flagged`, `test_clean_wavs_pass`) dan
+`test_subtitles.TestFixtureRegression` 6 test
+(`test_ep01_ass_cues_match_remake_cues`,
+`test_ep01_b061_word_time_matches_rms_onset`,
+`test_ep01_mix_words_path_fixes_b061`,
+`test_ep01_accessibility_holds_text_cards`,
+`test_ep04_vertical_parts_match_retimed_srts`,
+`test_ep04_vertical_parts_per_wav_words`). Skip ini bukan PASS dan bukan
+kegagalan; test fixture sintetis (mis. `tests/test_hardening.py`) tidak
+boleh diklaim sebagai actual production validation.
+
 ## 16. Reference input configuration (IMP-P1-05, revisi Jepeng)
 
 Dokumentasi konfigurasi input referensi yang didukung, berdasarkan hasil
@@ -545,7 +572,11 @@ source manifest, actual timeline, approved source ranges, editing
 operations, final artifact identity, integrasi QC dan founder approval,
 serta larangan driver ad-hoc dan jalur produksi ketiga. Template
 konfigurasi reusable driver one-shot ada di
-`references/templates/oneshot-config-template.yaml`.
+`references/templates/oneshot-config-template.yaml`; loader-nya
+(`load_oneshot_config()` di `pipeline/review.py`, F-W2-03) terbukti
+bekerja untuk episode berbeda lewat fixture sintetis
+(`tests/test_hardening.py`, TestFW203). Driver Jahitan masih hardcode
+path; migrasi driver ke template tidak dilakukan di final hardening.
 
 ## 18. Yang TIDAK berubah di Wave 1 (defer ke Wave 2/3)
 
@@ -613,6 +644,11 @@ status ini hanya bisa diisi setelah episode berikutnya tayang dan diaudit.
 | W2-04 filler prevention | IMPLEMENTED + TESTED | `detect_filler()` + cover fail-closed di `plan_shots`/`cmd_blocking`; test_wave2 07-08, test_blocking cover tests |
 | W2-05 duration & exception mechanism | IMPLEMENTED + TESTED | `duration_policy()` di `common.py` (episode -> repo -> built-in), `check_duration()`; test_wave2 12/14/15 |
 | Release integrity (§4 review) | IMPLEMENTED + TESTED | `qc_binding()`/`parts_binding()` extra (record QC, founder, manifest) + verifikasi di `qc_gate()`; test_wave2 16, test_qc founder tests |
+| F-W2-01 exception fail closed | IMPLEMENTED + TESTED | `exception_covers()` di `pipeline/review.py`: missing/mismatched hash = BLOCK, invalid binding = BLOCK; test_hardening TestFW201 (6 test) |
+| F-W2-02 segment plan integrity | IMPLEMENTED + TESTED | `seg_plans_hash()` (aggregate SHA-256) terikat di binding (`seg_plans_sha256`), stale check di `validate_oneshot_assembly`, `verify_oneshot_gate()` + `oneshot-gate --verify-only`; test_hardening TestFW202 (7 test) |
+| F-W2-03 reusable one-shot driver | IMPLEMENTED + TESTED | `load_oneshot_config()` di `pipeline/review.py`; terbukti untuk episode berbeda lewat fixture sintetis; migrasi driver Jahitan ke template TIDAK dilakukan (bukan prerequisite) |
+| F-W2-04 creative acceptance authority | IMPLEMENTED + TESTED | `creative_qc_findings()` tidak lagi membaca inline `decision`/`decided_by`; hanya founder decision di `qc_decisions.json` atau founder exception scope `creative` (`finding_ids` + hash cocok) yang menutup temuan; matriks 18 baris 14-16 dikoreksi + baris 38-40; 15 §1.3 diklarifikasi; test_hardening TestFW204 (11 test) |
+| F-W2-05 regression integrity | IMPLEMENTED + TESTED | Pelaporan aktual dipertahankan (206 executed, 198 passed, 8 skipped, 0 failed); alasan 8 skip didokumentasikan di 16 §15; gated run dengan `HORROR_RUN_REGRESSION=1` dicoba di konsolidasi (lihat laporan final) |
 
 PRODUCTION_VALIDATED: belum ada (tidak ada episode baru yang diproduksi
 dengan Wave 2); status ini hanya bisa diisi setelah episode berikutnya
