@@ -92,8 +92,14 @@ def layer_status(layer: str, findings: list, ran: bool, decisions: dict | None =
     status = "PASS"
     for f in findings:
         sev = f.get("severity") if f.get("severity") in SEVERITIES else "major"
-        dec = decisions.get(f["id"]) or ({"decision": f.get("decision"), "by": f.get("decided_by")}
-                                         if f.get("decision") else None)
+        # F-W2-04: hanya keputusan founder yang tercatat di decisions map
+        # (qc_decisions.json, atau penerimaan exception creative yang sudah
+        # digabung pemanggil) yang menutup temuan. `decision` inline di
+        # temuan, `verdict`, dan `resolution` TIDAK PERNAH menutup temuan
+        # dengan sendirinya (15 §1.3: verdict tidak mengubah status;
+        # resolution accepted tanpa penerimaan founder tetap memblokir;
+        # resolution fixed butuh verifikasi ulang lewat record baru).
+        dec = decisions.get(f["id"])
         decided = bool(dec and dec.get("decision"))
         if sev == "critical":
             if layer == LAYER_TECHNICAL or not decided:
@@ -245,12 +251,16 @@ def creative_qc_findings(ep_dir, output_sha256: str | None,
                 "sementara output saat ini berbeda - QC harus diulang pada output baru", reviewer))
             continue
         for f in rec["findings"]:
+            # F-W2-04: record QC adalah BUKTI, bukan otoritas keputusan.
+            # `decision`/`decided_by` yang tertulis di record TIDAK disalin:
+            # keputusan founder hanya berasal dari qc_decisions.json
+            # (dicatat lewat `horror.py qc-decide`) atau founder exception
+            # scope creative (finding_ids + terikat hash artifact). Record
+            # yang menulis decision sendiri tidak bisa menutup temuan.
             out.append(make_finding(
                 LAYER_CREATIVE, f["timestamp"], f["severity"], f["evidence"],
                 f.get("reviewer", rec["reviewer"]),
                 verdict=f.get("verdict", ""), resolution=f.get("resolution", "open")))
-            out[-1]["decision"] = f.get("decision", "")
-            out[-1]["decided_by"] = f.get("decided_by", "")
         if rec["verdict"] == "NEEDS_FIX":
             out.append(make_finding(
                 LAYER_CREATIVE, "00:00 (seluruh file)", "major",
@@ -273,7 +283,9 @@ def load_founder_exception(ep_dir) -> dict | None:
     (duration/window/creative), reason, known_limitations, approved_by,
     date, applies_to (hash artifact), original_verdict, exception_decision.
     Exception TIDAK PERNAH mengubah original_verdict: keduanya disimpan
-    terpisah (W2-05)."""
+    terpisah (W2-05). Field opsional `finding_ids` (scope `creative`) -
+    daftar ID temuan yang ditutup exception ini; tanpa itu exception
+    creative tidak menutup temuan apa pun (F-W2-04)."""
     p = Path(ep_dir) / FOUNDER_EXCEPTION_FILE
     if not p.exists():
         return None
@@ -287,6 +299,40 @@ def load_founder_exception(ep_dir) -> dict | None:
     if not isinstance(data["known_limitations"], list):
         raise ValueError("founder exception known_limitations harus list")
     return data
+
+
+def founder_creative_acceptances(ep_dir, artifact_sha: str | None) -> dict:
+    """{finding_id: {decision, by}} dari founder exception scope creative
+    (F-W2-04): founder menerima temuan tertentu sebagai known limitation.
+    Hanya berlaku bila exception terikat pada artifact ini
+    (exception_covers, fail closed bila hash hilang/tidak cocok) dan
+    finding id tercatat di field opsional `finding_ids` exception. Tanpa
+    finding_ids, exception creative tidak menutup temuan apa pun. Ini
+    BUKAN pengganti qc_decisions.json; pemanggil menggabung keduanya
+    (qc_decisions menang bila bentrok)."""
+    try:
+        exc = load_founder_exception(ep_dir)
+    except ValueError:
+        return {}
+    if exc is None or exc.get("scope") != "creative":
+        return {}
+    if not exception_covers(exc, "creative", artifact_sha):
+        return {}
+    by = exc.get("approved_by") or "Sabil"
+    out = {}
+    for fid in exc.get("finding_ids") or []:
+        if isinstance(fid, str) and fid:
+            out[fid] = {"decision": "accepted", "by": by}
+    return out
+
+
+def founder_decisions_for_gate(ep_dir, artifact_sha: str | None) -> dict:
+    """Decisions map untuk layer_status(): penerimaan founder dari exception
+    scope creative + qc_decisions.json. qc_decisions.json menang bila ada
+    bentrok (keputusan per-finding yang lebih spesifik)."""
+    merged = founder_creative_acceptances(ep_dir, artifact_sha)
+    merged.update(load_decisions(SimpleNamespace(dir=Path(ep_dir))))
+    return merged
 
 
 def load_founder_decision(ep_dir) -> dict | None:
@@ -316,11 +362,17 @@ def exception_covers(exception: dict | None, scope: str, artifact_sha: str | Non
     atau tanpa applies_to -> TIDAK berlaku (fail closed). Exception scope
     window TIDAK PERNAH menggantikan pemeriksaan footage (F-W1-04): ia hanya
     berlaku bila revalidasi tercatat (field `revalidation` dengan approved
-    range yang sudah diperiksa); tanpa itu exception window tidak berlaku."""
+    range yang sudah diperiksa); tanpa itu exception window tidak berlaku.
+    Final hardening F-W2-01: exception yang butuh artifact binding TIDAK
+    berlaku bila hash artifact tidak tersedia (None) atau tidak cocok.
+    Matching hash = eligible; missing hash = BLOCK; mismatched hash = BLOCK;
+    invalid required binding = BLOCK."""
     if not exception or exception.get("scope") != scope:
         return False
     applies = exception.get("applies_to")
-    if not applies or (artifact_sha and applies != artifact_sha):
+    if not applies:
+        return False
+    if artifact_sha is None or applies != artifact_sha:
         return False
     if scope == "window":
         rev = exception.get("revalidation") or {}
@@ -946,7 +998,9 @@ def qc_gate(ep: Episode, manifest: Path | None = None) -> dict:
     # pada artifact saat ini; keputusan hilang, ditolak, atau stale memblokir.
     # Original QC verdict TIDAK ditimpa oleh keputusan ini (disimpan terpisah).
     founder_blocked, founder_info = _founder_gate(ep, b.get("output_sha256"))
-    decisions = load_decisions(ep)
+    # F-W2-04: decisions map = penerimaan exception creative (terikat hash
+    # artifact) + qc_decisions.json; inline decision di laporan tidak berlaku.
+    decisions = founder_decisions_for_gate(ep.dir, b.get("output_sha256"))
     layers = {}
     for layer in (LAYER_TECHNICAL, LAYER_CREATIVE, LAYER_MARKET):
         sec = (qc.get("layers") or {}).get(layer)
@@ -999,6 +1053,66 @@ def load_oneshot_plans(work_dir: Path) -> dict[str, list[dict]]:
     if not plans:
         raise ValueError(f"tidak ada seg_*.plan.json di {segdir}")
     return plans
+
+
+def seg_plans_hash(work_dir) -> str | None:
+    """Aggregate SHA-256 deterministik seluruh seg_*.plan.json (F-W2-02):
+    sha256 dari "nama:hash" tiap file, diurutkan nama file, digabung "\\n".
+    Perubahan satu byte di satu plan mana pun mengubah aggregate. None bila
+    folder segments tidak ada, tidak ada plan, atau ada file yang tidak
+    bisa dibaca. Dipakai binding release integrity supaya perubahan plan
+    setelah QC tidak bisa lolos pakai approval lama."""
+    segdir = Path(work_dir) / "segments"
+    if not segdir.is_dir():
+        return None
+    parts = []
+    for p in sorted(segdir.glob("seg_*.plan.json")):
+        h = file_hash(p)
+        if h is None:
+            return None
+        parts.append(f"{p.name}:{h}")
+    if not parts:
+        return None
+    return hashlib.sha256("\n".join(parts).encode("utf-8")).hexdigest()
+
+
+def load_oneshot_config(path) -> dict:
+    """Muat oneshot-config.yaml (template reusable Wave 2, kontrak 17 §9).
+    Validasi field wajib (episode, production_mode == "one-shot",
+    paths.work_dir, paths.output_dir, paths.episode_dir); path relatif
+    di-resolve terhadap folder config (episode-relative), path absolut
+    dipakai apa adanya. ValueError bila hilang/rusak/tidak valid (fail
+    closed). Kembali dict dengan path sebagai Path. Driver lama
+    (build_jahitan.py) masih hardcode dan belum memakai loader ini;
+    loader ini dipakai gate + pengujian jalur reusable (F-W2-03)."""
+    import yaml
+    p = Path(path)
+    if not p.exists():
+        raise ValueError(f"oneshot config tidak ada: {p}")
+    try:
+        data = yaml.safe_load(p.read_text(encoding="utf-8"))
+    except (OSError, yaml.YAMLError) as e:
+        raise ValueError(f"oneshot config rusak: {p.name}: {e}")
+    if not isinstance(data, dict):
+        raise ValueError(f"oneshot config bukan object YAML: {p.name}")
+    for k in ("episode", "production_mode", "paths"):
+        if k not in data:
+            raise ValueError(f"oneshot config tidak punya field {k}: {p.name}")
+    if data["production_mode"] != "one-shot":
+        raise ValueError(f"oneshot config production_mode bukan one-shot: {data['production_mode']!r}")
+    paths = data["paths"]
+    if not isinstance(paths, dict):
+        raise ValueError("oneshot config paths bukan object")
+    base = p.parent
+    out = {"episode": str(data["episode"]), "production_mode": "one-shot",
+           "title": str(data.get("title") or ""), "paths": {}}
+    for k in ("work_dir", "output_dir", "episode_dir"):
+        if k not in paths:
+            raise ValueError(f"oneshot config paths tidak punya {k}: {p.name}")
+    for k, v in paths.items():
+        pv = Path(str(v))
+        out["paths"][k] = pv if pv.is_absolute() else (base / pv)
+    return out
 
 
 def validate_oneshot_assembly(work_dir, output_mp4, srt=None,
@@ -1109,11 +1223,35 @@ def validate_oneshot_assembly(work_dir, output_mp4, srt=None,
                     LAYER_TECHNICAL, str(r.get("beat") or ""), "major",
                     f"Baris manifest {r.get('beat')} tidak cocok dengan shot plan mana pun "
                     "(baris tanpa footage)", reviewer))
+    # F-W2-02: perubahan seg plan setelah QC tidak boleh lolos pakai
+    # approval lama. Bila ada stored gate report (oneshot_gate.json) dengan
+    # seg_plans_sha256 dan aggregate saat ini berbeda -> critical finding.
+    # Bila perubahan disengaja: perbarui manifest hingga cocok lalu jalankan
+    # gate ulang (QC baru mengikat aggregate baru). Bila plan dikembalikan
+    # ke versi QC: hapus oneshot_gate.json lama lalu jalankan gate ulang.
+    _seg_hash = seg_plans_hash(work)
+    _prev_gate = work / "oneshot_gate.json"
+    if _prev_gate.exists():
+        try:
+            _prev = json.loads(_prev_gate.read_text(encoding="utf-8"))
+            _prev_seg = (_prev.get("binding") or {}).get("seg_plans_sha256")
+        except (json.JSONDecodeError, OSError):
+            _prev_seg = None
+        if _prev_seg is not None and _seg_hash is not None and _prev_seg != _seg_hash:
+            findings[LAYER_TECHNICAL].append(make_finding(
+                LAYER_TECHNICAL, "00:00 (seluruh file)", "critical",
+                "seg_*.plan.json berubah setelah QC (aggregate hash tidak cocok dengan "
+                "stored oneshot_gate.json) - approval lama tidak berlaku; perbarui "
+                "manifest hingga cocok lalu jalankan gate ulang, atau hapus "
+                "oneshot_gate.json lama bila plan dikembalikan ke versi QC",
+                reviewer))
     # Creative QC records + founder decision.
     cq, _cnotes = creative_qc_findings(record, out_sha, reviewer)
     findings[LAYER_CREATIVE] += cq
     _rec_ep = SimpleNamespace(dir=record)
-    decisions = load_decisions(_rec_ep)
+    # F-W2-04: decisions map = penerimaan exception creative (terikat hash
+    # artifact) + qc_decisions.json; inline decision di record tidak berlaku.
+    decisions = founder_decisions_for_gate(record, out_sha)
     layers = {layer: layer_status(layer, findings[layer], True, decisions)
               for layer in (LAYER_TECHNICAL, LAYER_CREATIVE)}
     _fb, _finfo = _founder_gate(_rec_ep, out_sha)
@@ -1136,10 +1274,83 @@ def validate_oneshot_assembly(work_dir, output_mp4, srt=None,
     if tline_p.exists():
         _extra["timeline"] = tline_p
     binding = qc_binding(out, Path(srt) if srt else None, None, extra=_extra)
+    # F-W2-02: aggregate hash seg plans ikut terikat di binding (bukan
+    # file_hash folder, yang selalu None) supaya verify_oneshot_gate bisa
+    # mendeteksi perubahan plan setelah QC.
+    if _seg_hash is not None:
+        binding["seg_plans"] = str(work / "segments")
+        binding["seg_plans_sha256"] = _seg_hash
     return {"blocked": blocked, "missing_qc": False, "layers": layers,
             "founder": _finfo, "findings": findings,
             "binding_ok": True, "reasons": reasons,
             "report": None, "output": str(out), "binding": binding}
+
+
+def verify_oneshot_gate(work_dir, gate_path=None) -> dict:
+    """Verifikasi stored one-shot gate report (oneshot_gate.json) terhadap
+    file saat ini (F-W2-02): publish/audit memakai fungsi ini untuk
+    memastikan approval lama tidak dipakai setelah file berubah, tanpa
+    menjalankan validasi penuh ulang. Mengembalikan {blocked, reasons,
+    binding_ok}. Fail closed: laporan tidak ada/rusak, binding tanpa
+    seg_plans_sha256 (laporan lama pra-hardening), atau satu hash tidak
+    cocok -> BLOCKED."""
+    work = Path(work_dir)
+    gp = Path(gate_path) if gate_path is not None else work / "oneshot_gate.json"
+    if not gp.exists():
+        return {"blocked": True, "binding_ok": False,
+                "reasons": [f"tidak ada stored gate report: {gp.name} - jalankan gate dulu"]}
+    try:
+        stored = json.loads(gp.read_text(encoding="utf-8"))
+    except (json.JSONDecodeError, OSError) as e:
+        return {"blocked": True, "binding_ok": False,
+                "reasons": [f"stored gate report rusak: {e} - jalankan gate ulang"]}
+    if not isinstance(stored, dict):
+        return {"blocked": True, "binding_ok": False,
+                "reasons": ["stored gate report bukan object JSON - jalankan gate ulang"]}
+    if stored.get("blocked"):
+        return {"blocked": True, "binding_ok": False,
+                "reasons": ["stored gate report menyatakan DIBLOKIR (bukan approval)"]}
+    b = stored.get("binding") or {}
+    reasons = []
+    out = stored.get("output")
+    if out:
+        cur = file_hash(Path(out))
+        if cur is None:
+            reasons.append(f"output final tidak ada lagi: {out} - QC harus diulang")
+        elif b.get("output_sha256") != cur:
+            reasons.append("output final berubah setelah QC (hash tidak cocok) - QC harus diulang")
+    srt = b.get("srt")
+    if srt and b.get("srt_sha256") is not None:
+        cur = file_hash(Path(srt))
+        if cur is None:
+            reasons.append(f"subtitle terikat QC tidak ada lagi: {srt} - QC harus diulang")
+        elif cur != b["srt_sha256"]:
+            reasons.append("subtitle berubah setelah QC (hash tidak cocok) - QC harus diulang")
+    bound_seg = b.get("seg_plans_sha256")
+    if bound_seg is None:
+        reasons.append("stored gate tidak mengikat seg plans (laporan lama pra-hardening) - "
+                       "jalankan gate ulang supaya plan terikat")
+    else:
+        cur_seg = seg_plans_hash(work)
+        if cur_seg is None:
+            reasons.append("seg plans tidak ada lagi (segments/ hilang) - QC harus diulang")
+        elif cur_seg != bound_seg:
+            reasons.append("seg_*.plan.json berubah setelah QC (aggregate hash tidak cocok) - "
+                           "QC harus diulang")
+    for key in sorted(b):
+        if not key.endswith("_sha256") or key in ("output_sha256", "srt_sha256",
+                                                  "manifest_sha256", "seg_plans_sha256"):
+            continue
+        name = key[: -len("_sha256")]
+        bound_path = b.get(name)
+        if bound_path is None:
+            continue
+        cur = file_hash(Path(bound_path))
+        if cur is None:
+            reasons.append(f"file terikat QC tidak ada lagi: {bound_path} ({name}) - QC harus diulang")
+        elif cur != b[key]:
+            reasons.append(f"file terikat QC berubah sejak QC ({name}) - QC harus diulang")
+    return {"blocked": bool(reasons), "binding_ok": not reasons, "reasons": reasons}
 
 
 def _ff(args: list, cwd=None) -> str:
@@ -1838,7 +2049,9 @@ def _wave2_checks(ep: Episode, qc: _QC, m: dict, out: Path, manifest,
         else:
             qc.ok(f"Durasi total {fmt_ts(_total)} dalam guideline")
     _fblocked, _finfo = _founder_gate(ep, binding["output_sha256"])
-    decisions = load_decisions(ep)
+    # F-W2-04: decisions map = penerimaan exception creative (terikat hash
+    # artifact) + qc_decisions.json; inline decision di record tidak berlaku.
+    decisions = founder_decisions_for_gate(ep.dir, binding["output_sha256"])
     for layer, fs in qc.findings.items():
         for f in fs:
             if f["id"] in decisions and not f.get("decision"):
@@ -2176,7 +2389,17 @@ def cmd_oneshot_gate(args) -> None:
     [--guideline ...] [--platform-limit ...] [--reviewer ...]`: gate QC untuk
     assembly one-shot (W2-01). Exit non-zero (PipelineError) bila publish
     diblokir. Tulis ringkasan gate ke <work_dir>/oneshot_gate.json supaya
-    driver dan audit punya jejak yang sama bentuknya dengan review_report.json."""
+    driver dan audit punya jejak yang sama bentuknya dengan review_report.json.
+    Dengan --verify-only (F-W2-02): hanya verifikasi stored oneshot_gate.json
+    terhadap file saat ini, tanpa validasi penuh ulang; dipakai publish/audit
+    untuk memastikan approval lama tidak dipakai setelah file berubah."""
+    if getattr(args, "verify_only", False):
+        res = verify_oneshot_gate(args.work_dir)
+        info(f"Verifikasi stored one-shot gate {args.work_dir}")
+        if res["blocked"]:
+            raise PipelineError("Stored gate TIDAK BERLAKU:\n" + "\n".join(f"- {r}" for r in res["reasons"]))
+        ok("Stored one-shot gate masih berlaku - tidak ada file berubah sejak QC")
+        return
     overrides = {}
     if getattr(args, "guideline", None) is not None:
         overrides["guideline_s"] = float(args.guideline)

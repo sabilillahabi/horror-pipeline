@@ -145,6 +145,9 @@ def main(argv=None) -> int:
     sp.add_argument("--guideline", type=float, help="override durasi guideline detik (default: dari config)")
     sp.add_argument("--platform-limit", type=float, help="override durasi platform limit detik")
     sp.add_argument("--reviewer", help="nama reviewer independen (default: pipeline/otomatis)")
+    sp.add_argument("--verify-only", action="store_true",
+                    help="hanya verifikasi stored oneshot_gate.json terhadap file saat ini, "
+                         "tanpa validasi penuh ulang (F-W2-02)")
     sp = add("repace", "percepat klip TTS yang sudah ada (atempo, pitch tetap) tanpa request TTS baru")
     sp.add_argument("--tempo", type=float, default=1.2, help="faktor kecepatan (setelan ep01 final: 1.2)")
     sp.add_argument("--max-gap", type=float, default=0.8,
