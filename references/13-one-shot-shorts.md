@@ -120,7 +120,7 @@ payoff, dan kausalitas terjaga.
 - Tahap 0 (tanya Bil): cerita + narator (laki/perempuan), naskah sudah dikunci atau tulis dulu, blocking still
   sudah ada atau butuh dibuat, target upload + deadline.
 - Naskah disetujui → Visual Feasibility Review + master reference/spatial/prop lock sebelum audio lock → TTS (Aoede / Varo) → critical motion/payoff previews + maker self-review sebelum bulk generation → Muse (maks 6 klip per ronde) → editing/sound → final maker playback QC → independent QC + founder approval. Gunakan workflow existing. Template dan checklist Wave 1: 16 dan `references/templates/`.
-- Setelah QC lolos dan founder approval: tulis publish.md (07) + buat thumbnail Shorts 9:16 dengan image generator Muse (11 A3), sebelum Bil upload.
+- Setelah QC lolos dan founder approval: tulis publish.md (07) + buat thumbnail Shorts 9:16 dengan image generator Muse, judul episode besar KAPITAL di tengah strip bawah (11 A3, LOCK), sebelum Bil upload.
 - SFX + ambience + music mengikuti 04 (music + ambience + ≥8 SFX; build menolak tanpa sound.yaml).
 
 ## 9. Scare / audio craft (menakutkan, bukan cuma sedih)
