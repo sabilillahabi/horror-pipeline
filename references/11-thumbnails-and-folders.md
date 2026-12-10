@@ -8,6 +8,7 @@ Keputusan Bil, 25 Nov 2026. Patuhi tanpa diminta. Contoh resmi ada di `reference
 |------|---------------|-----|
 | `thumbnail/thumbnail_16x9.jpg` (YouTube long) | Konflik visual + hook singkat (lihat A1) | Satu adegan klimaks/anomali yang langsung bikin penasaran penonton baru di Browse + maksimal **2-4 kata hook** kontras tinggi; **jangan** jadikan `"JURU KUNCI / EPISODE N"` sebagai teks raksasa utama |
 | `thumbnail/thumbnail_9x16.jpg` (sumber opsional) | `style/thumbnail_9x16_ep01.jpg` | Hanya dipakai kalau `covers.yaml` memakai `style: title` (gaya lama) |
+| `publish/thumbnail_9x16.jpg` (Shorts 9:16) | gaya cover Juru Kunci, judul dibakar (lihat A3) | Dibuat dengan Flow image generation di langkah publish.md; dibawa paket publish sejak 10 Des 2026 |
 | `output/vertical/epXX_partN_cover.jpg` (IG/FB/TikTok/Shorts) | `style/part_cover_ep01_part1_minimal.jpg` | **Gaya minimal (default sejak 30 Nov 2026):** tanpa judul, lukisan shot medium + grade seragam + label kecil "E · P" (lihat A2) |
 
 ### A1. Thumbnail Video Panjang 16:9 — berbasis konflik visual (keputusan 3 Des 2026)
@@ -38,6 +39,16 @@ Cover bertulisan besar membuat grid profil sesak (judul yang sama diulang, close
   playlist "Juru Kunci" di YouTube dan TikTok, judul part di caption tetap "Juru Kunci Eps N Part N/M".
 - **Thumbnail video panjang mengikuti aturan A1 di atas** (konflik visual + 2-4 kata hook).
 
+### A3. Thumbnail Shorts 9:16 via Flow image generation (keputusan Bil, 10 Des 2026)
+
+- **Flow hanya untuk thumbnail.** Google Flow dipakai di langkah ini untuk membuat thumbnail saja, bukan footage produksi. Ini pengecualian yang sama kelasnya dengan thumbnail long 16:9 (A1). Produksi tetap V3 + Blender blocking + generator video Muse; gambar scene TIDAK dari Flow (13 §2).
+- **Waktu:** dibuat di langkah publish.md, setelah assembly + Technical QC PASS + Maker Creative QC PASS (atau founder exception) dan Independent QC bila berlaku, sebelum Bil upload. Thumbnail baru bisa dibuat di langkah ini karena butuh satu key frame dari video final.
+- **Cara:** ambil satu key frame dari video final (ffmpeg), jadikan reference di Flow image generation, generate 9:16 dengan gaya cover Juru Kunci (lukisan digital semi-realis gelap, minimal, medium shot, grade seragam, A2). Label kecil emas "E · P" diganti teks judul episode yang dibakar ke gambar.
+- **Cek teks judul huruf per huruf sebelum diserahkan ke Bil.** Teks hasil AI bisa typo.
+- **File:** simpan sebagai `thumbnail_9x16.jpg` di folder publish episode dan upload ke folder Drive episode (anyone-with-link reader).
+- **Kenapa paket Shorts sekarang membawa thumbnail:** YouTube membuka custom thumbnail Shorts untuk semua kreator sejak 23 Nov 2026 (upload di YouTube Studio desktop/mobile, saat upload atau setelah tayang). Sebelumnya YouTube memilih frame otomatis, jadi paket Shorts tidak membawa file thumbnail.
+- **Berlaku juga untuk Sumur yang Mengembalikan:** thumbnail 9:16 dibuat saat paket publish one-shot itu dibuat. Aturan yang sama berlaku untuk part serial bila Bil minta thumbnail kustom untuk part itu.
+
 ## B. Kerapian aset
 
 **Google Flow**
@@ -49,7 +60,7 @@ Cover bertulisan besar membuat grid profil sesak (judul yang sama diulang, close
 **Google Drive (kalau upload hasil)**
 - Buat/pakai folder dulu, jangan upload ke root atau folder acak:
   `Kemenyan Malam/<Judul>/Eps NN/` dengan subfolder `vertical/` (part + cover), `long/` (video panjang +
-  thumbnail 16x9 + srt), `publish/` (publish.md, caption).
+  thumbnail 16x9 + srt), `publish/` (publish.md, caption, thumbnail_9x16.jpg).
 - Cek folder sudah ada sebelum membuat (jangan buat duplikat "Eps 02 (1)"). Nama file tetap nama output pipeline
   (`ep02_part1.mp4`, `ep02_part1_cover.jpg`, `ep02.mp4`, …).
 - Laporkan ke Bil link folder episode, bukan link per file.
