@@ -231,22 +231,27 @@ def _stems(ep: Episode, segs, cfg: dict, total: float, work: Path) -> dict:
                       + "".join(f"{f}," for f in fades) + f"adelay={int(start * 1000)}:all=1[amb{n}]")
         groups["amb"].append(f"[amb{n}]")
 
-    # ---- one-shot sfx
+    # ---- one-shot sfx (satu beat boleh punya beberapa SFX: nilai list)
     for ref, sx in (cfg.get("sfx") or {}).items():
         k = ep.beats[_beat_index(ep, ref, "sfx")].key
-        if k not in beat_segs or (p := _asset(sx["file"], missing)) is None:
+        if k not in beat_segs:
             continue
         s = beat_segs[k]
-        at = sx.get("at", "start")
-        if at == "start":
-            t = s.start
-        elif at == "end":
-            t = s.start + (s.audio_dur if s.audio_dur > 0 else s.slot)
-        else:
-            t = s.start + float(at)
-        i = new_input(p)
-        chains.append(f"[{i}:a]{FMT},volume={float(sx.get('vol', 0))}dB,adelay={int(t * 1000)}:all=1[sfx_{k}]")
-        groups["sfx"].append(f"[sfx_{k}]")
+        entries = sx if isinstance(sx, list) else [sx]
+        for j, one in enumerate(entries):
+            if (p := _asset(one["file"], missing)) is None:
+                continue
+            at = one.get("at", "start")
+            if at == "start":
+                t = s.start
+            elif at == "end":
+                t = s.start + (s.audio_dur if s.audio_dur > 0 else s.slot)
+            else:
+                t = s.start + float(at)
+            i = new_input(p)
+            label = f"sfx_{k}" if len(entries) == 1 else f"sfx_{k}_{j}"
+            chains.append(f"[{i}:a]{FMT},volume={float(one.get('vol', 0))}dB,adelay={int(t * 1000)}:all=1[{label}]")
+            groups["sfx"].append(f"[{label}]")
 
     for name in sorted(missing):
         warn(f"Aset suara tidak ada: assets/sound/{name}.mp3 (dilewati; jalankan sound-import)")

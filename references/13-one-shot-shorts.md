@@ -59,7 +59,7 @@ yang ganti hanya mesin render.
   image, hero-frame jadi image input utama karakter, prompt gerak per beat. **Maks 6 klip per ronde.**
 - Klip **bisu**: setiap prompt diakhiri *"No speech, no narration, no dialogue. Characters do not speak or
   lip-sync. Ambient sound only."* Narasi dipasang terpisah (Gemini TTS), bukan dari klip.
-- Native **~704x1248, 24 fps, 10 detik** per source; upscale Lanczos ke 1080x1920. Periksa t=1/5/9, first/last, action/reveal, dan rentang yang benar-benar dipakai. Jangan chaining last-frame. Satu beat boleh memakai beberapa shot, satu shot boleh melintasi beat bila kontinuitas mendukung. Source 10 detik bukan durasi editorial; gunakan in/out yang termotivasi. Jumlah generation hanya estimasi.
+- Native **~704x1248, 24 fps, 10 detik** per source; upscale Lanczos ke 1080x1920. Periksa t=1/5/9, first/last, action/reveal, dan rentang yang benar-benar dipakai. **Edge-frame gate wajib (16 §15.1, sejak koreksi Sumur v2):** frame 1 detik pertama dan terakhir tiap segmen dicek tiap 0,1 detik — sampling t=1/5/9 saja BUTA terhadap blockout leakage 0-0,9 detik di awal klip (generator membuka dari still blocking mentah lalu morph ke lukis). Window tidak boleh mulai di 0,0 kecuali t=0,05 DAN t=0,5 terverifikasi painted; safe trimming point dari actual visual output, bukan hardcoded 0,5 detik. Jangan chaining last-frame. Satu beat boleh memakai beberapa shot, satu shot boleh melintasi beat bila kontinuitas mendukung. Source 10 detik bukan durasi editorial; gunakan in/out yang termotivasi. Jumlah generation hanya estimasi.
 - Start image = blocking still 9:16 (atau reframe/crop dari blocking still untuk sudut close-up),
   tanpa crop yang mengubah komposisi. Hero-frame karakter dilampirkan sebagai image input utama (14 §3);
   character sheet hanya pembanding saat verifikasi, bukan input.
@@ -105,22 +105,37 @@ payoff, dan kausalitas terjaga.
 - Visual + narator + narasi satu paket: gambar scene, gerakan kamera, dan SFX mengikuti beat narasi (bukan
   hiasan lepas), dan nol `reuse` zoom/pan statis.
 
-## 7. Suara narator (brand channel)
-- Narator perempuan: **Aoede** (LOCKED, Bil 2026-12-02). Narator laki-laki: **Varo** (LOCKED, Bil 2026-12-08,
-  menggantikan id-id-assistant-1; Bil: suaranya jelek). Dua suara ini adalah brand suara narator channel
-  Kemenyan Malam. Cerita baru memakai salah satu dari keduanya, tidak sampling voice narator baru kecuali Bil
-  yang memerintahkan. Dicatat juga di `channels/kemenyan-malam.yaml` (`narrator_voices`).
+## 7. Suara narator (character-based casting)
+- **Character-based voice casting (Bil, 11 Des 2026; menggantikan LOCK
+  Varo/Aoede, 2-8 Des 2026 — LOCK DITARIK).** Aboy berwenang memilih
+  suara narator/tokoh dan TTS provider gratis berdasarkan usia,
+  kepribadian, latar belakang, kondisi emosional karakter, genre dan
+  atmosfer, sudut pandang narasi. Varo dan Aoede tetap boleh dipakai
+  apabila cocok, tetapi bukan mandatory. Kunci identitas suara per
+  karakter, bukan satu suara untuk seluruh channel. Narrator preview
+  30-45 dtk + listening QC + founder ACC suara WAJIB sebelum full TTS
+  generation. Technical Audio PASS tidak otomatis berarti Narrator
+  Performance PASS. Storytelling Performance Standard: narator seperti
+  storyteller profesional yang menceritakan pengalaman, bukan AI
+  membaca teks; suara berat/lambat/berbisik bukan formula wajib horor.
 - Style + expression WAJIB di setiap generate TTS (Bil, 8 Des 2026): jangan generate dengan arahan tempo saja
   atau polos. Style file harus berisi arahan narator horor (tenang, terukur, tegang) dengan ekspresi mengikuti
   emosi tiap segmen (hook misterius/lirih, eskalasi makin tidak nyaman, klimaks mencekam, penutup pelan dan
   pasrah). Suara tetap konsisten; yang berubah hanya ekspresi penyampaiannya.
 - Tokoh lain: satu voice satu tokoh dalam satu cerita (12-B); cek katalog voice dulu (03).
 
+## 7A. Visual Consistency QC (permanen, Bil 11 Des 2026)
+- Periksa: character identity, facial features, usia, body proportions; wardrobe, footwear, accessories; hero prop design, material, warna, ukuran; environment + spatial continuity; art style, texture, tingkat detail; lighting sesuai waktu dan konteks adegan.
+- Periksa konsistensi ANTAR-SHOT, ANTAR-BEAT, dan KESELURUHAN final assembly, bukan hanya kualitas tiap klip secara terpisah. Shot yang bagus secara individual belum tentu layak dipakai bila tidak konsisten dengan keseluruhan film.
+- Acuan: reference sheet + hero-frame. Kategorikan inconsistency berdasarkan dampak terhadap immersion, narrative clarity, visual continuity. Material inconsistency WAJIB memblokir Maker Creative PASS.
+- Kentongan: jangan perluas generation budget yang disepakati; optimalkan via unused clean footage + editing; catat residual inconsistencies secara jujur untuk keputusan founder. Berlaku penuh mulai Tetangga Baru + Siaran Besok Pagi.
+- Pelajaran Kentongan V2 (Jepeng, Independent QC V2, 11 Des 2026): setelah penggantian TTS apa pun, periksa ulang sinkronisasi level aksi (aksi visual vs narasi per beat, bukan hanya subtitle timing dan durasi total beat) dan kontinuitas lighting kronologis (urutan waktu antar beat). Temuan V2 yang diterima sebagai limitasi episode-spesifik: B06 aksi visual tertinggal narasi, B07 ketukan narasi mendahului visual, B08 kedatangan warga mendahului visual aftermath, inkonsistensi lighting fajar-ke-malam sebelum B11.
+
 ## 8. Produksi (urutan kerja)
 - Tahap 0 (tanya Bil): cerita + narator (laki/perempuan), naskah sudah dikunci atau tulis dulu, blocking still
   sudah ada atau butuh dibuat, target upload + deadline.
-- Naskah disetujui → Visual Feasibility Review + master reference/spatial/prop lock sebelum audio lock → TTS (Aoede / Varo) → critical motion/payoff previews + maker self-review sebelum bulk generation → Muse (maks 6 klip per ronde) → editing/sound → final maker playback QC → independent QC + founder approval. Gunakan workflow existing. Template dan checklist Wave 1: 16 dan `references/templates/`.
-- Setelah QC lolos dan founder approval: tulis publish.md (07) + buat thumbnail Shorts 9:16: lukisan bersih dengan image generator Muse, judul episode ditempel manual (PIL) Noto Serif Bold di 67% tinggi gambar (11 A3, LOCK), sebelum Bil upload.
+- Naskah disetujui → Visual Feasibility Review + master reference/spatial/prop lock sebelum audio lock → narrator preview (30-45 dtk) + founder ACC suara → TTS (suara terpilih per karakter) → critical motion/payoff previews + maker self-review sebelum bulk generation → Muse (maks 6 klip per ronde) → editing/sound → final maker playback QC → independent QC + founder approval. Gunakan workflow existing. Template dan checklist Wave 1: 16 dan `references/templates/`.
+- Setelah QC lolos dan founder approval: tulis publish.md (07) + buat thumbnail Shorts 9:16: lukisan bersih dengan image generator Muse, judul episode ditempel manual (PIL) Noto Serif Bold di 67% tinggi gambar (11 A3, LOCK) — bila judul terlalu panjang untuk satu baris pada ukuran font Jahitan, pecah dua baris dengan font tetap 84px dan blok berpusat di 67% (11 A3, LOCK dua baris, Bil 11 Des 2026), sebelum Bil upload.
 - SFX + ambience + music mengikuti 04 (music + ambience + ≥8 SFX; build menolak tanpa sound.yaml).
 
 ## 9. Scare / audio craft (menakutkan, bukan cuma sedih)
@@ -128,10 +143,12 @@ payoff, dan kausalitas terjaga.
   kontras hening ke suara keras bikin kagetnya jauh lebih keras daripada scare di atas musik terus-menerus.
   Tandai momen ini di `sound.yaml` (misal `mute_on_beats` + jeda hening sebelum SFX scare). Ini satu contoh
   intentional hold; hold yang disengaja diizinkan di beat mana pun selama dicatat lewat `intent` (aturan umum: 01, Guidance A01/A03/A04).
-- Kalau hantu/tokoh berbicara atau membisikkan nama/kalimat, pakai **voice karakter yang berbeda dan
-  jelas dari narator** (misal narator Aoede/Varo + satu voice bisik/serak untuk entitas).
-  Jangan narator yang membacakan dialog hantu dengan suara yang sama. Daftarkan voice itu sebagai tokoh
-  di `story.yaml` (12-B); maks 4 peran bersuara per one-shot.
+- Kalau hantu/tokoh berbicara atau membisikkan nama/kalimat, pakai
+  **voice karakter yang berbeda dan jelas dari narator** (misal
+  narator + satu voice bisik/serak untuk entitas). Jangan narator
+  yang membacakan dialog hantu dengan suara yang sama. Daftarkan
+  voice itu sebagai tokoh di `story.yaml` (12-B); maks 4 peran
+  bersuara per one-shot.
 - Ancaman harus nyata dan dekat: tokoh dalam bahaya langsung (bukan cuma sedih/melankolis), tapi tetap
   dalam aturan platform - tanpa kekerasan grafis, tanpa konten seksual, tanpa ujaran kebencian. Horor
   lewat suasana, sugesti, dan suara.

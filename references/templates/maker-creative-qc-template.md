@@ -79,6 +79,28 @@ Item FAIL wajib masuk tabel temuan §2 dengan severity.
 | D8 | Transition quality: hard cut / transisi sesuai intent; boundary first/last frame bersih | | | |
 | D9 | Audio-visual synchronization: SFX dan hening tepat pada cue | | | |
 
+### Edge-frame gate (Sumur v2 — wajib, 16 §15.1)
+
+Gate dijalankan dengan skrip edge-frame gate (contact sheet + laporan JSON
+direview manusia). Item FAIL wajib masuk tabel temuan §2.
+
+| # | Item | Verdict | Bukti | Catatan |
+|---|---|---|---|---|
+| G1 | Frame buka tiap segmen (1 dtk pertama, sampling 0,1 dtk) terverifikasi painted — tidak ada yang cocok still blocking (RAW) | | | |
+| G2 | Frame tutup tiap segmen (1 dtk terakhir, sampling 0,1 dtk) terverifikasi painted | | | |
+| G3 | Safe trimming point dari actual visual output per klip (bukan hardcoded 0,5 dtk); tidak ada window mulai 0,0 kecuali t=0,05 DAN t=0,5 terverifikasi painted | | | |
+| G4 | Chronological action continuity: urutan aksi di final mengikuti urutan aksi naskah (tarik dulu, reveal kemudian; sebab sebelum akibat) | | | |
+| G5 | Semantic repetition: tidak ada aksi yang terasa diulang meski footage berbeda (cek per beat, bukan hanya replay check otomatis) | | | |
+
+### Regression case (wajib diisi: defect yang pernah lolos ke final)
+
+| # | Kasus regresi | Timestamp final lama | Verdict di final ini (bersih / masih ada) | Bukti |
+|---|---|---|---|---|
+| R1 | Sumur v1 blockout leak b02 (window mulai 0,0) | final v1 7,83-8,3 | | |
+| R2 | Sumur v1 blockout leak b11 (window mulai 0,0) | final v1 103,96-104,4 | | |
+| R3 | Sumur v1 blockout leak b12 (window mulai 0,0) | final v1 117,08-117,8 | | |
+| R4 | (tambahkan kasus regresi episode ini bila ada) | | | |
+
 ## Temuan terstruktur (15 §1.3)
 
 | Timestamp | Beat | Severity (critical/major/minor) | Evidence | Decision Sabil | Reviewer |

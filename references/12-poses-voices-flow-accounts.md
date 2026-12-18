@@ -25,13 +25,23 @@ Video Flow berbayar: **tidak dipakai**. Gerak didapat dari beberapa gambar diam 
 - **Narator tidak selalu laki-laki.** Setiap cerita baru menentukan narator (laki-laki/perempuan) di `story.yaml`
   (`gemini_voices.narrator`). Cerita sekali tamat: dari 2 cerita per minggu, **minimal 1 bernarator perempuan**.
   Juru Kunci jilid 1 tetap narator laki-laki (Bayu).
-- **LOCK suara narator (Bil, 2 Des 2026; laki-laki diganti ke Varo, Bil 8 Des 2026): perempuan = Aoede,
-  laki-laki = Varo** (sebelumnya id-id-assistant-1; Bil: suaranya jelek). Dua suara ini
-  adalah brand suara narator channel Kemenyan Malam (dicatat juga di `channels/kemenyan-malam.yaml`
-  `narrator_voices`). Cerita baru memakai salah satu dari keduanya; tidak sampling voice narator baru kecuali
-  Bil yang memerintahkan.
-- Voice narator perempuan pertama sudah dipilih Bil (1 Des 2026): **Aoede** — LOCKED (lihat di atas).
-  Prosedur sampling 3 kandidat hanya dipakai kalau Bil memerintahkan voice narator baru.
+- **Character-based voice casting (Bil, 11 Des 2026; menggantikan LOCK
+  Varo/Aoede, 2-8 Des 2026 — LOCK DITARIK).** Aboy berwenang memilih
+  suara narator/tokoh dan TTS provider gratis berdasarkan usia,
+  kepribadian, latar belakang, kondisi emosional karakter, genre dan
+  atmosfer, sudut pandang narasi. Varo dan Aoede tetap boleh dipakai
+  apabila cocok, tetapi bukan mandatory. Kunci identitas suara per
+  karakter, bukan satu suara untuk seluruh channel. Narrator preview
+  30-45 dtk + listening QC + founder ACC suara WAJIB sebelum full TTS
+  generation. Technical Audio PASS tidak otomatis berarti Narrator
+  Performance PASS. Storytelling Performance Standard: narator seperti
+  storyteller profesional yang menceritakan pengalaman, bukan AI
+  membaca teks (Bahasa Indonesia natural/fasih, intonasi sesuai
+  konteks, penekanan info penting, emotional progression, tempo dan
+  jeda natural, immersive; hindari kaku, monoton, terbata-bata,
+  overacting, jeda mekanis; suara berat/lambat/berbisik bukan formula
+  wajib horor). Prosedur sampling 3 kandidat dipakai kalau Bil
+  memerintahkan voice narator baru (Kentongan: audisi Jati 11 Des 2026).
 - **Tokoh tambahan boleh** di setiap konten. Batas supaya produksi dan kuota TTS tetap aman:
   cerita bersambung maks **6 peran bersuara per episode** (termasuk narator), cerita sekali tamat maks **4**.
   Tokoh tanpa dialog tidak dihitung.

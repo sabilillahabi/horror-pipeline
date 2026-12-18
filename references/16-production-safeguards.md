@@ -452,6 +452,56 @@ Maker QC wajib mencakup:
 - Repetition (exact, near-duplicate, semantic).
 - Critical actions dan narrative evidence.
 - Ending payoff.
+- Edge-frame gate (§15.1, wajib sejak koreksi Sumur v2): frame buka/tutup
+  tiap segmen diperiksa pada 1 detik pertama dan terakhir, SEMUA FRAME
+  (24 frame per detik pada 24 fps) — revisi Jepeng atas Sumur v2, 11 Des
+  2026: single-frame blockout (b06/b08 v1, 1 frame) lolos sampling 0,1 dtk.
+- Chronological action continuity: urutan aksi di final harus mengikuti
+  urutan aksi naskah (tarik dulu, reveal kemudian; sebab sebelum akibat).
+
+### 15.1 Edge-frame gate — wajib sejak koreksi Sumur v2 (10 Des 2026)
+
+Latar: generator video membuka tiap klip dari still blocking Blender mentah
+lalu morph ke gaya lukis dalam 0,15-0,9 dtk. Sumur v1 lolos 3 leak ke final
+(b02 final 7,83-8,3; b11 103,96-104,4; b12 117,08-117,8) karena window
+assembly mulai di 0,0 dan Maker QC hanya sampling t=1/5/9 — semua leak
+selesai sebelum t=1,0. Aturan mulai >=0,5 dari ronde 5 hanya diterapkan
+ke klip still-only; asumsi "klip hero-frame langsung membuka lukis" salah.
+
+Aturan (mengikat untuk semua episode berikutnya):
+
+- Setiap segmen assembly dicek frame 1 detik pertama (t=0,0-1,0) DAN
+  1 detik terakhir, SEMUA FRAME (24 frame per detik pada 24 fps),
+  untuk SEMUA jenis klip (hero-frame, still-only, coverage) — bukan
+  hanya still-only, dan JANGAN hanya sampling 0,1 dtk (revisi Jepeng
+  atas Sumur v2, 11 Des 2026).
+- Safe trimming point ditentukan dari actual visual output per klip
+  (frame buka terverifikasi painted), BUKAN hardcoded minimum 0,5 dtk.
+  Window assembly tidak boleh mulai di 0,0 kecuali frame t=0,05 DAN
+  t=0,5-nya terverifikasi painted. Default start 0,7 untuk klip yang
+  belum dicek.
+- Gate dijalankan sebagai langkah otomatis + review manusia: skrip
+  edge-frame gate mengekstrak frame buka/tutup, membandingkan tiap frame
+  buka dengan still blocking beat itu (mean abs diff; frame yang nyaris
+  identik dengan still = RAW blockout), menulis contact sheet + laporan
+  JSON. Gate GAGAL bila ada frame buka yang cocok still — window harus
+  digeser dari actual visual output, rebuild, lalu gate ulang.
+- Urutan aksi kronologis diperiksa eksplisit di Maker QC: petakan urutan
+  aksi di final lawan urutan aksi naskah per beat; aksi yang tampil
+  sebelum penyebabnya (mis. reveal cincin sebelum tarik tali) adalah
+  FAIL, bukan soal selera edit. Zero exact footage reuse tidak membuktikan
+  zero semantic repetition — periksa repetisi semantik (aksi yang sama
+  terasa diulang meski footage berbeda).
+- Regression case: setiap defect yang pernah lolos ke final menjadi kasus
+  regresi bernama yang WAJIB diverifikasi bersih di final berikutnya
+  (lihat di bawah).
+
+Regression case Sumur (3 leak blockout, 10 Des 2026): (S1) window mulai
+0,0 memasukkan frame still mentah ke final; (S2) aturan mulai >=0,5 hanya
+untuk still-only, tidak diperluas ke hero-frame; (S3) sampling t=1/5/9
+buta terhadap defect 0-0,9 dtk. Kasus regresi: final v1 7,83-8,3 (b02),
+103,96-104,4 (b11), 117,08-117,8 (b12) — ketiganya harus terverifikasi
+bersih (painted) di final v2 dan di episode berikutnya.
 
 Aturan laporan:
 

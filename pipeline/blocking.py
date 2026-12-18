@@ -710,13 +710,16 @@ def _read_subtitle_sidecar(outdir: Path, name: str) -> dict:
 def verify_piece(out: Path, expected_dur: float, cue_report: dict,
                  spans: list[tuple[float, float, str]] | None = None,
                  size: tuple[int, int] = (W, H),
-                 policy: dict | None = None, exception: dict | None = None) -> dict:
+                 policy: dict | None = None, exception: dict | None = None,
+                 fps: int = FPS) -> dict:
     """Final-output verification for one blocking piece: geometry, duration,
     loudness on the FINAL file (A08), subtitle coverage (A06), freeze on
     the rendered video (AC 4). `spans` (part-relative (start, end, visual)
     per beat) excuses still runs inside intentionally-static black/card
     beats. `size` is the expected frame size: (1080, 1920) vertical,
     (1920, 1080) for the 16:9 long. Read-only: imports review, never edits it.
+    `fps` is the expected frame rate (default 30 = modul FPS; Sumur renders
+    24fps from 24fps source clips, so its driver passes fps=24).
     Wave 2 (W2-05): bila `policy` diberikan, durasi aktual piece juga dicek
     terhadap duration policy (guideline -> gagal bila lewat kecuali ada
     exception yang cocok; platform limit -> selalu gagal). Bila None, cek
@@ -743,14 +746,14 @@ def verify_piece(out: Path, expected_dur: float, cue_report: dict,
         fr = filter_intentional_stills(fr, spans)
     vw, vh = size
     checks = {
-        f"geometry_{vw}x{vh}_30fps": (v["width"], v["height"]) == (vw, vh)
-                                    and v["r_frame_rate"].startswith("30"),
+        f"geometry_{vw}x{vh}_{fps}fps": (v["width"], v["height"]) == (vw, vh)
+                                    and v["r_frame_rate"].startswith(str(fps)),
         "duration_matches": abs(dur - expected_dur) < 0.5,
         # The video track must actually contain the frames: a short video
         # track inside a long container (run 3: 502 frames in 193.33 s)
         # must fail even if the container duration matches.
         "video_frames_complete": (n_frames == 0
-                                  or abs(n_frames / FPS - expected_dur) < 0.5),
+                                  or abs(n_frames / fps - expected_dur) < 0.5),
         "loudness_in_band": abs(L["I"] - (-14.0)) <= 1.0,
         "true_peak_ok": L["TP"] is not None and L["TP"] <= -1.5,
         "subtitle_timed_ge_95pct": cue_report.get("pct", 0.0) >= 95.0,

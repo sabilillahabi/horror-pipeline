@@ -159,3 +159,24 @@
 60. **Punch-in re-show bukan coverage.** 14,533 detik (8,2% runtime) tayang-ulang punch-in 2,0x di 6
     beat terasa seperti replay. Slot panjang direncanakan coverage distinct-nya sebelum generasi;
     punch-in hanya untuk detail yang memang tidak ada di wide (16 §13).
+
+## Dari one-shot Sumur yang Mengembalikan (10 Des 2026)
+61. **Generator membuka klip dari still blocking mentah, lalu morph ke lukis (0,15-0,9 dtk).**
+    Window assembly yang mulai di 0,0 memasukkan frame mentah ke final — Sumur v1 bocor di 3 titik
+    (b02 final 7,83-8,3; b11 103,96-104,4; b12 117,08-117,8, terpanjang 0,9 dtk, pas beat klimaks).
+    Sampling t=1/5/9 BUTA terhadap defect ini karena semua leak selesai sebelum t=1,0. Edge-frame
+    gate wajib (16 §15.1): cek 1 dtk pertama + terakhir tiap segmen, SEMUA FRAME (24 frame per
+    detik pada 24 fps) — revisi Jepeng atas Sumur v2, 11 Des 2026: single-frame blockout (b06/b08
+    v1, 1 frame) lolos sampling 0,1 dtk. Safe trimming point dari actual visual output, bukan
+    hardcoded 0,5 dtk; default start 0,7 untuk klip yang belum dicek. (Independent QC Jepeng
+    7,2/10 NEEDS_FIX; koreksi v2 Tier 0 + Tier 1; v2 7,8/10 PASS WITH ACCEPTED LIMITATIONS.)
+62. **Urutan shot mengikuti urutan aksi naskah, bukan urutan generasi.** Sumur v1 menaruh reveal
+    cincin (b12) sebelum tarik tali (b12a) karena mengikuti urutan generasi ronde 1 lalu ronde 2 —
+    penonton merasakan urutan mundur meski zero exact footage reuse. Maker QC wajib memetakan urutan
+    aksi final lawan urutan aksi naskah per beat; aksi sebelum penyebabnya adalah FAIL. Zero exact
+    reuse tidak membuktikan zero semantic repetition (16 §15.1).
+63. **Regen targeted bisa memperbaiki hero prop, tapi generator mengulang defect yang sama.**
+    Regen b14 (1 generasi, ACC founder) memperbaiki cincin utama jadi plain thin band identik b12
+    dan menghilangkan tangan kedua — tapi cincin kedua di jari tetap muncul meski prompt melarang
+    eksplisit. Nilai regen apa adanya (PARTIAL bila masih ada defect), jangan retry tanpa batas;
+    bila regen lebih buruk dari klip lama, pertahankan klip lama sebagai accepted limitation.
