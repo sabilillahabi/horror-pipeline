@@ -1,6 +1,6 @@
 # 14 - 3D Blocking Production Mode (V3, P0-7)
 
-Status: **FORMAT PRODUKSI TERKUNCI (Bil, 8 Des 2026)**, 3D blocking (Blender)
+Status: **FORMAT PRODUKSI TERKUNCI (Bil, 8 Des 2026; tool blocking diganti Three.js, Bil 24 Des 2026)**, 3D blocking (Three.js)
 + generator video Muse adalah satu-satunya mode produksi untuk episode dan
 one-shot (13). V3 (Three-Layer QC, continuity manifest, Whisper word timing,
 TTS integrity, loudness −14 ±1 LUFS, TP ≤ −1,5 dBTP) berlaku penuh.
@@ -41,43 +41,59 @@ dalam satu episode tanpa keputusan Bil tercatat. Episode stills lama
 | 1 | Story / script | `script.yaml` episode dikunci; beat, hook, dan cliffhanger mengikuti `references/01` dan `references/10`. | `script.yaml` approved |
 | 2 | Character / style lock | Character block `story.yaml` + style block verbatim ("Dark semi-realistic digital painting, muted colors, cinematic lighting.") + hero-frame per karakter (§3). | Character block, style block, hero-frame |
 | 3 | Audio & beat timing | Visual feasibility, master references, spatial dan prop lock sebelum audio lock; TTS Gemini per beat; durasi TTS nyata menjadi dasar coverage (`pipeline/timeline.py`). Jangan memaksa tempo narasi agar sesuai aset pendek (A05). | WAV narasi + `timeline` |
-| 4 | Storyboard / 3D blocking | Scene Blender per lokasi (§2), kamera per beat, still Workbench 1080x1920. | `.blend` + `stills/<beat>.png` |
+| 4 | Storyboard / 3D blocking | Scene Three.js per lokasi (§2), kamera per beat, still render canvas 1080x1920. | `blocking.html`/`blocking.js` + `stills/<beat>.png` |
 | 5 | Shot list & asset generation | Shot list fleksibel (§4); prove critical actions/payoff sebelum bulk generation; generate video dari blocking still + hero-frame dengan generator video Muse (maks 6 klip/ronde, klip bisu, native ~704x1248 24 fps 10,0 dtk, upscale lanczos ke 1080x1920); ukur motion; verifikasi frame t=1/5/9. | Klip 1080x1920 24 fps |
 | 6 | Scene animation | Generator video Muse. Prompt gerak: concise state lock, aksi relevan, camera/focus treatment yang termotivasi (static sah), anti-warping. | Klip native + final |
 | 7 | Assembly / sound | Rakit klip ke slot beat + mix suara + subtitle dari Whisper word timing (A06) + watermark + encode (§5). | Part vertikal + long vertikal + long 16:9 (§9) |
 | 8 | Technical + Creative QC | QC tiga lapis (§B `IMPROVEMENT_PLAN.md`); verifikasi side-by-side, source dan final playback dengan audio dan visual-only sebelum maker acceptance; independent QC + ACC founder. | Report review, 0 NEEDS FIX |
 
-## 2. Blender blocking (aturan dari praktik)
+## 2. Three.js blocking (aturan aktif, Bil 24 Des 2026)
 
-- **Satu scene per lokasi.** Lokasi yang berdekatan boleh jadi cluster dalam
-  satu file `.blend` dengan offset di sumbu X (praktik Part 2: 3 cluster -
-  makam x~0, teras joglo x~40, interior joglo x~80). Satu scene bukit makam
-  tidak bisa dipakai untuk semua lokasi; tiap lokasi baru butuh scene baru.
-- **Script build adalah sumber scene.** `build_blocking*.py` membangun scene
-  dari nol tiap run dan rerunnable; file `.blend` adalah hasil build, bukan
-  sumber. Fix memakai script `fix*.py` terpisah, bukan edit manual di
-  `.blend` yang tidak terlacak.
-- **Figur stand-in kapsul.** Tanpa wajah, tanpa jari. Tinggi: Bayu ~1,75 m,
-  Mbah Karto ~1,60 m membungkuk, warga ~1,65 m. Stand-in hanya menandai
-  posisi, skala, dan arah pandang - bukan identitas.
-- **Kamera melihat sepanjang sumbu +Y atau -Y, jangan +X.** Pelajaran b013
-  (fix4-fix6): kamera sepanjang +X memutar (roll) kamera ~45 derajat dan
-  sandaran kursi selalu menghalangi; rebuild cluster diputar 90 derajat
-  supaya kamera kembali melihat sepanjang +Y baru berhasil.
-- **Still Workbench 1080x1920, bukan EEVEE.** EEVEE dicoba untuk look malam
-  tapi terlalu lambat di VM ini (software GL, >6 menit/frame tanpa hasil);
-  Workbench merender 7 still dalam ~32 detik dan 13 still dalam ~55 detik,
-  dengan material digelapkan 0,5x. Blender 4.5.0 di
-  `~/workspace/tools/blender/blender-4.5.0-linux-x64/blender`.
-  Bila Blender gagal `libEGL.so.1` hilang (VM diganti), jalankan
-  `sudo apt-get update` lalu `sudo apt-get install -y libegl1` dulu.
-- **Tidak ada label teks/nama di still mana pun.** Label di still akan ikut
-  kegenerate ke video. Label hanya di file overview terpisah
+**Keputusan Bil 24 Des 2026: 3D blocking dipatenkan memakai Three.js
+untuk produksi berikutnya, menggantikan Blender.** Alasan: scene blocking
+adalah kode ringan (puluhan KB), jalan di browser tanpa install, gampang
+dikirim dan dibuka semua bot produksi (termasuk junior bot), dan fungsi
+blocking hanya mengunci posisi karakter, angle, komposisi, dan gerakan
+kamera sebelum generate, bukan render final. Blender tetap arsip praktik
+lama (remake ep01, ep05) dan tidak lagi jadi syarat tahap blocking.
+Prinsip blocking di bawah ini sama seperti praktik Blender sebelumnya,
+hanya tool-nya yang diganti.
+
+- **Satu scene per lokasi.** Lokasi yang berdekatan boleh jadi cluster
+  dalam satu scene Three.js dengan offset sumbu X. Tiap lokasi baru butuh
+  scene/cluster baru; satu scene tidak bisa dipakai untuk semua lokasi.
+- **Kode scene adalah sumber scene.** File `blocking.html`/`blocking.js`
+  membangun scene dari nol tiap dibuka dan rerunnable; still PNG adalah
+  hasil render canvas, bukan sumber. Fix memakai edit kode yang terlacak,
+  bukan edit manual still yang tidak terlacak.
+- **Figur stand-in kapsul.** Tanpa wajah, tanpa jari. Tinggi mengikuti
+  karakter (mis. Bayu ~1,75 m, Mbah Karto ~1,60 m membungkuk, warga
+  ~1,65 m). Stand-in hanya menandai posisi, skala, dan arah pandang,
+  bukan identitas.
+- **Kamera per beat dirancang eksplisit.** Posisi, target, FOV, dan
+  gerakan kamera per shot ditulis di kode/shot list, bukan kira-kira.
+  Variasi shot size/angle/movement wajib; OTS bukan default; locked-off
+  hanya bila perubahan karakter/environment cukup; hindari push-in
+  berulang; zero re-show.
+- **Still render canvas 1080x1920.** Render still vertikal dari canvas
+  Three.js (screenshot/`toDataURL`) per beat, material sederhana dan
+  terbaca. Tidak perlu GPU atau install aplikasi 3D.
+- **Tidak ada label teks/nama di still mana pun.** Label di still akan
+  ikut kegenerate ke video. Label hanya di file overview terpisah
   (`stills/overview_labeled.png`), bukan di still shot.
 - **Still dicek sendiri sebelum generate.** Setiap still dilihat dan
   diperbaiki dulu (posisi figur, kamera menembus figur, framing terlalu
-  dekat/jauh, lengan menggantung). Still yang rusak menghasilkan klip yang
-  rusak; jangan mengandalkan generator untuk memperbaiki komposisi.
+  dekat/jauh). Still yang rusak menghasilkan klip yang rusak; jangan
+  mengandalkan generator untuk memperbaiki komposisi.
+- **Paket blocking ringan.** Kode scene puluhan KB, library Three.js
+  dari CDN atau bundel ~600 KB minified, still PNG 100-500 KB per shot.
+  Total paket blocking one-shot di bawah 5 MB, dikirim satu ZIP.
+
+Catatan arsip Blender (praktik lama, bukan syarat aktif): scene `.blend`
+per lokasi, script `build_blocking*.py`, still Workbench 1080x1920,
+kamera melihat sepanjang sumbu +Y/-Y (pelajaran roll ~45 derajat di
+b013), Blender 4.5.0 di `~/workspace/tools/blender/`. File `.blend`
+one-shot lama berukuran 1,1-4,8 MB per judul.
 
 ## 3. Hero-frame (metode referensi standar)
 

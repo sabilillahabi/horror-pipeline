@@ -65,7 +65,7 @@ Sebelum mulai baca `references/08-lessons.md` — semua bug di sana sudah pernah
 
 
 ## Permanent Production Direction (Founder ACC, 12 Des 2026)
-1. Pertahankan Production V3: Blender blocking → visual generation → animation → assembly.
+1. Pertahankan Production V3: Three.js 3D blocking (Bil, 24 Des 2026, menggantikan Blender) → visual generation → animation → assembly.
 2. Actual Jahitan/Sumur frames sebagai brand visual authority.
 3. Konsistensi rendering, karakter, material, proporsi, properti dan environment sepanjang episode.
 4. Karakter, objek dan environment harus terasa menyatu. Hindari kesan animasi tempelan, floating, sliding atau gerakan tidak natural.
@@ -79,7 +79,7 @@ Sebelum mulai baca `references/08-lessons.md` — semua bug di sana sudah pernah
 
 ## Cinematography direction (Founder, 14 Des 2026, dari Pintu Belakang)
 - Excessive push-in adalah recurring creative defect; wajib diperbaiki produksi berikutnya.
-- Blender blocking untuk merancang posisi, angle, komposisi kamera, bukan hanya spatial continuity.
+- Three.js 3D blocking untuk merancang posisi, angle, komposisi kamera, bukan hanya spatial continuity (Bil, 24 Des 2026).
 - Storyboard menentukan shot size, angle, movement, subject action, narrative purpose per shot.
 - Variasikan wide, medium, close-up, extreme close-up, POV, OTS, low angle, high angle, top-down, insert.
 - Locked-off camera bila gerakan karakter/perubahan environment cukup membangun ketegangan. Kamera tidak harus bergerak tiap shot.
@@ -117,7 +117,7 @@ Target tiap konten: stayed to watch minimal 90%, APV minimal 90%. Rekor channel 
 
 ## Pembelajaran terakhir wajib diterapkan (Bil, 16 Des 2026)
 "Format terbaru kita udah bagus menurut gua. Kedepannya produksi apapun pake pembelajaran kita terakhir ya Boy. Percuma kita belajar tapi ga diterapin."
-Setiap produksi Kemenyan Malam berikutnya, long maupun short, wajib menerapkan seluruh pembelajaran terakhir: satu anomali satu aturan satu payoff untuk under semenit, hook impossibility lolos tes "terus kenapa", premis visual 2 detik pertama, narasi 0,00, eskalasi 15-20 detik, ending payoff + loop, durasi mengikuti cerita tanpa padding, thumbnail Flow 2-3 kata menyatu lukisan, format 3D blocking Blender untuk desain kamera/komposisi, variasi shot tanpa push-in berulang, zero re-show, voice preview ACC, Visual Consistency QC, Maker QC defect apa adanya keep-vs-regenerate, Market QC D+1/D+3 klasifikasi retensi. Pembelajaran baru yang terbukti langsung masuk daftar ini, bukan berhenti di catatan.
+Setiap produksi Kemenyan Malam berikutnya, long maupun short, wajib menerapkan seluruh pembelajaran terakhir: satu anomali satu aturan satu payoff untuk under semenit, hook impossibility lolos tes "terus kenapa", premis visual 2 detik pertama, narasi 0,00, eskalasi 15-20 detik, ending payoff + loop, durasi mengikuti cerita tanpa padding, thumbnail Flow 2-3 kata menyatu lukisan, format 3D blocking Three.js untuk desain kamera/komposisi (Bil, 24 Des 2026), variasi shot tanpa push-in berulang, zero re-show, voice preview ACC, Visual Consistency QC, Maker QC defect apa adanya keep-vs-regenerate, Market QC D+1/D+3 klasifikasi retensi. Pembelajaran baru yang terbukti langsung masuk daftar ini, bukan berhenti di catatan.
 
 ## Studi Shorts 1K (video mq-lTGn-ykM, dipelajari 16 Des 2026)
 77% sebaran views dijelaskan format/ide channel, bukan setting. Format harus dipahami 1 detik dan diulang dengan ide baru; topik acak/gaya berganti = kalah. QC wajib tes frame pertama tanpa suara: paham apa yang terjadi dan kenapa aneh sebelum narasi? Jam posting/hari/durasi ideal/hashtag pengaruhnya kecil, jangan jadikan kambing hitam. Hit beruntun: setelah hit 3-5x median channel, 5 video berikutnya format sama twist baru; flop beruntun ganti ide bukan jam. Baseline = median 20 Short terakhir, hit = 3x median, masuk Market QC. 20-30 video tanpa hit nyata = evaluasi ganti ide.
